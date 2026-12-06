@@ -7,7 +7,7 @@ levelling-race, dødsstatistik, uheldsrating for rolls, en guldgraf, professions
 gear, reputation og drillerier (dødsannoncer, Skammens hat, Need-politiet,
 emote-angreb og held-rangering). Alt synkroniserer mellem jer.
 
-Version 0.33.2. Virker på både TBC Classic Anniversary (interface 20506) og
+Version 0.34.0. Virker på både TBC Classic Anniversary (interface 20506) og
 WoW Forever (interface 16001). Samme mappe bruges til begge.
 
 Addonet hed før WC4L. Mappen hedder stadig `WastedCoast`, så jeres gemte data,
@@ -51,7 +51,7 @@ med den nye version. Første gang med 0.4 låser addonet de trofæer op, du alle
 fortjent, uden at vise en byge af popups.
 **Alle bør opdatere**, ellers kan nogle ikke se hinandens instans-tal, trofæer
 og popups.
-**Nye filer:** `Sounds.lua`, mappen `sounds`, (fra 0.6) `Drilleri.lua`, (fra 0.7.2) mappen `media`, (fra 0.9) `Dueller.lua`, (fra 0.10) `Groups.lua` (fra 0.11) `Bank.lua` og `Gossip.lua` (fra 0.13) `Played.lua`, (fra 0.16) `Rares.lua`, (fra 0.18) `Locale.lua` og `Locale_en.lua` (fra 0.20) `Bar.lua` (fra 0.22) `Stomi.lua` og `media/stomi.tga` (fra 0.24) `Haan.lua` og `sounds/prut1.ogg`, `prut2.ogg`, `prut3.ogg` (fra 0.25) `Weekly.lua`, (fra 0.27) `Gz.lua`, (fra 0.28) `Hjemmesko.lua`, (fra 0.29) `Milestones.lua`, (fra 0.30) `Avis.lua` (fra 0.31) `Spilletid.lua` og (fra 0.31.2) `Videresend.lua`. Kopiér hele
+**Nye filer:** `Sounds.lua`, mappen `sounds`, (fra 0.6) `Drilleri.lua`, (fra 0.7.2) mappen `media`, (fra 0.9) `Dueller.lua`, (fra 0.10) `Groups.lua` (fra 0.11) `Bank.lua` og `Gossip.lua` (fra 0.13) `Played.lua`, (fra 0.16) `Rares.lua`, (fra 0.18) `Locale.lua` og `Locale_en.lua` (fra 0.20) `Bar.lua` (fra 0.22) `Stomi.lua` og `media/stomi.tga` (fra 0.24) `Haan.lua` og `sounds/prut1.ogg`, `prut2.ogg`, `prut3.ogg` (fra 0.25) `Weekly.lua`, (fra 0.27) `Gz.lua`, (fra 0.28) `Hjemmesko.lua`, (fra 0.29) `Milestones.lua`, (fra 0.30) `Avis.lua` (fra 0.31) `Spilletid.lua` (fra 0.31.2) `Videresend.lua` og (fra 0.34) `StomiAngreb.lua`. Kopiér hele
 `WastedCoast`-mappen.
 
 ---
@@ -371,8 +371,8 @@ Fanen samler alt det, der er lavet for at genere hinanden:
   level. Står der "mindst", har addonet ikke set selve level-up'et endnu.
 
 ### Stomi-fælden
-Den gamle leg, bare i WoW. **Højreklik** på en ven under Sjov > Drilleri (eller skriv
-`/wc4ever stomi nick`) for at sætte en fælde:
+Den gamle leg, bare i WoW. **Højreklik** på en ven under Sjov > Drilleri og vælg et
+angreb i menuen (eller skriv `/wc4ever stomi nick`). Den klassiske popup virker sådan:
 
 1. Vennen får en popup med noget, man har lyst til at sige ja til: en gave med et rigtigt
    item fra din taske, lidt af dit guld, en summon til din zone, en gruppe-invite, en
@@ -389,6 +389,26 @@ Popuppen kommer aldrig midt i kamp (den venter, til kampen er slut), og knappern
 i spillet: der bliver ikke invitet, summonet, rezzet eller handlet noget. Vil du være fri,
 så slå **Stomi-fælden** fra i indstillingerne (eller `/wc4ever stomi fra`). Se, hvordan
 den ser ud, med `/wc4ever stomi test` (giver ikke stomi og sendes ikke).
+
+#### Stomi-angreb, der ligner spillet (fra 0.34)
+Den klassiske popup var blevet lidt for nem at genkende. Derfor kan du nu vælge et angreb, der
+ligner helt normale ting i spillet. Angrebet **lægges i stilhed** hos vennen og springer først,
+når der sker noget ægte, der passer (tidligst 2 minutter efter og højst 24 timer efter). Så kan
+ingen koble det til, at du lige har klikket på noget, og afsenderen vises først bagefter.
+
+| Angreb | Hvornår det springer | Hvad vennen ser |
+|---|---|---|
+| **Fake loot-roll** | Vennen er i en gruppe, og der bliver rullet om loot, eller nogen looter et grønt item eller bedre | Et ekstra need/greed-roll, der ligner spillets eget, med det bedste item fra din taske (ellers det, der lige blev looted). **Need** eller **Greed** = stomi: itemmet bliver til **[Stomipose]**, rammen bliver stående i 10 sekunder med "Du vandt: [Stomipose]", og chatten viser det hele som et rigtigt roll. Pass = slap |
+| **Delt quest** | Vennen er i en gruppe og tager imod eller afleverer en quest | "Din karakter starter questen ..." med en quest fra din egen log (en, vennen ikke selv har) og spillets Accept/Decline. Accept = stomi |
+| **Summon** | Vennen er i en gruppe, uden for instancer og i en anden zone end dig | En summon til din zone med spillets nedtælling og Accept/Cancel. Accept = stomi |
+
+Teksterne og knapperne bruger spillets egne ord, så de står på samme sprog som resten af spillet.
+I quest og summon skifter teksten til **"HAR DU STOMI?"**, i samme øjeblik musen trykkes ned på
+Accept. Samme regler som før: én fælde hver 6. time, intet sker i spillet, ingen fælder midt i
+kamp, og **Stomi-fælden** i indstillingerne slår også angrebene fra. Hold musen over vennen under
+Drilleri for at se, om din fælde stadig ligger og venter. Prøv dem selv med
+`/wc4ever stomi test loot`, `test quest` eller `test summon`. Vennen skal have version 0.34 eller
+nyere; ellers springer angrebet aldrig (brug den klassiske popup).
 
 ### Hån-knappen: prut af de døde
 Når en ven dør, har dødsannoncen en lille **Prut**-knap i højre side (annoncen bliver
@@ -648,6 +668,7 @@ Uddeles automatisk og vises på kortene og under scoreboardet:
 | `/wc4ever timer` | Vis hver vens spilletid de sidste 7 dage (grafen ligger under Rangliste > Timer pr. dag, `hours` virker også) |
 | `/wc4ever milepæle` | Vis bandens fælles mål og hvor langt I er. `milepæle test` viser fest-popuppen, `milepæle fra`/`til` slår den fra/til hos dig (`milestones` og `mål` virker også) |
 | `/wc4ever stomi <ven>` | Sæt en stomi-fælde for en ven (`stomi test` viser popuppen, `stomi fra`/`til` slår den fra/til hos dig) |
+| `/wc4ever stomi <ven> loot\|quest\|summon` | Læg et stomi-angreb, der springer på en ægte hændelse (`stomi test loot` osv. viser det hos dig selv) |
 | `/wc4ever gz [ven]` | Sig tillykke til en ven, der lige er steget i level (uden navn: den senest). `gz test` viser popuppen, `gz fra`/`til` slår gz-popups fra/til |
 | `/wc4ever væk [ven]` | Væk en ven, der sover AFK i en by (uden navn: den, der har sovet længst). `væk test` viser popuppen, `væk fra`/`til` slår vækkelyden fra/til hos dig (`vaek` og `wake` virker også) |
 | `/wc4ever prut [ven]` | Prut af en ven, der lige er død (uden navn: den senest døde). `prut test` prøver lyden, `prut fra`/`til` slår prutter mod dig fra/til, `prut tal` viser flest givet og fået |
@@ -858,6 +879,8 @@ python3 tests/test_milestones.py WastedCoast        # gruppe-milepæle: tal, sti
 python3 tests/test_milestones.py WastedCoast forever # det samme på WoW Forever
 python3 tests/test_avis.py WastedCoast              # avisen: øjebliksbillede, de fire rubrikker, tal, forside, level-løb, tomme rubrikker og størrelse, login, Discord og side
 python3 tests/test_avis.py WastedCoast forever      # det samme på WoW Forever
+python3 tests/test_stomiangreb.py WastedCoast       # stomi-angreb: menu, lagt fælde, fake loot-roll med stomipose, quest, summon og slå fra
+python3 tests/test_stomiangreb.py WastedCoast forever # det samme på WoW Forever
 python3 tests/test_weekly.py WastedCoast            # ugens pokaler: dansk uge-tid, vindere, XW, uddeling, kort og side
 python3 tests/test_weekly.py WastedCoast forever    # det samme på WoW Forever
 python3 tests/test_spilletid.py WastedCoast         # timer pr. dag: måling, dansk dagsskifte, loft, XP, graf, tooltips, demo og timer

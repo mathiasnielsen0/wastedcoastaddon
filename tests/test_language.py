@@ -79,10 +79,12 @@ for _, c in ipairs({ "status", "sound", "toast", "loottoast", "raretoast", "kana
 for _, c in ipairs({ "testtoast", "testannonce", "test", "testloot", "loot", "loot epic", "loot rare", "efternavn",
                      "angrib", "angrib nick", "sound death", "sound xyz", "reset", "hjælp", "sync", "sladder", "gz test", "gz fra", "gz til", "gz nick", "gz",
                      "væk test", "væk fra", "væk til", "væk nick", "væk", "wake", "milepæle", "milepæle test", "milepæle fra", "milepæle til",
-                     "avis", "avis fra", "avis til", "avis discord", "timer", "hours" }) do
+                     "avis", "avis fra", "avis til", "avis discord", "timer", "hours",
+                     "stomi", "stomi test loot", "stomi test quest", "stomi test summon", "stomi nick loot" }) do
     pcall(slash, c)
     RunTimers()
 end
+if ns.Stomi and ns.Stomi.ShowMenu then ns.Stomi.ShowMenu("Nick") end
 if ns.ShowGroupWindow then ns.ShowGroupWindow() end
 if ns.RefreshGroupWindow then ns.RefreshGroupWindow(true) end
 if ns.options and ns.options.scripts.OnShow then ns.options.scripts.OnShow(ns.options) end

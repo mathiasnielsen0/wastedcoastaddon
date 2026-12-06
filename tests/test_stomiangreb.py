@@ -1,0 +1,312 @@
+# Test af stomi-angrebene (StomiAngreb.lua): menuen, en lagt fælde (XA), fake loot-roll med
+# stomiposen bagefter, delt quest, summon, at intet rigtigt sker i spillet, og at alt kan slås fra.
+# Kør: pip install lupa && python3 tests/test_stomiangreb.py WastedCoast [forever]
+import sys, lupa.lua51 as L
+from wowmock import MOCK, load_addon
+
+ADDON = sys.argv[1]
+FOREVER = len(sys.argv) > 2 and sys.argv[2] == "forever"
+lua = L.LuaRuntime(unpack_returned_tuples=True)
+lua.execute(MOCK)
+if FOREVER:
+    lua.execute('''
+function GetBuildInfo() return "1.60.0", "1", "", 16001 end
+C_Item = {
+  GetItemInfo = GetItemInfo, IsEquippableItem = IsEquippableItem, IsEquippedItem = IsEquippedItem,
+  GetItemCount = GetItemCount, GetItemIconByID = GetItemIcon,
+}
+GetItemInfo, IsEquippableItem, IsEquippedItem, GetItemCount, GetItemIcon = nil, nil, nil, nil, nil
+GetNumQuestLogEntries, GetQuestLogTitle = nil, nil
+IS_FOREVER = true
+''')
+lua.execute('''
+TT = {}
+GameTooltip.AddLine = function(_, s) TT[#TT+1] = s end
+GameTooltip.AddDoubleLine = function(_, a, b) TT[#TT+1] = a .. " | " .. tostring(b) end
+GAME_ACTIONS = {}
+for _, fn in ipairs({ "RollOnLoot", "ConfirmLootRoll", "AcceptQuest", "DeclineQuest", "ConfirmAcceptQuest",
+                      "ConfirmSummon", "CancelSummon", "AcceptGroup", "InviteUnit", "StaticPopup_Show" }) do
+    _G[fn] = function() GAME_ACTIONS[#GAME_ACTIONS+1] = fn end
+end
+IN_COMBAT = false
+function UnitAffectingCombat() return IN_COMBAT end
+DEAD = false
+function UnitIsDeadOrGhost() return DEAD end
+GROUPED = true
+function IsInGroup() return GROUPED end
+ZONE = "Westfall"
+function GetZoneText() return ZONE end
+PARTY = { party1 = { "Nickchar", "MAGE" }, party2 = { "Jepchar", "WARLOCK" } }
+function UnitName(u) if u == "player" then return PLAYER end if PARTY[u] then return PARTY[u][1] end end
+function UnitClass(u) if PARTY[u] then return "X", PARTY[u][2] end return "Warrior", "WARRIOR" end
+QUESTS = { "The Defias Brotherhood", "Red Leather Bandanas" }
+if not IS_FOREVER then
+    function GetNumQuestLogEntries() return #QUESTS end
+    function GetQuestLogTitle(i) return QUESTS[i], 10, nil, false end
+end
+C_QuestLog = C_QuestLog or {}
+C_QuestLog.GetNumQuestLogEntries = function() return #QUESTS end
+C_QuestLog.GetInfo = function(i) return { title = QUESTS[i], isHeader = false } end
+function GetLootRollItemLink(id) return "|cff0070dd|Hitem:7719::::::::|h[Raging Berserker's Helm]|h|r" end
+CHAT = {}
+DEFAULT_CHAT_FRAME = { AddMessage = function(_, s) CHAT[#CHAT+1] = s end }
+NEED, GREED, PASS, ACCEPT, DECLINE, CANCEL = "Need", "Greed", "Pass", "Accept", "Decline", "Cancel"
+LOOT_ROLL_GREED_SELF = "You have selected Greed for: %s"
+QUEST_ACCEPT = "%s is starting %s\\nWould you like to as well?"
+CONFIRM_SUMMON = "%s wants to summon you to %s.  This spell will be cancelled in %d sec."
+''')
+ns = lua.table()
+load_addon(lua, ADDON, ns)
+
+TESTS = r'''
+local ns = ...
+local function check(cond, msg) if not cond then error("FAIL: " .. msg, 2) end PASSES = (PASSES or 0) + 1 end
+local function hb(friend, char, class, level, zone)
+    Fire("CHAT_MSG_ADDON", "WCOAST", table.concat({ "H", friend, char, class, level, 100, zone, 0, "", "1" }, ";"), "GUILD", char)
+end
+local function pump() for _, tk in ipairs(TICKERS) do if tk.d == 0.3 then for i = 1, 600 do tk.f() end end end end
+local function sentWith(prefix) pump() local out, seen = {}, {} for _, s in ipairs(SENT) do if s.msg:sub(1, #prefix) == prefix and not seen[s.msg] then seen[s.msg] = true out[#out+1] = s.msg end end return out end
+local function split(s) local t = {} for p in (s .. ";"):gmatch("(.-);") do t[#t+1] = p end return t end
+local function online()
+    hb("Nick", "Nickchar", "MAGE", 34, "Duskwood")
+    hb("Jeppe", "Jepchar", "WARLOCK", 30, "Stranglethorn Vale")
+    hb("Frode", "Frochar", "PRIEST", 30, "Westfall")
+end
+local function sentHas(pat) for _, m in ipairs(sentWith("XT;")) do if m:find(pat) then return true end end end
+local function printed(s) for _, p in ipairs(PRINTS) do if p:find(s, 1, true) then return true end end end
+local function chatHas(s) for _, p in ipairs(CHAT) do if p:find(s, 1, true) then return true end end end
+local function summonTicker() for _, tk in ipairs(TICKERS) do if tk.d == 20 then return tk.f end end end
+
+Fire("ADDON_LOADED", "WastedCoast")
+local db = WastedCoastDB
+db.me = "Mathias"
+Fire("PLAYER_LOGIN")
+RunTimers()
+CLOCK = CLOCK + 1000
+local Stomi = ns.Stomi
+check(Stomi.Arm and Stomi.OnArm and Stomi.ShowMenu, "StomiAngreb.lua er indlæst")
+ns.toastsSeen = {}
+local realToast = ns.Toast
+ns.Toast = function(o) ns.toastsSeen[#ns.toastsSeen+1] = o return realToast(o) end
+online()
+
+-- -----------------------------------------------------------------------------
+-- Giveren: menu og XA
+-- -----------------------------------------------------------------------------
+ITEMS[13446] = { equip = false, count = 5 }
+Stomi.ShowMenu("Nick")
+local m = Stomi.menu
+check(m.shown and #m.btns == 4, "menuen har fire angreb")
+check(m.btns[2].kind == "loot" and m.btns[3].kind == "quest" and m.btns[4].kind == "summon", "loot, quest og summon")
+SENT = {}
+m.btns[2].scripts.OnClick(m.btns[2])
+check(not m.shown, "menuen lukker efter valget")
+check(#sentWith("XS;") == 0, "ingen klassisk popup")
+local xa = sentWith("XA;")
+check(#xa == 1 and #xa[1] <= 255, "én XA-besked: " .. tostring(xa[1]))
+local t = split(xa[1])
+check(t[2] == "Mathias" and t[3] == "Nick" and t[5] == "loot" and t[9] == "13446", "fra, til, angreb og item: " .. xa[1])
+check(printed("lagt hos Nick"), "giveren får besked")
+check(Stomi.Pending("Nick") and Stomi.Pending("Nick").kind == "loot", "giveren kan se den lagte fælde")
+check(ns.StomiTrap("Jeppe", "quest") == false and printed("Rolig nu"), "samme cooldown som den klassiske")
+NOW = NOW + Stomi.COOLDOWN + 1
+online()
+SENT = {}
+check(ns.StomiTrap("Jeppe", "quest") == true, "quest-fælde")
+t = split(sentWith("XA;")[1])
+check(t[5] == "quest" and t[12]:find("The Defias Brotherhood", 1, true) or t[12]:find("Red Leather", 1, true), "questnavne fra min log: " .. tostring(t[12]))
+NOW = NOW + Stomi.COOLDOWN + 1
+online()
+QUESTS = {}
+check(ns.StomiTrap("Frode", "quest") == false and printed("ingen quests"), "ingen quests = ingen quest-fælde")
+QUESTS = { "The Defias Brotherhood", "Red Leather Bandanas" }
+SENT = {}
+SlashCmdList["WASTEDCOAST"]("stomi frode summon")
+t = split(sentWith("XA;")[1] or "")
+check(t[3] == "Frode" and t[5] == "summon", "/wc4ever stomi frode summon")
+-- Svaret fra vennen fjerner den lagte fælde
+Fire("CHAT_MSG_ADDON", "WCOAST", "XT;Frode;Mathias;" .. t[4] .. ";x;" .. NOW .. ";summon", "GUILD", "Frochar")
+check(Stomi.Pending("Frode") == nil, "svaret rydder min lagte fælde")
+
+-- -----------------------------------------------------------------------------
+-- Offeret: loot-rollet
+-- -----------------------------------------------------------------------------
+local function arm(from, char, nonce, kind, zone, extra)
+    Fire("CHAT_MSG_ADDON", "WCOAST", table.concat({ "XA", from, "Mathias", nonce, kind, char, "MAGE", zone or "Duskwood",
+        "28830", "4", "Dragonspine Trophy", extra or "" }, ";"), "GUILD", char)
+end
+local function Roll() RunTimers() return Stomi.roll end
+arm("Nick", "Nickchar", "100", "loot")
+check(db.stomi.armed.Nick and db.stomi.armed.Nick.kind == "loot", "fælden ligger og venter")
+check(Stomi.roll == nil or not Stomi.roll.shown, "intet vises med det samme")
+-- For tidligt: under 2 minutter efter
+Fire("START_LOOT_ROLL", 1)
+check(Roll() == nil or not Stomi.roll.shown, "springer ikke lige efter, den er lagt")
+NOW = NOW + 200
+-- Ikke i gruppe
+GROUPED = false
+Fire("START_LOOT_ROLL", 1)
+check(Roll() == nil or not Stomi.roll.shown, "kun i gruppe")
+GROUPED = true
+-- I kamp
+IN_COMBAT = true
+Fire("START_LOOT_ROLL", 1)
+check(Roll() == nil or not Stomi.roll.shown, "ikke i kamp")
+IN_COMBAT = false
+-- Gråt loot i chatten tæller ikke
+Fire("CHAT_MSG_LOOT", "Nickchar receives loot: |cff9d9d9d|Hitem:2934::::::::|h[Ruined Leather Scraps]|h|r.")
+check(Roll() == nil or not Stomi.roll.shown, "gråt loot udløser ikke")
+Fire("CHAT_MSG_LOOT", "Nickchar receives loot: |cff1eff00|Hitem:15210::::::::|h[Raider Shortsword]|h|r.")
+local r = Roll()
+check(r and r.shown, "loot-rollet dukker op, når en i gruppen looter grønt")
+check(r.name.text_:find("Dragonspine Trophy", 1, true) and r.link:find("|Hitem:28830", 1, true), "giverens item: " .. tostring(r.name.text_))
+check(db.stomi.armed.Nick == nil, "fælden er brugt")
+TT = {}
+r.icon.scripts.OnEnter(r.icon)
+r.need.scripts.OnClick(r.need)
+check(r.shown and r.revealed, "rammen bliver stående efter Need")
+check(r.name.text_:find("Stomipose", 1, true) and r.icon.tex ~= nil, "itemmet er blevet til en stomipose")
+check(r.won.text_:find("Stomipose", 1, true), "der står, at man vandt stomiposen: " .. tostring(r.won.text_))
+check(chatHas("You have selected Need for: ") and chatHas("Dragonspine") and chatHas("You won: ") and chatHas("receive loot:"),
+      "chatten viser det samme som et rigtigt roll")
+check(Stomi.Has("Mathias") and Stomi.Has("Mathias").from == "Nick" and Stomi.Has("Mathias").bait == "loot", "stomi fra Nick via loot")
+local xt = sentWith("XT;")
+check(xt[#xt]:find("^XT;Mathias;Nick;100;y;") and xt[#xt]:find(";loot$"), "svaret sendes med angrebet: " .. xt[#xt])
+local last = ns.toastsSeen[#ns.toastsSeen]
+check(last.head == "STOMI!", "toast")
+TT = {}
+r.icon.scripts.OnEnter(r.icon)
+local tipped = false
+for _, l in ipairs(TT) do if tostring(l):find("Stomipose", 1, true) then tipped = true end end
+check(tipped, "tooltip på stomiposen bagefter")
+r.scripts.OnUpdate(r, 5)
+check(r.shown, "står der stadig efter 5 sek.")
+r.scripts.OnUpdate(r, Stomi.REVEAL)
+check(not r.shown, "forsvinder efter et stykke tid")
+check(#GAME_ACTIONS == 0, "intet rigtigt roll: " .. table.concat(GAME_ACTIONS, ","))
+
+-- En ven ser det
+Fire("CHAT_MSG_ADDON", "WCOAST", "XT;Frode;Jeppe;555;y;" .. NOW .. ";loot", "GUILD", "Jepchar")
+last = ns.toastsSeen[#ns.toastsSeen]
+check(last.text:find("needede en stomipose", 1, true), "vennerne får at vide, at det var et loot-roll: " .. last.text)
+
+-- Pass = slap. Uden giverens item bruges det, der blev rullet om
+NOW = NOW + 25 * 3600
+online()
+Fire("CHAT_MSG_ADDON", "WCOAST", "XA;Jeppe;Mathias;200;loot;Jepchar;WARLOCK;Westfall;;;;", "GUILD", "Jepchar")
+NOW = NOW + 200
+Fire("START_LOOT_ROLL", 1)
+r = Roll()
+check(r.shown and r.name.text_:find("Raging Berserker", 1, true), "itemmet fra det rigtige roll: " .. tostring(r.name.text_))
+r.pass.scripts.OnClick(r.pass)
+check(not r.shown and Stomi.Has("Mathias") == nil, "Pass = ingen stomi")
+check(sentHas(";200;d;"), "resultat d")
+-- Timeout
+Fire("CHAT_MSG_ADDON", "WCOAST", "XA;Frode;Mathias;300;loot;Frochar;PRIEST;Westfall;;;;", "GUILD", "Frochar")
+NOW = NOW + 200
+Fire("START_LOOT_ROLL", 2)
+r = Roll()
+r.scripts.OnUpdate(r, Stomi.ROLL_TIME + 1)
+check(not r.shown and sentHas(";300;x;"), "nedtællingen løber ud = x")
+
+-- -----------------------------------------------------------------------------
+-- Delt quest
+-- -----------------------------------------------------------------------------
+NOW = NOW + Stomi.COOLDOWN
+online()
+arm("Nick", "Nickchar", "400", "quest", "Duskwood", "The Defias Brotherhood~Sweet Amber")
+NOW = NOW + 200
+Fire("QUEST_ACCEPTED", 5)
+RunTimers()
+local d = Stomi.dialog
+check(d and d.shown, "quest-dialogen dukker op")
+check(d.text.text_:find("Nickchar", 1, true) and d.text.text_:find("Sweet Amber", 1, true),
+      "Nick står som afsender, og questen er en, jeg ikke selv har: " .. tostring(d.text.text_))
+check(d.yes.text_ == "Accept" and d.no.text_ == "Decline", "spillets egne knapper")
+d.yes.scripts.OnMouseDown(d.yes)
+check(d.text.text_ == "HAR DU STOMI?", "musen ned skifter til spørgsmålet")
+d.yes.scripts.OnClick(d.yes)
+check(d.shown and d.revealed and not d.yes.shown, "afsløringen står lidt")
+check(Stomi.Has("Mathias") and Stomi.Has("Mathias").bait == "quest", "stomi via quest")
+d.scripts.OnUpdate(d, 5)
+check(not d.shown, "dialogen lukker bagefter")
+
+-- -----------------------------------------------------------------------------
+-- Summon
+-- -----------------------------------------------------------------------------
+NOW = NOW + 25 * 3600
+online()
+arm("Jeppe", "Jepchar", "500", "summon", "Westfall")
+NOW = NOW + 200
+-- Giverens zone fra livstegnet (Stranglethorn Vale) vinder over den i fælden
+local tick = summonTicker()
+check(tick ~= nil, "summon tjekkes jævnligt")
+Stomi.CheckSummon(0)
+d = Stomi.dialog
+check(d.shown and d.text.text_:find("Jepchar", 1, true) and d.text.text_:find("Stranglethorn Vale", 1, true)
+      and d.text.text_:find("120", 1, true), "summon med nedtælling: " .. tostring(d.text.text_))
+check(d.no.text_ == "Cancel", "Accept og Cancel")
+d.scripts.OnUpdate(d, 1.5)
+check(d.text.text_:find("119", 1, true), "nedtællingen går")
+d.no.scripts.OnClick(d.no)
+check(not d.shown and Stomi.Has("Mathias") == nil, "Cancel = ingen stomi")
+check(sentHas(";500;d;"), "resultat d")
+-- Samme zone: ingen summon
+NOW = NOW + Stomi.COOLDOWN
+hb("Frode", "Frochar", "PRIEST", 30, "Westfall")
+arm("Frode", "Frochar", "600", "summon", "Westfall")
+NOW = NOW + 200
+Stomi.CheckSummon(0)
+check(not d.shown, "ingen summon til den zone, man allerede er i")
+ZONE = "Elwynn Forest"
+Stomi.CheckSummon(0.9)
+check(not d.shown, "tilfældigheden afgør, hvornår den kommer")
+Stomi.CheckSummon(0)
+check(d.shown, "summon i en anden zone")
+d:Hide() d.scripts.OnHide(d)
+check(sentHas(";600;x;"), "escape = x")
+ZONE = "Westfall"
+
+-- -----------------------------------------------------------------------------
+-- Slået fra, udløb og spam
+-- -----------------------------------------------------------------------------
+db.settings.stomi = false
+arm("Nick", "Nickchar", "700", "loot")
+check(db.stomi.armed.Nick == nil, "slået fra: fælden gemmes ikke")
+db.settings.stomi = nil
+arm("Nick", "Nickchar", "701", "loot")
+arm("Nick", "Nickchar", "702", "quest")
+check(db.stomi.armed.Nick.nonce == "701", "ingen spam fra samme ven")
+NOW = NOW + Stomi.ARM_TTL + 10
+Fire("START_LOOT_ROLL", 3)
+RunTimers()
+check(not Stomi.roll.shown and db.stomi.armed.Nick == nil, "fælden udløber efter 24 timer")
+Fire("CHAT_MSG_ADDON", "WCOAST", "XA;Nick;Mathias;703;bogus;Nickchar;MAGE;Duskwood;;;;", "GUILD", "Nickchar")
+check(db.stomi.armed.Nick == nil, "ukendt angreb afvises")
+Fire("CHAT_MSG_ADDON", "WCOAST", "XA;Nick;Jeppe;704;loot;Nickchar;MAGE;Duskwood;;;;", "GUILD", "Nickchar")
+check(db.stomi.armed.Nick == nil, "fælder til andre gemmes ikke")
+
+-- -----------------------------------------------------------------------------
+-- Prøv selv
+-- -----------------------------------------------------------------------------
+SENT = {}
+for _, k in ipairs({ "loot", "quest", "summon" }) do
+    SlashCmdList["WASTEDCOAST"]("stomi test " .. k)
+    if k == "loot" then
+        check(Stomi.roll.shown, "test af loot")
+        Stomi.roll.need.scripts.OnClick(Stomi.roll.need)
+        Stomi.roll.scripts.OnUpdate(Stomi.roll, Stomi.REVEAL)
+    else
+        check(Stomi.dialog.shown, "test af " .. k)
+        Stomi.dialog.yes.scripts.OnMouseDown(Stomi.dialog.yes)
+        Stomi.dialog.yes.scripts.OnClick(Stomi.dialog.yes)
+        Stomi.dialog.scripts.OnUpdate(Stomi.dialog, 5)
+    end
+end
+check(Stomi.Has("Mathias") == nil and #sentWith("XT;") == 0, "testene giver ikke stomi og sender intet")
+check(#GAME_ACTIONS == 0, "ingen rigtige handlinger i hele testen")
+return PASSES
+'''
+
+passes = lua.execute(TESTS, ns)
+print("OK,", passes, "checks passed", "(forever)" if FOREVER else "")

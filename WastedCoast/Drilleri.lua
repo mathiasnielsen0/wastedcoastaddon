@@ -639,7 +639,7 @@ function ns.HandlePrankMessage(kind, t)
                        why = t[8], time = at, name = (t[10] or "?"):sub(1, 40) })
         end
 
-    elseif kind == "XS" or kind == "XT" then
+    elseif kind == "XS" or kind == "XT" or kind == "XA" then
         -- v0.22: stomi-fælden (Stomi.lua)
         if ns.HandleStomiMessage then ns.HandleStomiMessage(kind, t) end
 
@@ -839,7 +839,12 @@ local function BuildPage(page)
     for i = 1, ns.MAX_MEMBERS do
         local b = MakeButton(emo, 166, 24, "", function(self, button)
             if not self.friend then return end
-            if button == "RightButton" and ns.StomiTrap then ns.StomiTrap(self.friend) else ns.EmoteAttack(self.friend) end
+            if button == "RightButton" and ns.StomiTrap then
+                -- v0.34: vælg angreb i en lille menu (StomiAngreb.lua)
+                if ns.Stomi and ns.Stomi.ShowMenu then ns.Stomi.ShowMenu(self.friend, self) else ns.StomiTrap(self.friend) end
+            else
+                ns.EmoteAttack(self.friend)
+            end
         end)
         b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
         -- v0.22: tooltip med begge muligheder (oven i kantfarven fra MakeButton)
@@ -849,7 +854,11 @@ local function BuildPage(page)
                 GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
                 GameTooltip:AddLine(Name(self.friend), 1, 1, 1)
                 GameTooltip:AddLine(L("Klik: emote-angreb"), 0.8, 0.8, 0.84)
-                GameTooltip:AddLine(L("Højreklik: stomi-fælden"), 0.85, 0.7, 0.55)
+                GameTooltip:AddLine(L("Højreklik: vælg stomi-angreb"), 0.85, 0.7, 0.55)
+                local o = ns.Stomi and ns.Stomi.Pending and ns.Stomi.Pending(self.friend)
+                if o then
+                    GameTooltip:AddLine(string.format(L("Din %s-fælde ligger og venter"), L(ns.Stomi.ATTACK_NAMES[o.kind] or "?")), 0.6, 0.8, 1)
+                end
                 local e = ns.StomiHas and ns.StomiHas(self.friend)
                 if e then GameTooltip:AddLine(string.format(L("Har stomi i %s endnu"), ns.Stomi.Hours(ns.Stomi.Remaining(self.friend))), 1, 0.5, 0.5) end
                 GameTooltip:Show()

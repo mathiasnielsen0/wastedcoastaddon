@@ -1,0 +1,744 @@
+local _, ns = ...
+local L = ns.L
+
+-- =============================================================================
+-- Stomi-angreb (v0.34): fælder, der ligner helt normale ting i spillet
+--   Den klassiske stomi-popup var blevet for nem at genkende. Nu kan giveren vælge et angreb
+--   (højreklik på vennen under Sjov > Drilleri, eller /wc4ever stomi <ven> loot|quest|summon).
+--   Angrebet "lægges" i stilhed hos vennen og springer først, når der sker noget ægte i spillet,
+--   der passer, tidligst 2 minutter efter og højst 24 timer efter. Så kan ingen koble den til,
+--   at du lige har klikket på noget.
+--
+--   * loot:   Vennen er i en gruppe, og der bliver rullet om loot (eller nogen looter et grønt
+--             item eller bedre). Så dukker et ekstra loot-roll op, der ligner spillets eget, med
+--             et rigtigt item (det bedste fra giverens taske, ellers det, der lige blev looted).
+--             Need eller Greed = stomi: itemmet skifter til [Stomipose], rammen bliver stående et
+--             stykke tid med "Du vandt: [Stomipose]", og chatten viser det samme som et rigtigt roll.
+--             Pass = slap.
+--   * quest:  Vennen er i en gruppe og tager imod eller afleverer en quest. Så "starter" giveren
+--             (eller en anden i gruppen) en quest fra giverens egen questlog, med spillets egen
+--             tekst og knapper. Accepter = stomi.
+--   * summon: Vennen er i en gruppe, uden for instancer og i en anden zone end giveren. Så kommer
+--             en summon til giverens zone med spillets egen nedtælling. Accepter = stomi.
+--   I quest og summon skifter teksten til "HAR DU STOMI?", i samme øjeblik musen trykkes ned
+--   på Accepter (som i den klassiske popup).
+--   Knapperne gør aldrig noget i spillet (intet roll, ingen quest, ingen summon). Fælderne kommer
+--   ikke midt i kamp, og de kan slås fra som den klassiske (indstillingen "Stomi-fælden").
+--
+-- Beskeder:
+--   XA;fra;til;nonce;angreb;karakter;klasse;zone;itemId;kvalitet;itemnavn;quests
+--     (en lagt fælde, sendes af giveren; quests = op til 3 questnavne adskilt af "~")
+--   Svaret går som XT med angrebet som lokkemad (loot/quest/summon), se Stomi.lua.
+--   Ældre versioner kender ikke XA og ignorerer den (så springer fælden bare aldrig).
+-- db.stomi.armed = { [giver] = { from, nonce, kind, at, char, class, zone, itemId, quality,
+--                    itemName, quests = {} } }   (fælder, der ligger og venter hos mig)
+-- db.stomi.out   = { [ven] = { kind, t, nonce } } (mine lagte fælder, til tooltip)
+-- =============================================================================
+
+local C = ns.core
+local ROSTER_SET = C.ROSTER_SET
+local Print, Name = C.Print, C.Name
+local Plain = C.GAME.Plain
+local Stomi = ns.Stomi
+if not Stomi then return end
+
+local KINDS = { loot = true, quest = true, summon = true }
+Stomi.KINDS = KINDS
+Stomi.ARM_TTL = 24 * 3600     -- så længe ligger en fælde og venter
+Stomi.ARM_MIN = 120           -- tidligst så længe efter, den er lagt
+Stomi.ROLL_TIME = 60          -- loot-rollets nedtælling (som spillets)
+Stomi.REVEAL = 10             -- så længe står [Stomipose] i loot-rammen bagefter
+Stomi.SUMMON_TIME = 120       -- summonens nedtælling (som spillets)
+Stomi.QUEST_TIME = 60
+
+local QUALITY_HEX = { [0] = "9d9d9d", "ffffff", "1eff00", "0070dd", "a335ee", "ff8000" }
+local STOMI_LINK = "|cffff8000[" .. "%s" .. "]|r"
+
+local active          -- den fælde, der vises lige nu: { e = indgang, kind, test }
+local dialog, roll    -- rammerne (bygges første gang)
+
+function Stomi.AttackBusy() return active ~= nil end
+
+local function Armed()
+    local _, st = Stomi.DB()
+    st.armed = st.armed or {}
+    return st.armed
+end
+
+local function TryFrame(kind, name, parent, template)
+    local ok, f = pcall(CreateFrame, kind, name, parent, template)
+    if ok and f then return f end
+    return CreateFrame(kind, name, parent)
+end
+
+-- Spillets egen tekst (så den står på klientens sprog), ellers vores
+local function GameText(global, fallback, ...)
+    local fmt = _G[global]
+    if type(fmt) == "string" and fmt ~= "" then
+        local ok, s = pcall(string.format, fmt, ...)
+        if ok and type(s) == "string" then return s end
+    end
+    return string.format(fallback, ...)
+end
+
+local function GameWord(global, fallback)
+    local s = _G[global]
+    return (type(s) == "string" and s ~= "") and s or fallback
+end
+
+local function StomiName() return string.format(STOMI_LINK, L("Stomipose")) end
+
+local function ChatLine(msg)
+    local cf = DEFAULT_CHAT_FRAME
+    if not (cf and cf.AddMessage) then return end
+    local info = ChatTypeInfo and ChatTypeInfo.LOOT
+    pcall(cf.AddMessage, cf, msg, info and info.r or 0, info and info.g or 0.67, info and info.b or 0)
+end
+
+-- =============================================================================
+-- Gruppen: hvem er med, og hvem skal stå som afsender
+-- =============================================================================
+local function Grouped()
+    return (IsInGroup and Plain(IsInGroup())) and true or false
+end
+
+local function PartyNames()
+    local out = {}
+    for i = 1, 4 do
+        local n = UnitName and Plain(UnitName("party" .. i))
+        if type(n) == "string" and n ~= "" then out[#out + 1] = { name = n, unit = "party" .. i } end
+    end
+    return out
+end
+
+-- Giverens karakter, hvis den er i gruppen. Ellers en anden i gruppen (helst en, der passer:
+-- en warlock til summon). Ellers giverens karakter alligevel.
+local function Sender(e, wantClass)
+    local party = PartyNames()
+    for _, p in ipairs(party) do if p.name == e.char then return p.name end end
+    if wantClass then
+        for _, p in ipairs(party) do
+            local _, cls = UnitClass(p.unit)
+            if Plain(cls) == wantClass then return p.name end
+        end
+    end
+    if #party > 0 then return party[math.random(#party)].name end
+    return e.char or Name(e.from)
+end
+
+-- =============================================================================
+-- Svaret
+-- =============================================================================
+local function Done(result)
+    local a = active
+    if not a then return end
+    active = nil
+    if a.test then
+        Print(result == "y" and L("Test: du sagde ja. I virkeligheden havde du nu stomi i 24 timer.")
+            or L("Test: du slap. Sådan ser fælden ud hos dine venner."))
+        return
+    end
+    Stomi.Respond(a.e.from, a.e.nonce, result, a.kind)
+end
+
+-- =============================================================================
+-- Loot-rollet: en kopi af spillets need/greed-ramme
+-- =============================================================================
+local ROLL_W, ROLL_H = 256, 72
+
+local function RollButton(f, tex, x, onClick)
+    local b = CreateFrame("Button", nil, f)
+    b:SetSize(28, 28)
+    b:SetPoint("TOPRIGHT", f, "TOPRIGHT", x, -10)
+    if b.SetNormalTexture then
+        pcall(b.SetNormalTexture, b, "Interface\\Buttons\\UI-GroupLoot-" .. tex .. "-Up")
+        pcall(b.SetPushedTexture, b, "Interface\\Buttons\\UI-GroupLoot-" .. tex .. "-Down")
+        pcall(b.SetHighlightTexture, b, "Interface\\Buttons\\UI-GroupLoot-" .. tex .. "-Highlight", "ADD")
+    end
+    b:RegisterForClicks("LeftButtonUp")
+    b:SetScript("OnClick", onClick)
+    return b
+end
+
+local function BuildRoll()
+    if roll then return roll end
+    local f = TryFrame("Frame", "WastedCoastStomiRoll", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    f:SetSize(ROLL_W, ROLL_H)
+    f:SetFrameStrata("DIALOG")
+    f:EnableMouse(true)
+    if f.SetBackdrop then
+        pcall(f.SetBackdrop, f, {
+            bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
+            edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
+            tile = true, tileSize = 32, edgeSize = 24,
+            insets = { left = 6, right = 6, top = 6, bottom = 6 },
+        })
+    end
+
+    -- Ikonet (med rigtig tooltip, så længe det er lokkemad)
+    local icon = CreateFrame("Button", nil, f)
+    icon:SetSize(36, 36)
+    icon:SetPoint("LEFT", f, "LEFT", 12, 0)
+    icon.tex = icon:CreateTexture(nil, "ARTWORK")
+    icon.tex:SetAllPoints(icon)
+    icon:SetScript("OnEnter", function(self)
+        if not GameTooltip then return end
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        if f.revealed then
+            GameTooltip:AddLine(StomiName(), 1, 0.5, 0)
+            GameTooltip:AddLine(GameWord("ITEM_SOULBOUND", L("Bundet til sjælen")), 1, 1, 1)
+            GameTooltip:AddLine(L("Sidder på maven i 24 timer."), 1, 1, 1)
+            GameTooltip:AddLine(L("\"Du sagde ja.\""), 1, 0.82, 0)
+        elseif f.link then
+            pcall(GameTooltip.SetHyperlink, GameTooltip, f.link)
+        end
+        GameTooltip:Show()
+    end)
+    icon:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    f.icon = icon
+
+    f.name = f:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+    f.name:SetPoint("TOPLEFT", icon, "TOPRIGHT", 8, -1)
+    f.name:SetWidth(ROLL_W - 150)
+    f.name:SetJustifyH("LEFT")
+    if f.name.SetWordWrap then f.name:SetWordWrap(false) end
+
+    -- Nedtællingen
+    local bar = TryFrame("StatusBar", nil, f)
+    bar:SetSize(ROLL_W - 70, 10)
+    bar:SetPoint("BOTTOMLEFT", icon, "BOTTOMRIGHT", 8, 0)
+    if bar.SetStatusBarTexture then pcall(bar.SetStatusBarTexture, bar, "Interface\\TargetingFrame\\UI-StatusBar") end
+    if bar.SetStatusBarColor then bar:SetStatusBarColor(1, 1, 0) end
+    if bar.SetMinMaxValues then bar:SetMinMaxValues(0, Stomi.ROLL_TIME) end
+    f.bar = bar
+    f.won = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    f.won:SetPoint("BOTTOMLEFT", icon, "BOTTOMRIGHT", 8, 0)
+    f.won:SetJustifyH("LEFT")
+
+    -- Need, Greed og Pass (gør intet i spillet, de svarer kun fælden)
+    f.need = RollButton(f, "Dice", -64, function() Stomi.RollClick("need") end)
+    f.greed = RollButton(f, "Coin", -36, function() Stomi.RollClick("greed") end)
+    f.pass = RollButton(f, "Pass", -8, function() Stomi.RollClick("pass") end)
+    local function Tip(b, text)
+        b:SetScript("OnEnter", function(self)
+            if not GameTooltip then return end
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:AddLine(text, 1, 1, 1)
+            GameTooltip:Show()
+        end)
+        b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    end
+    Tip(f.need, GameWord("NEED", L("Need")))
+    Tip(f.greed, GameWord("GREED", L("Greed")))
+    Tip(f.pass, GameWord("PASS", L("Pass")))
+
+    f:SetScript("OnUpdate", function(self, elapsed)
+        self.t = (self.t or 0) + (elapsed or 0)
+        if self.revealed then
+            if self.t >= Stomi.REVEAL then self:Hide() end
+            return
+        end
+        if self.bar.SetValue then self.bar:SetValue(math.max(0, Stomi.ROLL_TIME - self.t)) end
+        if self.t >= Stomi.ROLL_TIME then Stomi.RollClick("timeout") end
+    end)
+    f:SetScript("OnHide", function(self)
+        if not self.revealed and active and active.kind == "loot" then Done("x") end
+    end)
+    f:Hide()
+    roll = f
+    Stomi.roll = f
+    return f
+end
+
+-- Står der et rigtigt loot-roll, lægger vi os oven på det, ligesom spillets egne stabler
+local function PlaceRoll()
+    roll:ClearAllPoints()
+    local real
+    for i = 4, 1, -1 do
+        local g = _G["GroupLootFrame" .. i]
+        if g and g.IsShown and g:IsShown() then real = g break end
+    end
+    if real then
+        roll:SetPoint("BOTTOM", real, "TOP", 0, 4)
+    else
+        roll:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, 180)
+    end
+end
+
+-- Itemmet, der rulles om: giverens bedste fra tasken, ellers det, der lige blev looted
+local function RollItem(e, link)
+    local id, q, name = e.itemId, e.quality, e.itemName
+    if not (id and name and (q or 0) >= 2) and link then
+        id = tonumber(link:match("|Hitem:(%d+)"))
+        name = link:match("|h%[(.-)%]|h")
+        local hex = link:match("|c%x%x(%x%x%x%x%x%x)")
+        q = 2
+        for k, v in pairs(QUALITY_HEX) do if hex and v == hex:lower() then q = k end end
+    end
+    if not (id and name) then return nil end
+    local full = Stomi.ItemText({ itemId = id, itemName = name, quality = q })
+    local icon
+    local fn = GetItemIcon or (C_Item and C_Item.GetItemIconByID)
+    if fn then
+        local ok, tex = pcall(fn, id)
+        if ok then icon = Plain(tex) end
+    end
+    return { id = id, name = name, q = q, link = full, icon = icon or "Interface\\Icons\\INV_Misc_QuestionMark" }
+end
+
+local function ShowRoll(a, item)
+    BuildRoll()
+    roll.revealed, roll.t, roll.link, roll.item = false, 0, item.link, item
+    roll.icon.tex:SetTexture(item.icon)
+    roll.name:SetText(string.format("|cff%s%s|r", QUALITY_HEX[item.q] or "1eff00", item.name))
+    roll.bar:Show()
+    if roll.bar.SetValue then roll.bar:SetValue(Stomi.ROLL_TIME) end
+    roll.won:SetText("")
+    roll.need:Show() roll.greed:Show() roll.pass:Show()
+    active = a
+    PlaceRoll()
+    roll:Show()
+    if PlaySound and SOUNDKIT and SOUNDKIT.IG_MAINMENU_OPEN then pcall(PlaySound, SOUNDKIT.IG_MAINMENU_OPEN) end
+end
+
+function Stomi.RollClick(how)
+    if not roll or roll.revealed or not active or active.kind ~= "loot" then return end
+    if how == "need" or how == "greed" then
+        -- Afsløringen: itemmet var en stomipose, og den bliver stående et stykke tid
+        roll.revealed, roll.t = true, 0
+        roll.icon.tex:SetTexture(Stomi.ICON)
+        roll.name:SetText(StomiName())
+        roll.bar:Hide()
+        roll.need:Hide() roll.greed:Hide() roll.pass:Hide()
+        roll.won:SetText(GameText("LOOT_ROLL_YOU_WON", L("Du vandt: %s"), StomiName()))
+        local link = roll.link
+        if how == "need" then
+            ChatLine(GameText("LOOT_ROLL_NEED_SELF", L("Du valgte Need til: %s"), link))
+        else
+            ChatLine(GameText("LOOT_ROLL_GREED_SELF", L("Du valgte Greed til: %s"), link))
+        end
+        ChatLine(GameText("LOOT_ROLL_YOU_WON", L("Du vandt: %s"), StomiName()))
+        ChatLine(GameText("LOOT_ITEM_SELF", L("Du modtager loot: %s."), StomiName()))
+        Done("y")
+    else
+        Done(how == "pass" and "d" or "x")
+        roll:Hide()
+    end
+end
+
+-- =============================================================================
+-- Delt quest og summon: en kopi af spillets egne dialoger (StaticPopup)
+-- =============================================================================
+local DLG_W = 320
+
+local function BuildDialog()
+    if dialog then return dialog end
+    local f = TryFrame("Frame", "WastedCoastStomiDialog", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    f:SetSize(DLG_W, 110)
+    f:SetFrameStrata("DIALOG")
+    if f.SetToplevel then f:SetToplevel(true) end
+    f:EnableMouse(true)
+    local backdrop = _G.BACKDROP_DIALOG_32_32 or {
+        bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
+        edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
+        tile = true, tileSize = 32, edgeSize = 32,
+        insets = { left = 11, right = 12, top = 12, bottom = 11 },
+    }
+    if f.SetBackdrop then pcall(f.SetBackdrop, f, backdrop) end
+    f.text = f:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+    f.text:SetWidth(DLG_W - 50)
+    f.text:SetPoint("TOP", f, "TOP", 0, -18)
+    f.text:SetJustifyH("CENTER")
+
+    local yes = TryFrame("Button", nil, f, "UIPanelButtonTemplate")
+    yes:SetSize(128, 21)
+    yes:SetPoint("BOTTOMRIGHT", f, "BOTTOM", -6, 16)
+    yes:RegisterForClicks("LeftButtonUp")
+    local no = TryFrame("Button", nil, f, "UIPanelButtonTemplate")
+    no:SetSize(128, 21)
+    no:SetPoint("BOTTOMLEFT", f, "BOTTOM", 6, 16)
+    no:RegisterForClicks("LeftButtonUp")
+    f.yes, f.no = yes, no
+
+    -- Musen ned på Accepter: spørgsmålet skifter med det samme (som i den klassiske popup)
+    yes:SetScript("OnMouseDown", function() Stomi.DialogSwap() end)
+    yes:SetScript("OnClick", function()
+        if f.revealed then return end
+        if not f.swapped then Stomi.DialogSwap() return end
+        f.revealed, f.t = true, 0
+        yes:Hide() no:Hide()
+        f.text:SetText(L("HAR DU STOMI?") .. "\n\n" .. L("Du sagde ja."))
+        Done("y")
+    end)
+    no:SetScript("OnClick", function()
+        if f.revealed then return end
+        Done(f.swapped and "n" or "d")
+        f:Hide()
+    end)
+
+    f:SetScript("OnUpdate", function(self, elapsed)
+        self.t = (self.t or 0) + (elapsed or 0)
+        if self.revealed then
+            if self.t >= 4 then self:Hide() end
+            return
+        end
+        if self.ticker then
+            local left = math.ceil(self.limit - self.t)
+            if left ~= self.left then self.left = left if not self.swapped then self.ticker(left) end end
+        end
+        if self.t >= self.limit then Done("x") self:Hide() end
+    end)
+    f:SetScript("OnHide", function(self)
+        if not self.revealed and active and (active.kind == "quest" or active.kind == "summon") then Done("x") end
+    end)
+    if UISpecialFrames then table.insert(UISpecialFrames, "WastedCoastStomiDialog") end
+    f:Hide()
+    dialog = f
+    Stomi.dialog = f
+    return f
+end
+
+function Stomi.DialogSwap()
+    if not dialog or dialog.swapped or dialog.revealed then return end
+    dialog.swapped = true
+    dialog.text:SetText(L("HAR DU STOMI?"))
+end
+
+local function ShowDialog(a, text, yesText, noText, limit, ticker)
+    BuildDialog()
+    dialog.swapped, dialog.revealed, dialog.t, dialog.left = false, false, 0, nil
+    dialog.limit, dialog.ticker = limit, ticker
+    dialog.text:SetText(text)
+    dialog.yes:SetText(yesText)
+    dialog.no:SetText(noText)
+    dialog.yes:Show() dialog.no:Show()
+    dialog:ClearAllPoints()
+    local sp = _G.StaticPopup1
+    if sp and sp.IsShown and sp:IsShown() then
+        dialog:SetPoint("TOP", sp, "BOTTOM", 0, 0)
+    else
+        dialog:SetPoint("TOP", UIParent, "TOP", 0, -135)
+    end
+    active = a
+    dialog:Show()
+    if PlaySound and SOUNDKIT and SOUNDKIT.IG_PLAYER_INVITE then pcall(PlaySound, SOUNDKIT.IG_PLAYER_INVITE) end
+end
+
+-- Et questnavn fra giverens log, helst et, jeg ikke selv har
+local function MyQuests()
+    local mine = {}
+    local n = 0
+    if GetNumQuestLogEntries then n = Plain(GetNumQuestLogEntries()) or 0
+    elseif C_QuestLog and C_QuestLog.GetNumQuestLogEntries then n = Plain(C_QuestLog.GetNumQuestLogEntries()) or 0 end
+    for i = 1, math.min(tonumber(n) or 0, 50) do
+        local title, header
+        if GetQuestLogTitle then
+            local ok, t, _, _, h = pcall(GetQuestLogTitle, i)
+            if ok then title, header = Plain(t), Plain(h) end
+        elseif C_QuestLog and C_QuestLog.GetInfo then
+            local ok, info = pcall(C_QuestLog.GetInfo, i)
+            if ok and type(info) == "table" then title, header = Plain(info.title), Plain(info.isHeader) end
+        end
+        if type(title) == "string" and title ~= "" and not header then mine[#mine + 1] = title end
+    end
+    return mine
+end
+Stomi.MyQuests = MyQuests
+
+local function PickQuest(e)
+    local have = {}
+    for _, q in ipairs(MyQuests()) do have[q] = true end
+    for _, q in ipairs(e.quests or {}) do if not have[q] then return q end end
+    return (e.quests or {})[1]
+end
+
+local function ShowQuest(a)
+    local who = Sender(a.e)
+    local quest = PickQuest(a.e) or "?"
+    ShowDialog(a, GameText("QUEST_ACCEPT", L("%s starter questen %s.\nVil du også?"), who, quest),
+        GameWord("ACCEPT", L("Accepter")), GameWord("DECLINE", L("Afvis")), Stomi.QUEST_TIME)
+end
+
+local function SummonZone(e)
+    -- Giverens seneste zone fra livstegnene, hvis den kendes, ellers den fra fælden
+    local info = WastedCoastDB.friends and WastedCoastDB.friends[e.from]
+    local c = info and info.chars and e.char and info.chars[e.char]
+    local z = c and c.zone
+    if type(z) == "string" and z ~= "" then return z end
+    return e.zone
+end
+
+local function ShowSummon(a)
+    local who = Sender(a.e, "WARLOCK")
+    local zone = SummonZone(a.e) or "?"
+    -- Spillets tekst findes i flere udgaver: "... om %d sek.", "... om %d %s" eller "... om %s"
+    local fmt = type(_G.CONFIRM_SUMMON) == "string" and _G.CONFIRM_SUMMON:gsub("%%%%", "") or ""
+    local specs = {}
+    for c in fmt:gmatch("%%[%d%$%.]*([ds])") do specs[#specs + 1] = c end
+    local function Text(left)
+        local secs = left .. " sec"
+        if SecondsToTime then
+            local ok, s = pcall(SecondsToTime, left)
+            if ok and type(s) == "string" and s ~= "" then secs = s end
+        end
+        if #specs == 3 and specs[3] == "s" then
+            return GameText("CONFIRM_SUMMON", L("%s vil summone dig til %s. Trylleformularen stopper om %d sek."), who, zone, secs)
+        end
+        local unit = (#specs >= 4) and "sec" or nil
+        return GameText("CONFIRM_SUMMON", L("%s vil summone dig til %s. Trylleformularen stopper om %d sek."), who, zone, left, unit)
+    end
+    ShowDialog(a, Text(Stomi.SUMMON_TIME), GameWord("ACCEPT", L("Accepter")), GameWord("CANCEL", L("Annuller")),
+        Stomi.SUMMON_TIME, function(left) dialog.text:SetText(Text(left)) end)
+end
+
+-- =============================================================================
+-- Fælderne, der ligger og venter: hvornår springer de?
+-- =============================================================================
+local function Prune()
+    local armed = Armed()
+    for from, e in pairs(armed) do
+        if type(e) ~= "table" or not KINDS[e.kind] or time() - (e.at or 0) > Stomi.ARM_TTL then armed[from] = nil end
+    end
+    return armed
+end
+
+-- Den ældste fælde af den slags, der er klar til at springe
+local function Ready(kind)
+    if WastedCoastDB.settings.stomi == false then return nil end
+    if active or Stomi.Busy() or Stomi.InCombat() then return nil end
+    local me = WastedCoastDB.me
+    if me and Stomi.Has(me) then return nil end    -- én pose ad gangen
+    local best
+    for _, e in pairs(Prune()) do
+        if e.kind == kind and time() - (e.at or 0) >= Stomi.ARM_MIN and (not best or e.at < best.at) then best = e end
+    end
+    return best
+end
+
+local function Spring(e, show, ...)
+    Armed()[e.from] = nil
+    show({ e = e, kind = e.kind }, ...)
+end
+
+-- Et lille øjeblik efter hændelsen, ligesom spillet selv
+local function Later(delay, kind, fn)
+    C_Timer.After(delay, function()
+        local e = Ready(kind)
+        if e then fn(e) end
+    end)
+end
+
+local function Quality(link)
+    local hex = type(link) == "string" and link:match("|c%x%x(%x%x%x%x%x%x)")
+    if not hex then return 0 end
+    for k, v in pairs(QUALITY_HEX) do if v == hex:lower() then return k end end
+    return 0
+end
+
+function Stomi.OnLoot(link)
+    if not Grouped() or not Ready("loot") then return end
+    Later(1.5 + math.random() * 2.5, "loot", function(e)
+        local item = RollItem(e, link)
+        if item then Spring(e, ShowRoll, item) end
+    end)
+end
+
+function Stomi.OnQuest()
+    if not Grouped() or not Ready("quest") then return end
+    Later(3 + math.random() * 5, "quest", function(e)
+        if PickQuest(e) then Spring(e, ShowQuest) end
+    end)
+end
+
+-- Tjekkes jævnligt: er vennen et sted, hvor en summon giver mening?
+function Stomi.CheckSummon(roll)
+    if not Grouped() then return end
+    local e = Ready("summon")
+    if not e then return end
+    if UnitIsDeadOrGhost and Plain(UnitIsDeadOrGhost("player")) then return end
+    if IsInInstance and Plain((IsInInstance())) then return end
+    local myZone = GetZoneText and Plain(GetZoneText()) or ""
+    local zone = SummonZone(e)
+    if not zone or zone == "" or zone == myZone then return end
+    if (roll or math.random()) > 0.25 then return end
+    Spring(e, ShowSummon)
+end
+
+-- =============================================================================
+-- Beskeder: læg en fælde (giver) og modtag den (offer)
+-- =============================================================================
+local NAMES = { loot = "Fake loot-roll", quest = "Delt quest", summon = "Summon" }
+Stomi.ATTACK_NAMES = NAMES
+
+-- Kaldes fra ns.StomiTrap, efter cooldown og den slags er tjekket. item = bedste item i tasken.
+function Stomi.Arm(target, kind, item)
+    if not KINDS[kind] then return false end
+    local db, st = Stomi.DB()
+    local quests = {}
+    if kind == "quest" then
+        local mine = MyQuests()
+        if #mine == 0 then
+            Print(L("Du har ingen quests i din log at \"dele\". Tag en quest først."))
+            return false
+        end
+        -- Op til 3 tilfældige
+        for _ = 1, math.min(3, #mine) do
+            local i = math.random(#mine)
+            quests[#quests + 1] = Stomi.Clean(table.remove(mine, i)):gsub("~", "-"):sub(1, 40)
+        end
+    end
+    local nonce = tostring(math.random(100000, 999999))
+    local clean = Stomi.Clean
+    local parts = { "XA", db.me, target, nonce, kind, clean(Plain(UnitName("player")) or ""),
+        select(2, UnitClass("player")) or "", clean(GetZoneText and Plain(GetZoneText()) or ""):sub(1, 30),
+        item and tostring(item.id) or "", item and tostring(item.q) or "", item and clean(item.name):sub(1, 50) or "" }
+    local msg = table.concat(parts, ";") .. ";"
+    local q = ""
+    for _, title in ipairs(quests) do
+        local nq = (q == "") and title or (q .. "~" .. title)
+        if #msg + #nq > 250 then break end
+        q = nq
+    end
+    msg = msg .. q
+    C.Send(msg, true)
+    st.out = st.out or {}
+    st.out[target] = { kind = kind, t = time(), nonce = nonce }
+    local how = {
+        loot = L("Den springer, næste gang der bliver rullet om loot i %s's gruppe."),
+        quest = L("Den springer, næste gang %s tager eller afleverer en quest i en gruppe."),
+        summon = L("Den springer, når %s er i en gruppe og i en anden zone end dig."),
+    }
+    Print(string.format(L("%s-fælden er lagt hos %s."), L(NAMES[kind]), Name(target)) .. " "
+        .. string.format(how[kind], Name(target)))
+    return true
+end
+
+-- Min lagte fælde mod vennen, hvis den stadig venter (til tooltip)
+function Stomi.Pending(friend)
+    local _, st = Stomi.DB()
+    local o = st.out and st.out[friend]
+    if o and time() - (o.t or 0) < Stomi.ARM_TTL then return o end
+end
+
+local seen = {}
+function Stomi.OnArm(t)
+    local db = WastedCoastDB
+    local from, to, nonce, kind = t[2], t[3], t[4], t[5]
+    if not ROSTER_SET[from] or from == db.me or to ~= db.me or not nonce or nonce == "" or not KINDS[kind] then return end
+    if db.settings.stomi == false then return end
+    if seen[from .. "-" .. nonce] then return end
+    seen[from .. "-" .. nonce] = true
+    local armed = Prune()
+    local old = armed[from]
+    if old and old.nonce == nonce then return end
+    -- Højst én ny fælde pr. halve cooldown fra samme ven (også hvis giverens addon er pillet ved)
+    if old and time() - (old.at or 0) < Stomi.COOLDOWN / 2 then return end
+    local quests = {}
+    for q in ((t[12] or "") .. "~"):gmatch("(.-)~") do
+        if q ~= "" and #quests < 3 then quests[#quests + 1] = q:sub(1, 40) end
+    end
+    local itemName = (t[11] and t[11] ~= "") and t[11]:sub(1, 50) or nil
+    armed[from] = {
+        from = from, nonce = nonce, kind = kind, at = time(),
+        char = (t[6] and t[6] ~= "") and t[6]:sub(1, 24) or Name(from), class = t[7], zone = (t[8] or ""):sub(1, 30),
+        itemId = itemName and tonumber(t[9]) or nil, quality = tonumber(t[10]), itemName = itemName, quests = quests,
+    }
+end
+
+-- =============================================================================
+-- Prøv selv: /wc4ever stomi test loot|quest|summon (intet sendes, og et ja giver ikke stomi)
+-- =============================================================================
+function Stomi.TestAttack(kind)
+    if active or Stomi.Busy() then return end
+    local e = { from = WastedCoastDB.me or "?", nonce = "test", kind = kind, at = time(), char = "Nickchar",
+                class = "WARLOCK", zone = "Shattrath City", itemId = 28830, quality = 4,
+                itemName = "Dragonspine Trophy", quests = { "The Kirin'Var Village" } }
+    local a = { e = e, kind = kind, test = true }
+    if kind == "loot" then ShowRoll(a, RollItem(e))
+    elseif kind == "quest" then ShowQuest(a)
+    else ShowSummon(a) end
+end
+
+-- =============================================================================
+-- Menuen: højreklik på en ven under Sjov > Drilleri
+-- =============================================================================
+local MENU = {
+    { "popup", "Klassisk popup", "Med det samme: stor JA og lille nej." },
+    { "loot", "Fake loot-roll", "Når der rulles om loot i vennens gruppe. Need = stomi." },
+    { "quest", "Delt quest", "Når vennen tager eller afleverer en quest i en gruppe." },
+    { "summon", "Summon", "Når vennen er i en gruppe og i en anden zone end dig." },
+}
+local menu
+
+function Stomi.ShowMenu(friend, anchor)
+    if not friend or friend == WastedCoastDB.me then return end
+    if not menu then
+        local m = C.MakeBox("Frame", UIParent, C.COL_BG, C.COL_GOLD, "WastedCoastStomiMenu")
+        m:SetSize(190, 40 + #MENU * 26)
+        m:SetFrameStrata("FULLSCREEN_DIALOG")
+        m:EnableMouse(true)
+        m.title = C.Txt(m, "GameFontNormal")
+        m.title:SetPoint("TOP", m, "TOP", 0, -10)
+        m.btns = {}
+        for i, it in ipairs(MENU) do
+            local b = C.MakeButton(m, 170, 22, L(it[2]), function()
+                m:Hide()
+                ns.StomiTrap(m.friend, it[1])
+            end)
+            b:SetPoint("TOP", m, "TOP", 0, -32 - (i - 1) * 26)
+            b.kind = it[1]
+            if b.HookScript then
+                b:HookScript("OnEnter", function(self)
+                    if not GameTooltip then return end
+                    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                    GameTooltip:AddLine(L(it[2]), 1, 1, 1)
+                    GameTooltip:AddLine(L(it[3]), 0.8, 0.8, 0.84, true)
+                    GameTooltip:Show()
+                end)
+                b:HookScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+            end
+            m.btns[i] = b
+        end
+        local close = C.MakeCloseButton(m, 18, function() m:Hide() end)
+        close:SetPoint("TOPRIGHT", m, "TOPRIGHT", -4, -4)
+        if UISpecialFrames then table.insert(UISpecialFrames, "WastedCoastStomiMenu") end
+        menu = m
+        Stomi.menu = m
+    end
+    menu.friend = friend
+    menu.title:SetText(string.format(L("Stomi-fælde mod %s"), Name(friend)))
+    menu:ClearAllPoints()
+    if anchor then menu:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -2)
+    else menu:SetPoint("CENTER", UIParent, "CENTER", 0, 0) end
+    menu:Show()
+end
+
+-- =============================================================================
+-- Events
+-- =============================================================================
+local frame = CreateFrame("Frame")
+for _, ev in ipairs({ "START_LOOT_ROLL", "CHAT_MSG_LOOT", "QUEST_ACCEPTED", "QUEST_TURNED_IN" }) do
+    pcall(frame.RegisterEvent, frame, ev)
+end
+frame:SetScript("OnEvent", function(_, event, a1)
+    if not WastedCoastDB or not WastedCoastDB.me then return end
+    if event == "START_LOOT_ROLL" then
+        local link
+        if GetLootRollItemLink and a1 then
+            local ok, l = pcall(GetLootRollItemLink, a1)
+            if ok then link = Plain(l) end
+        end
+        Stomi.OnLoot(type(link) == "string" and link or nil)
+    elseif event == "CHAT_MSG_LOOT" then
+        local msg = Plain(a1)
+        if type(msg) == "string" then
+            local link = msg:match("|c%x+|Hitem:.-|h|r")
+            if link and Quality(link) >= 2 then Stomi.OnLoot(link) end
+        end
+    else
+        Stomi.OnQuest()
+    end
+end)
+C_Timer.NewTicker(20, function()
+    if WastedCoastDB and WastedCoastDB.me then pcall(Stomi.CheckSummon) end
+end)

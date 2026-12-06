@@ -28,6 +28,7 @@ local L = ns.L
 --   resultat: y = sagde ja (stomi), n = så spørgsmålet og sagde nej, d = afviste lokkematen,
 --   x = lukkede/ignorerede popuppen
 -- db.stomi = { log = { { id, from, to, r, t, bait } }, lastSent = tid }
+--   (v0.34: armed og out bruges af StomiAngreb.lua, se dér. bait kan være loot/quest/summon)
 -- db.settings.stomi = false: modtag ingen fælder
 -- =============================================================================
 
@@ -59,6 +60,7 @@ end
 local function Clean(s)
     return (tostring(s or ""):gsub("[;|]", ","))
 end
+Stomi.DB, Stomi.Clean = DB, Clean
 
 -- =============================================================================
 -- Status: hvem har stomi, og hvem giver/får flest
@@ -369,6 +371,13 @@ end
 -- =============================================================================
 local RESULTS = { y = true, n = true, d = true, x = true }
 
+-- v0.34: hvad vennen sagde ja til i de nye angreb (StomiAngreb.lua)
+local HOW = {
+    loot = "%s needede en stomipose fra %s i et loot-roll. Posen sidder i 24 timer.",
+    quest = "%s tog imod en delt quest fra %s. Questen hed \"HAR DU STOMI?\". Posen sidder i 24 timer.",
+    summon = "%s tog imod en summon fra %s og landede med stomi. Posen sidder i 24 timer.",
+}
+
 local function Announce(e)
     local db = WastedCoastDB
     local me = db.me
@@ -381,7 +390,8 @@ local function Announce(e)
         else
             local by = (e.from == me) and L("dig") or Name(e.from)
             ns.Toast({ kind = "stomi", head = L("STOMI!"), title = string.format(L("%s har fået stomi!"), Name(e.to)),
-                       text = string.format(L("%s sagde ja til \"HAR DU STOMI?\" i en fælde fra %s. Posen sidder i 24 timer."), Name(e.to), by),
+                       text = HOW[e.bait or ""] and string.format(L(HOW[e.bait]), Name(e.to), by)
+                           or string.format(L("%s sagde ja til \"HAR DU STOMI?\" i en fælde fra %s. Posen sidder i 24 timer."), Name(e.to), by),
                        icon = Stomi.ICON, dur = 7, sound = (e.from == me) and "achievement" or nil, friend = e.to })
             if e.from == me or db.settings.announce then
                 Print(string.format(L("|cffd9b38c%s har fået stomi af %s!|r 24 timer med pose."), Name(e.to), by))
@@ -418,22 +428,29 @@ local function Serialize(e)
     return table.concat({ "XT", e.to, e.from, tostring(e.nonce or ""), e.r, tostring(e.t or 0), e.bait or "" }, ";")
 end
 
+-- Offeret har svaret: send svaret til alle og skriv det i loggen. bait = lokkematens slags.
+-- Bruges også af de nye angreb i StomiAngreb.lua.
+function Stomi.Respond(from, nonce, result, bait)
+    local db = WastedCoastDB
+    local e = { id = from .. "-" .. nonce, from = from, to = db.me, nonce = nonce,
+                r = result, t = time(), bait = bait }
+    C.Send(Serialize(e), true)
+    Stomi.Record(e)
+    if result == "n" then
+        Print(string.format(L("Det var en stomi-fælde fra %s. Du sagde nej. Godt reddet."), Name(from)))
+    elseif result == "d" or result == "x" then
+        Print(string.format(L("Puha. Det var en stomi-fælde fra %s, og du slap."), Name(from)))
+    end
+    return e
+end
+
 -- Offeret har svaret (eller lukket popuppen)
 Resolve = function(result)
     if not current then return end
     local trap = current
     current = nil
     if popup and popup:IsShown() then popup:Hide() end
-    local db = WastedCoastDB
-    local e = { id = trap.from .. "-" .. trap.nonce, from = trap.from, to = db.me, nonce = trap.nonce,
-                r = result, t = time(), bait = trap.bait.kind }
-    C.Send(Serialize(e), true)
-    Stomi.Record(e)
-    if result == "n" then
-        Print(string.format(L("Det var en stomi-fælde fra %s. Du sagde nej. Godt reddet."), Name(trap.from)))
-    elseif result == "d" or result == "x" then
-        Print(string.format(L("Puha. Det var en stomi-fælde fra %s, og du slap."), Name(trap.from)))
-    end
+    Stomi.Respond(trap.from, trap.nonce, result, trap.bait.kind)
 end
 Stomi.Resolve = function(r) Resolve(r) end
 
@@ -456,6 +473,9 @@ end
 local function InCombat()
     return (UnitAffectingCombat and Plain(UnitAffectingCombat("player"))) and true or false
 end
+Stomi.InCombat = InCombat
+-- Vises den klassiske popup lige nu (eller venter den på, at kampen slutter)?
+function Stomi.Busy() return (current or pending) and true or false end
 
 -- En fælde til dig
 local function OnTrap(t)
@@ -468,7 +488,7 @@ local function OnTrap(t)
     seen[key] = true
     -- Højst én fælde pr. cooldown fra samme ven (også hvis giverens addon er pillet ved), og kun én ad gangen
     if lastFrom[from] and GetTime() - lastFrom[from] < Stomi.COOLDOWN / 2 then return end
-    if current or pending then return end
+    if current or pending or (Stomi.AttackBusy and Stomi.AttackBusy()) then return end
     lastFrom[from] = GetTime()
     local trap = { from = from, nonce = nonce, t = t, at = GetTime() }
     if InCombat() then
@@ -499,11 +519,17 @@ function ns.HandleStomiMessage(kind, t)
     local db = WastedCoastDB
     if kind == "XS" then
         OnTrap(t)
+    elseif kind == "XA" then
+        if Stomi.OnArm then Stomi.OnArm(t) end
     elseif kind == "XT" then
         local to, from, at = t[2], t[3], tonumber(t[6])
         if to and to ~= db.me and at and RESULTS[t[5]] and t[4] and t[4] ~= "" then
             Stomi.Record({ id = from .. "-" .. t[4], from = from, to = to, nonce = t[4], r = t[5],
                            t = math.min(at, time()), bait = (t[7] ~= "" and t[7]) or nil })
+            -- Min lagte fælde er sprunget (eller vennen slap)
+            local _, st = DB()
+            local out = st.out and st.out[to]
+            if from == db.me and out and out.nonce == t[4] then st.out[to] = nil end
         end
     end
 end
@@ -525,7 +551,8 @@ end
 -- =============================================================================
 -- Send en fælde
 -- =============================================================================
-function ns.StomiTrap(target)
+-- kind: "popup" (klassisk, standard), "loot", "quest" eller "summon" (StomiAngreb.lua)
+function ns.StomiTrap(target, kind)
     local db, st = DB()
     if not db.me then
         Print(L("Opret eller deltag først i en gruppe (|cffffd100/wc4ever gruppe|r)."))
@@ -548,6 +575,12 @@ function ns.StomiTrap(target)
     if C.IsOnline and not C.IsOnline(target) then
         Print(string.format(L("%s er ikke online. Fælden virker kun, når vennen er der."), Name(target)))
         return false
+    end
+    if kind and kind ~= "popup" then
+        if not (Stomi.Arm and Stomi.Arm(target, kind, BestBagItem())) then return false end
+        st.lastSent = time()
+        if ns.RefreshUI then ns.RefreshUI() end
+        return true
     end
     local item = BestBagItem()
     local gold = (GetMoney and Plain(GetMoney())) or 0
@@ -589,6 +622,7 @@ function Stomi.Reset()
     local _, st = DB()
     wipe(st.log)
     st.lastSent = nil
+    st.armed, st.out = nil, nil
 end
 
 -- En prøve på popuppen (kun hos dig selv, intet sendes, og et ja giver ikke stomi)
@@ -610,6 +644,8 @@ function Stomi.Test()
     end
 end
 
+Stomi.ItemText = ItemText
+
 local function FindFriend(arg)
     arg = (arg or ""):lower()
     if arg == "" then return nil end
@@ -626,17 +662,24 @@ function ns.StomiSlash(cmd, arg)
     if cmd ~= "stomi" and cmd ~= "stoma" then return false end
     local db = WastedCoastDB
     arg = arg or ""
-    if arg == "test" then
+    local first, rest = arg:match("^(%S+)%s+(%S+)")
+    local KINDS = Stomi.KINDS or {}
+    if arg == "test" or arg == "test popup" then
         Stomi.Test()
+    elseif first == "test" and KINDS[rest] and Stomi.TestAttack then
+        Stomi.TestAttack(rest)
     elseif arg == "fra" or arg == "off" or arg == "til" or arg == "on" then
         if arg == "til" or arg == "on" then db.settings.stomi = nil else db.settings.stomi = false end
         Print(L("Stomi-fælder mod dig: ") .. ((db.settings.stomi ~= false) and L("til") or L("fra")))
     elseif arg == "" then
         Print(Stomi.Summary())
         Print(L("Skriv |cffffd100/wc4ever stomi <ven>|r for at sætte en fælde, eller højreklik på vennen under Sjov > Drilleri."))
+        Print(L("Andre angreb: |cffffd100/wc4ever stomi <ven> loot|r, |cffffd100quest|r eller |cffffd100summon|r. Prøv dem selv med |cffffd100/wc4ever stomi test loot|r."))
     else
+        local kind
+        if first and (KINDS[rest] or rest == "popup") then arg, kind = first, rest end
         local name = FindFriend(arg)
-        if name then ns.StomiTrap(name) else Print(L("Hvem? Skriv fx |cffffd100/wc4ever stomi nick|r.")) end
+        if name then ns.StomiTrap(name, kind) else Print(L("Hvem? Skriv fx |cffffd100/wc4ever stomi nick|r.")) end
     end
     return true
 end

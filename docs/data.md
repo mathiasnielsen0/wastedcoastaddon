@@ -48,7 +48,7 @@ felter med `db.x = db.x or {}` første gang, det bruger dem.
 | `bank[ven]` | `Bank.lua` |
 | `gossip` | `Gossip.lua` |
 | `rareLog`, `rareKills` | `Rares.lua` |
-| `stomi` | `Stomi.lua` |
+| `stomi` (`log`, `lastSent`; fra v0.34 `armed[giver]` = angreb, der venter hos mig, og `out[ven]` = mine lagte angreb) | `Stomi.lua`, `StomiAngreb.lua` |
 | `haan` | `Haan.lua` |
 | `gz` | `Gz.lua` |
 | `hjemmesko` (kun `log`; AFK-tilstanden ligger kun i sessionen) | `Hjemmesko.lua` |

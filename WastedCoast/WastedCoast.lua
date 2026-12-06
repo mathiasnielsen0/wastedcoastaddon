@@ -125,6 +125,9 @@ local addonName, ns = ...
 --             lige efter et beløb afvises (også fra ældre versioner), og de gamle nuller fjernes fra historikken
 --   * v0.33.2: en ven med to ID'er kunne forsvinde fra websitet. Skiftede det viste ID, beholdt det sin gamle
 --             dublet-kobling, så de to ID'er pegede på hinanden. Det viste ID ryddes nu, og gamle ringe heles
+--   * v0.34.0: stomi-angreb (StomiAngreb.lua). Højreklik på en ven giver en menu: klassisk popup, fake
+--             loot-roll, delt quest eller summon. De nye angreb lægges i stilhed hos vennen (XA) og springer
+--             først på en ægte hændelse i gruppen. Need på loot-rollet viser [Stomipose] bagefter
 -- =============================================================================
 
 local PREFIX = "WCOAST"   -- addon-besked prefix (max 16 tegn)

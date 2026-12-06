@@ -281,7 +281,13 @@ local btn
 for _, f in ipairs(FRAMES) do if rawget(f, "friend") == "Frode" and f.scripts.OnClick and rawget(f, "text") then btn = f end end
 check(btn ~= nil, "Frodes knap på Drilleri-siden")
 btn.scripts.OnClick(btn, "RightButton")
-check(#sentWith("XS;") == 1 and sentWith("XS;")[1]:find("^XS;Mathias;Frode;"), "højreklik sætter en stomi-fælde")
+check(Stomi.menu and Stomi.menu.shown and Stomi.menu.friend == "Frode", "højreklik åbner menuen med angreb")
+check(#sentWith("XS;") == 0, "menuen sender ikke noget af sig selv")
+local classic = Stomi.menu.btns[1]
+check(classic.kind == "popup", "første valg er den klassiske popup")
+classic.scripts.OnClick(classic)
+check(not Stomi.menu.shown, "menuen lukker")
+check(#sentWith("XS;") == 1 and sentWith("XS;")[1]:find("^XS;Mathias;Frode;"), "klassisk popup sætter en stomi-fælde")
 
 -- Synk sender de seneste svar
 SENT = {}
