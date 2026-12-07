@@ -8,7 +8,7 @@ local L = ns.L
 --   vennen stomi i 24 timer.
 --
 --   * Du sender fælden med højreklik på vennen under Sjov > Drilleri eller med
---     /wc4ever stomi <ven>. Cooldown: 6 timer mellem dine fælder.
+--     /wc4ever stomi <ven>. Cooldown: 1 time mellem dine fælder.
 --   * Vennen får en popup med en stor JA-knap lige under musen og en lille "nej" i hjørnet.
 --     Spørgsmålet er en lokkemad, man har lyst til at sige ja til, og som passer til
 --     situationen: en gruppe-invite, en summon til din zone, en rez (hvis vennen er død, og du
@@ -42,7 +42,7 @@ ns.Stomi = Stomi
 
 Stomi.ICON = "Interface\\AddOns\\WastedCoast\\media\\stomi"
 Stomi.DURATION = 24 * 3600     -- så længe har man stomi
-Stomi.COOLDOWN = 6 * 3600      -- så længe mellem dine fælder (med vilje længe)
+Stomi.COOLDOWN = 3600          -- så længe mellem dine fælder (v0.35.2: 1 time, før 6)
 Stomi.TIMEOUT = 60             -- popuppen lukker af sig selv (som spillets egne)
 local LOG_MAX = 200
 local FRESH = 300              -- kun nye svar giver toast og besked

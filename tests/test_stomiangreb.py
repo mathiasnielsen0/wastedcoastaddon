@@ -331,10 +331,21 @@ local function row(top)
     return r
 end
 local rows = { row(500), row(450) }
-LootFrame.ScrollBox = { ForEachFrame = function(_, fn) for _, r in ipairs(rows) do fn(r) end end }
+BOX_PTS = { { "TOPLEFT", LootFrame, "TOPLEFT", 10, -30 }, { "BOTTOMRIGHT", LootFrame, "BOTTOMRIGHT", -10, 10 } }
+LootFrame.ScrollBox = { ForEachFrame = function(_, fn) for _, r in ipairs(rows) do fn(r) end end,
+    GetNumPoints = function() return #BOX_PTS end,
+    GetPoint = function(_, i) local p = BOX_PTS[i] return p[1], p[2], p[3], p[4], p[5] end,
+    ClearAllPoints = function() BOX_PTS = {} end,
+    SetPoint = function(_, p, rel, rp, x, y) BOX_PTS[#BOX_PTS+1] = { p, rel, rp, x, y } end }
+LootFrame.GetTop = function() return 530 end
+LootFrame.GetLeft = function() return 100 end
+rows[1].GetLeft = function() return 110 end
+rows[2].GetLeft = function() return 110 end
 LF_H = 150
 LootFrame.GetHeight = function() return LF_H end
 LootFrame.SetHeight = function(_, h) LF_H = h end
+SLOT_PT = nil
+if Stomi.slot then rawset(Stomi.slot, "SetPoint", function(_, p, rel, rp, x, y) SLOT_PT = { p, rel, rp, x, y } end) end
 NOW = NOW + Stomi.COOLDOWN
 arm("Frode", "Frochar", "803", "mob")
 NOW = NOW + 200
@@ -342,9 +353,11 @@ Fire("LOOT_OPENED")
 RunTimers()
 check(sl.shown and sl.mode == "row", "posen er en række i det nye loot-vindue")
 check(LF_H == 150 + 46 + 4, "vinduet er blevet en række højere: " .. LF_H)
+check(SLOT_PT and SLOT_PT[2] == LootFrame and SLOT_PT[4] == 10 and SLOT_PT[5] == -30, "posen ligger øverst, hvor den første række stod")
+check(BOX_PTS[1][1] == "TOPLEFT" and BOX_PTS[1][5] == -30 - 50 and BOX_PTS[2][5] == 10, "de rigtige rækker rykker en række ned")
 sl.scripts.OnClick(sl)
 sl.scripts.OnHide(sl)
-check(LF_H == 150, "og samme højde igen bagefter")
+check(LF_H == 150 and BOX_PTS[1][5] == -30, "og samme højde og plads igen bagefter")
 check(Stomi.Has("Mathias") and Stomi.Has("Mathias").from == "Frode", "stomi fra Frode")
 check(sentHas(";803;y;"), "svaret sendes")
 LootFrame.ScrollBox = nil

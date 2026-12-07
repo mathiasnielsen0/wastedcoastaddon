@@ -384,7 +384,7 @@ angreb i menuen (eller skriv `/wc4ever stomi nick`). Den klassiske popup virker 
    besked hos alle, en linje i nyhederne og i dagens sladder, og tællere for flest givne og
    flest modtagne stomier nederst i Emote-angreb-boksen.
 
-Du kan sætte én fælde hver **6. time**, og en ven, der allerede har stomi, kan ikke få en til.
+Du kan sætte én fælde i **timen**, og en ven, der allerede har stomi, kan ikke få en til.
 Popuppen kommer aldrig midt i kamp (den venter, til kampen er slut), og knapperne gør intet
 i spillet: der bliver ikke invitet, summonet, rezzet eller handlet noget. Vil du være fri,
 så slå **Stomi-fælden** fra i indstillingerne (eller `/wc4ever stomi fra`). Se, hvordan
@@ -405,7 +405,7 @@ ingen koble det til, at du lige har klikket på noget, og afsenderen vises førs
 
 Teksterne og knapperne bruger spillets egne ord, så de står på samme sprog som resten af spillet.
 I quest og summon skifter teksten til **"HAR DU STOMI?"**, i samme øjeblik musen trykkes ned på
-Accept. Samme regler som før: én fælde hver 6. time, intet sker i spillet, ingen fælder midt i
+Accept. Samme regler som før: én fælde i timen, intet sker i spillet, ingen fælder midt i
 kamp, og **Stomi-fælden** i indstillingerne slår også angrebene fra. Hold musen over vennen under
 Drilleri for at se, om din fælde stadig ligger og venter. Prøv dem selv med
 `/wc4ever stomitest 1` til `5` (1 klassisk popup, 2 fake loot-roll, 3 delt quest, 4 summon,

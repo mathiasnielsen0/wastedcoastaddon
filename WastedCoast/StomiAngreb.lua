@@ -20,8 +20,8 @@ local L = ns.L
 --             tekst og knapper. Accepter = stomi.
 --   * summon: Vennen er i en gruppe, uden for instancer og i en anden zone end giveren. Så kommer
 --             en summon til giverens zone med spillets egen nedtælling. Accepter = stomi.
---   * mob (v0.35): Næste gang vennen looter et mob (også solo), ligger der en ekstra ting i
---             loot-vinduet: en [Stomipose]. Auto-loot slås fra, mens fælden venter (og slås til
+--   * mob (v0.35): Næste gang vennen looter et mob (også solo), ligger der en ekstra ting
+--             øverst i loot-vinduet: en [Stomipose] (de rigtige ting rykker en plads ned). Auto-loot slås fra, mens fælden venter (og slås til
 --             igen bagefter), så vinduet faktisk vises. Looter vennen stomiposen, har vennen stomi.
 --             Lukker vennen vinduet uden at tage den, slap vennen.
 --   I quest og summon skifter teksten til "HAR DU STOMI?", i samme øjeblik musen trykkes ned
@@ -483,67 +483,116 @@ local function LootRows()
     return rows, host
 end
 
--- Gør loot-vinduet en række højere, så posen er inde i kassen (og tilbage igen bagefter)
-local grown
+-- Gør loot-vinduet en række højere og skubber de rigtige rækker ned, så posen ligger øverst
+-- inde i kassen. Alt sættes tilbage, når posen forsvinder.
+local grown, shifted
+
+-- tonumber, der tåler, at en metode ikke svarer noget
+local function N(v) return tonumber(v) end
+
+local function SavePoints(f)
+    local pts = {}
+    local n = (f.GetNumPoints and N(f:GetNumPoints())) or 0
+    for i = 1, n do
+        local ok, p, rel, rp, x, y = pcall(f.GetPoint, f, i)
+        if ok and p then pts[#pts + 1] = { p, rel, rp or p, N(x) or 0, N(y) or 0 } end
+    end
+    return pts
+end
+
+local function SetPoints(f, pts, dy)
+    pcall(f.ClearAllPoints, f)
+    for _, p in ipairs(pts) do
+        local y = p[5]
+        if dy and p[1]:find("TOP") then y = y - dy end
+        pcall(f.SetPoint, f, p[1], p[2], p[3], p[4], y)
+    end
+end
+
+local function ShiftDown(f, d)
+    if shifted or not (f and f.GetPoint and f.SetPoint) then return end
+    local pts = SavePoints(f)
+    if #pts == 0 then return end
+    shifted = { f = f, pts = pts }
+    SetPoints(f, pts, d)
+end
+
 local function GrowLoot(host, by)
     if grown or not (host and host.GetHeight and host.SetHeight) then return end
-    local h = tonumber(host:GetHeight())
+    local h = N(host:GetHeight())
     if not h or h <= 0 then return end
     grown = { host = host, h = h }
     pcall(host.SetHeight, host, h + by)
 end
 
 function Stomi.UngrowLoot()
-    local g = grown
-    grown = nil
+    local g, sh = grown, shifted
+    grown, shifted = nil, nil
+    if sh then SetPoints(sh.f, sh.pts) end
     if g and g.host and g.host.SetHeight then pcall(g.host.SetHeight, g.host, g.h) end
 end
 
--- Placerer posen: som en række nederst i vinduet, i det gamle vindues næste ledige plads, eller ved musen
+-- Placerer posen øverst: som en række i det nye vindue/ElvUI, på første plads i det gamle vindue,
+-- eller ved musen, hvis der ikke er noget loot-vindue
 local function PlaceSlot()
     slot:ClearAllPoints()
     slot.alone = false
     local rows, host = LootRows()
     if #rows > 0 then
-        -- Den nederste række, og afstanden mellem rækkerne
-        local last, gap = rows[1], 4
+        -- Den øverste række, og afstanden mellem rækkerne
+        local top, gap = rows[1], 4
         for _, f in ipairs(rows) do
-            local b1, b2 = tonumber(f:GetBottom()), tonumber(last:GetBottom())
-            if b1 and b2 and b1 < b2 then last = f end
+            local t1, t2 = N(f:GetTop()), N(top:GetTop())
+            if t1 and t2 and t1 > t2 then top = f end
         end
         if #rows >= 2 then
             local tops = {}
-            for _, f in ipairs(rows) do tops[#tops + 1] = { t = tonumber(f:GetTop()), b = tonumber(f:GetBottom()) } end
+            for _, f in ipairs(rows) do tops[#tops + 1] = { t = N(f:GetTop()), b = N(f:GetBottom()) } end
             table.sort(tops, function(x, y) return (x.t or 0) > (y.t or 0) end)
             if tops[1].b and tops[2].t then gap = math.max(0, math.min(12, tops[1].b - tops[2].t)) end
         end
-        local w = tonumber(last:GetWidth()) or 0
-        local h = tonumber(last:GetHeight()) or 0
+        local w = N(top:GetWidth()) or 0
+        local h = N(top:GetHeight()) or 0
         if w < 60 then w = 240 end
         if h < 16 then h = 46 end
         Style("row", w, h)
         if slot.SetParent then slot:SetParent(host) end
         slot:SetFrameStrata(host.GetFrameStrata and host:GetFrameStrata() or "HIGH")
-        if slot.SetFrameLevel and last.GetFrameLevel then slot:SetFrameLevel((tonumber(last:GetFrameLevel()) or 1) + 2) end
-        slot:SetPoint("TOPLEFT", last, "BOTTOMLEFT", 0, -gap)
-        GrowLoot(host, h + gap)
+        if slot.SetFrameLevel and top.GetFrameLevel then slot:SetFrameLevel((N(top:GetFrameLevel()) or 1) + 2) end
+        -- Posen står fast i vinduet, hvor den øverste række stod
+        local hl, ht = N(host.GetLeft and host:GetLeft()), N(host.GetTop and host:GetTop())
+        local rl, rt = N(top.GetLeft and top:GetLeft()), N(top:GetTop())
+        if hl and ht and rl and rt then
+            slot:SetPoint("TOPLEFT", host, "TOPLEFT", rl - hl, rt - ht)
+        else
+            slot:SetPoint("TOPLEFT", top, "TOPLEFT", 0, h + gap)
+        end
+        -- Og de rigtige rækker rykker en række ned (spillets ScrollBox, eller ElvUI's første plads)
+        local d = h + gap
+        GrowLoot(host, d)
+        local box = host.ScrollBox
+        ShiftDown(type(box) == "table" and box or _G.ElvLootSlot1 or top, d)
         return "row"
     end
     if slot.SetParent then slot:SetParent(UIParent) end
     slot:SetFrameStrata("DIALOG")
     Style("button")
     local lf = _G.LootFrame
-    local n = (GetNumLootItems and Plain(GetNumLootItems())) or 0
-    local free = _G["LootButton" .. ((tonumber(n) or 0) + 1)]
-    if lf and lf.IsShown and lf:IsShown() and free then
-        slot:SetAllPoints(free)
+    local first, second = _G.LootButton1, _G.LootButton2
+    if lf and lf.IsShown and lf:IsShown() and first then
+        -- Gammelt vindue: posen tager første plads, og de rigtige knapper rykker en plads ned
+        local pts = SavePoints(first)
+        if #pts > 0 then SetPoints(slot, pts) else slot:SetAllPoints(first) end
+        local t1 = N(first.GetTop and first:GetTop())
+        local t2 = second and N(second.GetTop and second:GetTop())
+        ShiftDown(first, (t1 and t2 and t1 > t2) and (t1 - t2) or 41)
         return "button"
     end
     slot.alone = true
     local cx, cy = 0, 0
     if GetCursorPosition then cx, cy = GetCursorPosition() end
     local scale = (UIParent.GetEffectiveScale and UIParent:GetEffectiveScale()) or 1
-    slot:SetPoint("CENTER", UIParent, "BOTTOMLEFT", (tonumber(cx) or 0) / scale + 40, (tonumber(cy) or 0) / scale)
+    slot:SetPoint("CENTER", UIParent, "BOTTOMLEFT", (N(cx) or 0) / scale + 40, (N(cy) or 0) / scale)
     return "alone"
 end
 

@@ -120,7 +120,7 @@ check(t[8] == "13446" and t[9] == "3" and t[11] == "Item13446", "bedste item fra
 check(t[10] == "300000", "guld-gaven er en tiendedel af guldet, højst 50g: " .. t[10])
 check(#xs[1] <= 255, "beskeden er kort nok")
 check(ns.StomiTrap("Jeppe") == false and printed("Rolig nu"), "lang cooldown mellem fælder")
-check(Stomi.COOLDOWN >= 3 * 3600, "cooldown er mindst 3 timer")
+check(Stomi.COOLDOWN == 3600, "cooldown er en time")
 NOW = NOW + Stomi.COOLDOWN + 1
 online()
 check(ns.StomiTrap("Jeppe") == true, "efter cooldown kan man igen")
