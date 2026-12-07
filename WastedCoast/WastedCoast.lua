@@ -136,6 +136,8 @@ local addonName, ns = ...
 --   * v0.36.0: stomi-angrebet "Falsk mail" (brev øverst i indbakken med en stomipose vedhæftet), stomi-
 --             statistik (/wc4ever stomistat og knappen Statistik), cooldown på 1 time i stedet for 6, og
 --             stomiposen ligger altid øverst i loot-vinduet. Summon-angrebet svarer med lokkemad "fsummon"
+--   * v0.36.1: gz-knappen på level-popuppen sagde ofte "ikke steget i level for nylig": den kiggede kun på
+--             vennens højeste level (XL), som kom bagefter popuppen og slet ikke ved level-ups på alts
 -- =============================================================================
 
 local PREFIX = "WCOAST"   -- addon-besked prefix (max 16 tegn)
@@ -3267,6 +3269,7 @@ function ns.OnFriendHeartbeat(friend, char, class, level, zone, cameOnline, prev
         end
     elseif prevLevel and level and level == prevLevel + 1
         and not (ns.LevelToasted and ns.LevelToasted(friend, char, level)) then
+        if ns.GzNoteDing then ns.GzNoteDing(friend, char, level) end
         ns.Toast({ kind = "levelup", title = Name(friend) .. ns.L(" nåede level ") .. level, text = char, class = class,
                    sound = "levelup", friend = friend, action = ns.GzAction and ns.GzAction(friend) or nil })
     end

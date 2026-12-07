@@ -14,7 +14,10 @@ local L = ns.L
 --
 -- Besked:
 --   XG;fra;til;level;nonce;tekst;tid
--- db.gz = { log = { { id, from, to, l, line, t } } }
+-- db.gz = { log = { { id, from, to, l, line, t } }, dings = { ven = { l, c, t } } }
+-- dings (v0.36.1): de level-ups, vi fik popup om (XU eller livstegn), også på alts. levelAt kender
+-- kun vennens højeste level og kommer med en XL, der kan ligge bagerst i køen, så gz-knappen kunne
+-- før sige "ikke steget i level for nylig" lige efter popuppen.
 -- Cooldown for dine egne afsendelser ligger i en lokal variabel (GetTime nulstilles ved genstart af pc'en,
 -- så den må aldrig gemmes i db)
 -- db.settings.gz = false: ingen lyd eller popup, når nogen siger tillykke til dig
@@ -54,6 +57,7 @@ local function DB()
     local db = WastedCoastDB
     db.gz = db.gz or {}
     db.gz.log = db.gz.log or {}
+    db.gz.dings = db.gz.dings or {}
     db.gz.lastSent = nil   -- gammel version gemte GetTime-tid i db; den giver timelange ventetider efter genstart
     return db, db.gz
 end
@@ -81,13 +85,32 @@ end
 -- =============================================================================
 -- Hvem kan man sige tillykke til lige nu?
 -- =============================================================================
--- Vennens seneste level, hvis vi så det ske (ikke gættet, ikke demo) inden for vinduet
-function Gz.FreshDing(friend, now)
-    now = now or time()
-    local e = WastedCoastDB.levelAt and WastedCoastDB.levelAt[friend]
+local function Fresh(e, now)
     if not e or e.g or e.d or not e.l or e.l < 2 or not e.t then return nil end
     if e.t <= now - Gz.WINDOW or e.t > now + 60 then return nil end
     return e
+end
+
+-- Vennens seneste level, hvis vi så det ske (ikke gættet, ikke demo) inden for vinduet:
+-- enten en level-popup (også på en alt) eller vennens højeste level i levelAt
+function Gz.FreshDing(friend, now)
+    now = now or time()
+    local a = Fresh(WastedCoastDB.gz and WastedCoastDB.gz.dings and WastedCoastDB.gz.dings[friend], now)
+    local b = Fresh(WastedCoastDB.levelAt and WastedCoastDB.levelAt[friend], now)
+    if a and b then return (b.t > a.t) and b or a end
+    return a or b
+end
+
+-- Kaldes, når vi viser en level-popup for en ven (XU eller livstegn)
+function ns.GzNoteDing(friend, char, level, at)
+    level = tonumber(level)
+    if not friend or not ROSTER_SET[friend] or not level or level < 2 then return end
+    local _, g = DB()
+    local now = time()
+    at = math.min(tonumber(at) or now, now)
+    local e = g.dings[friend]
+    if e and e.t and e.t > at then return end
+    g.dings[friend] = { l = math.floor(level), c = char, t = at }
 end
 
 -- Den ven (ikke dig), der dingede senest inden for vinduet
@@ -103,10 +126,12 @@ function Gz.LatestDing(now)
     return best, bestE
 end
 
-local function Given(from, to, level)
+-- Har from sagt tillykke til to med levelet (siden since)? Uden since tæller hele loggen.
+-- since gør, at et gz til level 20 på mainen ikke spærrer for level 20 på en alt måneder senere.
+local function Given(from, to, level, since)
     local _, g = DB()
     for _, e in ipairs(g.log) do
-        if e.from == from and e.to == to and e.l == level then return true end
+        if e.from == from and e.to == to and e.l == level and (not since or (e.t or 0) >= since) then return true end
     end
     return false
 end
@@ -119,7 +144,7 @@ function Gz.Can(friend)
     if friend == db.me then return nil, nil, L("Du kan ikke sige tillykke til dig selv. Men godt gået.") end
     local e = Gz.FreshDing(friend)
     if not e then return nil, nil, string.format(L("%s er ikke steget i level for nylig."), Name(friend)) end
-    if Given(db.me, friend, e.l) then return nil, e, string.format(L("Du har allerede sagt tillykke til %s."), Name(friend)) end
+    if Given(db.me, friend, e.l, e.t - 60) then return nil, e, string.format(L("Du har allerede sagt tillykke til %s."), Name(friend)) end
     local wait = lastSent and (lastSent + Gz.COOLDOWN - GetTime()) or 0
     if wait > 0 then return nil, e, string.format(L("Rolig nu. Du kan sige tillykke igen om %d sek."), math.ceil(wait)) end
     return true, e
@@ -223,7 +248,7 @@ function ns.HandleGzMessage(t)
     -- Spam-værn hos modtageren: ét gz pr. level fra samme ven, og ikke for tæt
     local fresh = math.abs(time() - e.t) < FRESH
     if fresh and to == db.me then
-        if Given(from, to, level) then return end
+        if Given(from, to, level, time() - Gz.WINDOW - 60) then return end
         if lastFrom[from] and GetTime() - lastFrom[from] < Gz.RECV_GAP then return end
         lastFrom[from] = GetTime()
     end
@@ -266,6 +291,7 @@ end
 function Gz.Reset()
     local _, g = DB()
     wipe(g.log)
+    wipe(g.dings)
     lastSent = nil
 end
 

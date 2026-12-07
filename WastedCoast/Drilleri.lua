@@ -244,7 +244,9 @@ end
 
 local function ShowLevelToast(friend, char, class, level, secs, isMe)
     levelToasted[friend .. "-" .. char] = level
-    -- v0.27: Gz-knap på vennens level-popup (Gz.lua)
+    -- v0.27: Gz-knap på vennens level-popup (Gz.lua). v0.36.1: husk levelet, så knappen virker,
+    -- også før XL er nået frem, og når det er en alt (levelAt kender kun det højeste level)
+    if not isMe and ns.GzNoteDing then ns.GzNoteDing(friend, char, level) end
     local action = (not isMe) and ns.GzAction and ns.GzAction(friend) or nil
     ns.Toast({ kind = "levelup", title = (isMe and L("Du") or Name(friend)) .. L(" nåede level ") .. level,
                text = LevelToastText(char, level, secs), class = class,

@@ -185,6 +185,50 @@ ding("Nick", "Nickchar", "MAGE", 32)
 SENT = {}
 slash("gz nick")
 check(#sentWith("XG;Mathias;Nick;32") == 1, "/wc4ever gz nick")
+
+-- v0.36.1: popuppen kommer før XL (eller uden XL, når det er en alt), og knappen skal stadig virke
+local function xuOnly(friend, char, class, level)
+    Fire("CHAT_MSG_ADDON", "WCOAST", table.concat({ "XU", friend, char, class, level, 600 }, ";"), "GUILD", char)
+end
+CLOCK = CLOCK + Gz.COOLDOWN + 1
+toasts = {}
+xuOnly("Nick", "Nickchar", "MAGE", 33)
+check(db.levelAt.Nick.l == 32, "XL er ikke nået frem endnu")
+local t = lastToast("levelup")
+check(t and t.action, "popuppen har en gz-knap uden XL")
+SENT = {}
+PRINTS = {}
+check(t.action.onClick() == true, "gz-knappen virker før XL: " .. tostring(PRINTS[#PRINTS]))
+check(#sentWith("XG;Mathias;Nick;33") == 1, "gz til level 33 før XL")
+-- En alt, der er langt under vennens højeste level
+CLOCK = CLOCK + Gz.COOLDOWN + 1
+toasts = {}
+xuOnly("Nick", "Nickalt", "ROGUE", 12)
+t = lastToast("levelup")
+SENT = {}
+check(t and t.action and t.action.onClick() == true, "gz-knappen virker på en alt")
+check(#sentWith("XG;Mathias;Nick;12") == 1, "gz til altens level 12")
+-- Livstegnet (uden XU fra en ældre version): også på en alt
+CLOCK = CLOCK + Gz.COOLDOWN + 1
+toasts = {}
+hb("Nick", "Nickalt", "ROGUE", 12, "Elwynn")
+hb("Nick", "Nickalt", "ROGUE", 13, "Elwynn")
+t = lastToast("levelup")
+SENT = {}
+check(t and t.action and t.action.onClick() == true, "gz-knappen virker fra livstegnet")
+check(#sentWith("XG;Mathias;Nick;13") == 1, "gz til level 13 fra livstegnet")
+-- Et gammelt gz til samme level spærrer ikke for et nyt level-up senere (fx en anden alt)
+NOW = NOW + 86400
+CLOCK = CLOCK + Gz.COOLDOWN + 1
+xuOnly("Nick", "Nickalt2", "PRIEST", 13)
+SENT = {}
+check(ns.GzSend("Nick") == true, "gammelt gz til level 13 spærrer ikke")
+check(#sentWith("XG;Mathias;Nick;13") == 1, "nyt gz til level 13")
+-- Efter vinduet er det for sent
+NOW = NOW + Gz.WINDOW + 1
+CLOCK = CLOCK + Gz.COOLDOWN + 1
+PRINTS = {}
+check(ns.GzSend("Nick") == false and printed("ikke steget"), "efter 15 min er det for sent")
 Gz.MakeDemo()
 local demos = 0
 for _, e in ipairs(db.gz.log) do if e.demo then demos = demos + 1 end end
