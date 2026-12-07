@@ -87,7 +87,7 @@ guild, party/raid eller whisper. `/wc4ever status` viser det live.
 | `XD` | ven, id, karakter, modstander, vandt, flygtede, tid, zone | Duel | `Dueller.lua` |
 | `XS` | fra, til, nonce, karakter, klasse, zone, item-id, kvalitet, guld, item-navn | Stomi-fælde sat | `Stomi.lua` |
 | `XT` | offer, fra, nonce, resultat, tid, lokkemad | Svar på stomi-fælde (lokkemad `loot`/`quest`/`summon` fra v0.34 er et angreb) | `Stomi.lua` |
-| `XA` | fra, til, nonce, angreb (`loot`/`quest`/`summon`), karakter, klasse, zone, item-id, kvalitet, item-navn, quests (op til 3, adskilt af `~`) | Stomi-angreb lagt (v0.34); springer senere hos offeret, svaret kommer som `XT` | `StomiAngreb.lua` |
+| `XA` | fra, til, nonce, angreb (`loot`/`quest`/`summon`, `mob` fra v0.35), karakter, klasse, zone, item-id, kvalitet, item-navn, quests (op til 3, adskilt af `~`) | Stomi-angreb lagt (v0.34); springer senere hos offeret, svaret kommer som `XT` | `StomiAngreb.lua` |
 | `XH` | fra, til, dødsfald-id, nonce, tekst-nr, lyd-nr, tid | Prut (hån-knappen) | `Haan.lua` |
 | `XW` | ven, uge-nr, spilletid, levels | Egen spilletid og levels i ugen | `Weekly.lua` |
 | `XP` | ven, `dag=sek,dag=sek,...` | Egen spilletid pr. dag (dagnummer i dansk tid). Største værdi vinder, deles op ved 255 tegn | `Spilletid.lua` |

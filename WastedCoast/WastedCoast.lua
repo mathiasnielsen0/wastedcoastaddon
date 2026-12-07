@@ -128,6 +128,8 @@ local addonName, ns = ...
 --   * v0.34.0: stomi-angreb (StomiAngreb.lua). Højreklik på en ven giver en menu: klassisk popup, fake
 --             loot-roll, delt quest eller summon. De nye angreb lægges i stilhed hos vennen (XA) og springer
 --             først på en ægte hændelse i gruppen. Need på loot-rollet viser [Stomipose] bagefter
+--   * v0.35.0: stomi-angrebet "Mob-loot": en [Stomipose] i loot-vinduet næste gang vennen looter et mob
+--             (auto-loot slås fra imens og til igen bagefter). /wc4ever stomitest 1-5 prøver hver fælde
 -- =============================================================================
 
 local PREFIX = "WCOAST"   -- addon-besked prefix (max 16 tegn)

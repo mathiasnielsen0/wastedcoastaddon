@@ -48,6 +48,15 @@ C_QuestLog = C_QuestLog or {}
 C_QuestLog.GetNumQuestLogEntries = function() return #QUESTS end
 C_QuestLog.GetInfo = function(i) return { title = QUESTS[i], isHeader = false } end
 function GetLootRollItemLink(id) return "|cff0070dd|Hitem:7719::::::::|h[Raging Berserker's Helm]|h|r" end
+CVARS = { autoLootDefault = "1" }
+function GetCVar(n) return CVARS[n] end
+function SetCVar(n, v) CVARS[n] = tostring(v) end
+FISHING = false
+function IsFishingLoot() return FISHING end
+LOOT_N = 2
+function GetNumLootItems() return LOOT_N end
+LootFrame = CreateFrame("Frame", "LootFrame")
+for i = 1, 4 do CreateFrame("Button", "LootButton" .. i) end
 CHAT = {}
 DEFAULT_CHAT_FRAME = { AddMessage = function(_, s) CHAT[#CHAT+1] = s end }
 NEED, GREED, PASS, ACCEPT, DECLINE, CANCEL = "Need", "Greed", "Pass", "Accept", "Decline", "Cancel"
@@ -96,8 +105,8 @@ online()
 ITEMS[13446] = { equip = false, count = 5 }
 Stomi.ShowMenu("Nick")
 local m = Stomi.menu
-check(m.shown and #m.btns == 4, "menuen har fire angreb")
-check(m.btns[2].kind == "loot" and m.btns[3].kind == "quest" and m.btns[4].kind == "summon", "loot, quest og summon")
+check(m.shown and #m.btns == 5, "menuen har fem angreb")
+check(m.btns[2].kind == "loot" and m.btns[3].kind == "quest" and m.btns[4].kind == "summon" and m.btns[5].kind == "mob", "loot, quest, summon og mob")
 SENT = {}
 m.btns[2].scripts.OnClick(m.btns[2])
 check(not m.shown, "menuen lukker efter valget")
@@ -268,6 +277,63 @@ check(sentHas(";600;x;"), "escape = x")
 ZONE = "Westfall"
 
 -- -----------------------------------------------------------------------------
+-- Mob-loot: stomipose i loot-vinduet, auto-loot slås fra imens
+-- -----------------------------------------------------------------------------
+NOW = NOW + Stomi.COOLDOWN
+online()
+GROUPED = false
+arm("Nick", "Nickchar", "800", "mob")
+Stomi.SyncAutoLoot()
+check(CVARS.autoLootDefault == "1", "auto-loot rører vi ikke, før fælden er klar")
+Fire("LOOT_OPENED")
+RunTimers()
+check(Stomi.slot == nil or not Stomi.slot.shown, "springer ikke lige efter, den er lagt")
+NOW = NOW + 200
+summonTicker()()
+check(CVARS.autoLootDefault == "0" and db.stomi.autoLootOld == "1", "auto-loot slås fra, mens fælden venter")
+FISHING = true
+Fire("LOOT_OPENED")
+RunTimers()
+check(Stomi.slot == nil or not Stomi.slot.shown, "ikke ved fiskeri")
+FISHING = false
+Fire("LOOT_OPENED")
+RunTimers()
+local sl = Stomi.slot
+check(sl and sl.shown and not sl.alone, "stomiposen ligger i loot-vinduet (også solo)")
+check(sl.name.text_:find("Stomipose", 1, true), "den hedder Stomipose")
+check(CVARS.autoLootDefault == "1" and db.stomi.autoLootOld == nil, "auto-loot slås til igen")
+check(db.stomi.armed.Nick == nil, "fælden er brugt")
+sl.scripts.OnEnter(sl)
+CHAT = {}
+sl.scripts.OnClick(sl)
+check(not sl.shown and chatHas("receive loot:") and chatHas("Stomipose"), "man looter stomiposen")
+check(Stomi.Has("Mathias") and Stomi.Has("Mathias").bait == "mob", "stomi via mob-loot")
+check(sentHas(";800;y;.*;mob$"), "svaret sendes")
+-- Lukker man vinduet uden at tage den, slap man
+NOW = NOW + 25 * 3600
+online()
+arm("Jeppe", "Jepchar", "801", "mob")
+NOW = NOW + 200
+Fire("LOOT_OPENED")
+RunTimers()
+check(sl.shown, "stomiposen igen")
+Fire("LOOT_CLOSED")
+sl.scripts.OnHide(sl)
+check(not sl.shown and Stomi.Has("Mathias") == nil and sentHas(";801;d;"), "lukket loot-vindue = slap")
+-- Var auto-loot slået fra i forvejen, rører vi det ikke
+CVARS.autoLootDefault = "0"
+NOW = NOW + Stomi.COOLDOWN
+arm("Frode", "Frochar", "802", "mob")
+NOW = NOW + 200
+Stomi.SyncAutoLoot()
+check(db.stomi.autoLootOld == nil, "auto-loot var allerede fra")
+db.stomi.armed.Frode = nil
+Stomi.SyncAutoLoot()
+check(CVARS.autoLootDefault == "0", "og forbliver fra")
+CVARS.autoLootDefault = "1"
+GROUPED = true
+
+-- -----------------------------------------------------------------------------
 -- Slået fra, udløb og spam
 -- -----------------------------------------------------------------------------
 db.settings.stomi = false
@@ -303,6 +369,28 @@ for _, k in ipairs({ "loot", "quest", "summon" }) do
         Stomi.dialog.scripts.OnUpdate(Stomi.dialog, 5)
     end
 end
+-- /wc4ever stomitest 1-5
+SlashCmdList["WASTEDCOAST"]("stomitest 1")
+check(Stomi.popup and Stomi.popup.shown, "stomitest 1 = klassisk popup")
+Stomi.popup.no.scripts.OnClick(Stomi.popup.no)
+SlashCmdList["WASTEDCOAST"]("stomitest 2")
+check(Stomi.roll.shown, "stomitest 2 = loot-roll")
+Stomi.roll.pass.scripts.OnClick(Stomi.roll.pass)
+SlashCmdList["WASTEDCOAST"]("stomitest 3")
+check(Stomi.dialog.shown and Stomi.dialog.text.text_:find("is starting", 1, true), "stomitest 3 = quest")
+Stomi.dialog.no.scripts.OnClick(Stomi.dialog.no)
+SlashCmdList["WASTEDCOAST"]("stomitest 4")
+check(Stomi.dialog.shown and Stomi.dialog.text.text_:find("summon", 1, true), "stomitest 4 = summon")
+Stomi.dialog.no.scripts.OnClick(Stomi.dialog.no)
+SlashCmdList["WASTEDCOAST"]("stomitest 5")
+check(CVARS.autoLootDefault == "0" and printed("loot et mob nu"), "stomitest 5 venter på næste loot")
+Fire("LOOT_OPENED")
+RunTimers()
+check(Stomi.slot.shown and CVARS.autoLootDefault == "1", "stomiposen i loot-vinduet, auto-loot tilbage")
+Stomi.slot.scripts.OnClick(Stomi.slot)
+check(printed("Test: du sagde ja"), "testen afslører uden stomi")
+SlashCmdList["WASTEDCOAST"]("stomitest 9")
+check(printed("stomitest 1"), "hjælp ved forkert tal")
 check(Stomi.Has("Mathias") == nil and #sentWith("XT;") == 0, "testene giver ikke stomi og sender intet")
 check(#GAME_ACTIONS == 0, "ingen rigtige handlinger i hele testen")
 return PASSES

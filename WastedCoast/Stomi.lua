@@ -376,6 +376,7 @@ local HOW = {
     loot = "%s needede en stomipose fra %s i et loot-roll. Posen sidder i 24 timer.",
     quest = "%s tog imod en delt quest fra %s. Questen hed \"HAR DU STOMI?\". Posen sidder i 24 timer.",
     summon = "%s tog imod en summon fra %s og landede med stomi. Posen sidder i 24 timer.",
+    mob = "%s lootede en stomipose fra et lig. Fælden var fra %s. Posen sidder i 24 timer.",
 }
 
 local function Announce(e)
@@ -659,6 +660,10 @@ end
 
 -- Returnerer true, hvis kommandoen blev klaret her
 function ns.StomiSlash(cmd, arg)
+    if cmd == "stomitest" or cmd == "stomatest" then
+        if Stomi.TestNumber then Stomi.TestNumber(arg) else Stomi.Test() end
+        return true
+    end
     if cmd ~= "stomi" and cmd ~= "stoma" then return false end
     local db = WastedCoastDB
     arg = arg or ""
@@ -674,7 +679,7 @@ function ns.StomiSlash(cmd, arg)
     elseif arg == "" then
         Print(Stomi.Summary())
         Print(L("Skriv |cffffd100/wc4ever stomi <ven>|r for at sætte en fælde, eller højreklik på vennen under Sjov > Drilleri."))
-        Print(L("Andre angreb: |cffffd100/wc4ever stomi <ven> loot|r, |cffffd100quest|r eller |cffffd100summon|r. Prøv dem selv med |cffffd100/wc4ever stomi test loot|r."))
+        Print(L("Andre angreb: |cffffd100/wc4ever stomi <ven> loot|r, |cffffd100quest|r, |cffffd100summon|r eller |cffffd100mob|r. Prøv dem selv med |cffffd100/wc4ever stomitest 1-5|r."))
     else
         local kind
         if first and (KINDS[rest] or rest == "popup") then arg, kind = first, rest end

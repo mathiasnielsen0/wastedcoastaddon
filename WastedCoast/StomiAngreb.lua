@@ -20,6 +20,10 @@ local L = ns.L
 --             tekst og knapper. Accepter = stomi.
 --   * summon: Vennen er i en gruppe, uden for instancer og i en anden zone end giveren. Så kommer
 --             en summon til giverens zone med spillets egen nedtælling. Accepter = stomi.
+--   * mob (v0.35): Næste gang vennen looter et mob (også solo), ligger der en ekstra ting i
+--             loot-vinduet: en [Stomipose]. Auto-loot slås fra, mens fælden venter (og slås til
+--             igen bagefter), så vinduet faktisk vises. Looter vennen stomiposen, har vennen stomi.
+--             Lukker vennen vinduet uden at tage den, slap vennen.
 --   I quest og summon skifter teksten til "HAR DU STOMI?", i samme øjeblik musen trykkes ned
 --   på Accepter (som i den klassiske popup).
 --   Knapperne gør aldrig noget i spillet (intet roll, ingen quest, ingen summon). Fælderne kommer
@@ -33,6 +37,7 @@ local L = ns.L
 -- db.stomi.armed = { [giver] = { from, nonce, kind, at, char, class, zone, itemId, quality,
 --                    itemName, quests = {} } }   (fælder, der ligger og venter hos mig)
 -- db.stomi.out   = { [ven] = { kind, t, nonce } } (mine lagte fælder, til tooltip)
+-- db.stomi.autoLootOld = "1": auto-loot var slået til, før en mob-fælde slog det fra (slås til igen)
 -- =============================================================================
 
 local C = ns.core
@@ -42,7 +47,7 @@ local Plain = C.GAME.Plain
 local Stomi = ns.Stomi
 if not Stomi then return end
 
-local KINDS = { loot = true, quest = true, summon = true }
+local KINDS = { loot = true, quest = true, summon = true, mob = true }
 Stomi.KINDS = KINDS
 Stomi.ARM_TTL = 24 * 3600     -- så længe ligger en fælde og venter
 Stomi.ARM_MIN = 120           -- tidligst så længe efter, den er lagt
@@ -56,6 +61,8 @@ local STOMI_LINK = "|cffff8000[" .. "%s" .. "]|r"
 
 local active          -- den fælde, der vises lige nu: { e = indgang, kind, test }
 local dialog, roll    -- rammerne (bygges første gang)
+local slot            -- den falske plads i loot-vinduet (mob)
+local testMob         -- /wc4ever stomitest 5: en lokal prøve-fælde, der venter på næste loot
 
 function Stomi.AttackBusy() return active ~= nil end
 
@@ -327,6 +334,93 @@ function Stomi.RollClick(how)
 end
 
 -- =============================================================================
+-- Mob-loot: en ekstra plads i spillets loot-vindue med en [Stomipose]
+-- =============================================================================
+local function CVarGet(name)
+    if C_CVar and C_CVar.GetCVar then local ok, v = pcall(C_CVar.GetCVar, name) if ok then return Plain(v) end end
+    if GetCVar then local ok, v = pcall(GetCVar, name) if ok then return Plain(v) end end
+end
+
+local function CVarSet(name, v)
+    local fn = (C_CVar and C_CVar.SetCVar) or SetCVar
+    if fn then pcall(fn, name, v) end
+end
+
+local function BuildSlot()
+    if slot then return slot end
+    local b = CreateFrame("Button", "WastedCoastStomiLootSlot", UIParent)
+    b:SetSize(37, 37)
+    b:SetFrameStrata("DIALOG")
+    b.icon = b:CreateTexture(nil, "ARTWORK")
+    b.icon:SetAllPoints(b)
+    b.icon:SetTexture(Stomi.ICON)
+    -- Navnefeltet til højre, som spillets loot-knapper
+    b.bg = b:CreateTexture(nil, "BACKGROUND")
+    b.bg:SetSize(122, 64)
+    b.bg:SetPoint("LEFT", b, "RIGHT", -2, 0)
+    b.bg:SetTexture("Interface\QuestFrame\UI-QuestItemNameFrame")
+    b.name = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    b.name:SetPoint("LEFT", b, "RIGHT", 8, 0)
+    b.name:SetWidth(90)
+    b.name:SetJustifyH("LEFT")
+    b.name:SetText(StomiName())
+    if b.SetHighlightTexture then pcall(b.SetHighlightTexture, b, "Interface\Buttons\ButtonHilight-Square", "ADD") end
+    b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    b:SetScript("OnEnter", function(self)
+        if not GameTooltip then return end
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:AddLine(StomiName(), 1, 0.5, 0)
+        GameTooltip:AddLine(GameWord("ITEM_UNIQUE", L("Unik")), 1, 1, 1)
+        GameTooltip:AddLine(L("\"Den er stadig lun.\""), 1, 0.82, 0)
+        GameTooltip:Show()
+    end)
+    b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    b:SetScript("OnClick", function(self)
+        if not active or active.kind ~= "mob" then self:Hide() return end
+        self.taken = true
+        self:Hide()
+        if GameTooltip then GameTooltip:Hide() end
+        ChatLine(GameText("LOOT_ITEM_SELF", L("Du modtager loot: %s."), StomiName()))
+        Done("y")
+    end)
+    b:SetScript("OnUpdate", function(self, elapsed)
+        -- Uden spillets loot-vindue (fx hvis det lukkede med det samme) står den kun et øjeblik
+        if not self.alone then return end
+        self.t = (self.t or 0) + (elapsed or 0)
+        if self.t >= 20 then self:Hide() end
+    end)
+    b:SetScript("OnHide", function(self)
+        if not self.taken and active and active.kind == "mob" then Done("d") end
+    end)
+    b:Hide()
+    slot = b
+    Stomi.slot = b
+    return b
+end
+
+local function ShowSlot(a)
+    BuildSlot()
+    slot.taken, slot.alone, slot.t = false, false, 0
+    slot:ClearAllPoints()
+    local lf = _G.LootFrame
+    local n = (GetNumLootItems and Plain(GetNumLootItems())) or 0
+    local free = _G["LootButton" .. ((tonumber(n) or 0) + 1)]
+    if lf and lf.IsShown and lf:IsShown() and free then
+        slot:SetAllPoints(free)
+    elseif lf and lf.IsShown and lf:IsShown() then
+        slot:SetPoint("TOPLEFT", lf, "BOTTOMLEFT", 16, -4)
+    else
+        slot.alone = true
+        local cx, cy = 0, 0
+        if GetCursorPosition then cx, cy = GetCursorPosition() end
+        local scale = (UIParent.GetEffectiveScale and UIParent:GetEffectiveScale()) or 1
+        slot:SetPoint("CENTER", UIParent, "BOTTOMLEFT", (tonumber(cx) or 0) / scale + 40, (tonumber(cy) or 0) / scale)
+    end
+    active = a
+    slot:Show()
+end
+
+-- =============================================================================
 -- Delt quest og summon: en kopi af spillets egne dialoger (StaticPopup)
 -- =============================================================================
 local DLG_W = 320
@@ -543,6 +637,50 @@ function Stomi.OnLoot(link)
     end)
 end
 
+-- Venter en mob-fælde (eller prøven), så auto-loot skal være slået fra?
+local function MobWaiting()
+    if testMob then return true end
+    local db = WastedCoastDB
+    if db.settings.stomi == false or (db.me and Stomi.Has(db.me)) then return false end
+    for _, e in pairs(Prune()) do
+        if e.kind == "mob" and time() - (e.at or 0) >= Stomi.ARM_MIN then return true end
+    end
+    return false
+end
+
+-- Slår auto-loot fra, mens en mob-fælde venter, og til igen bagefter (kun hvis det var til)
+function Stomi.SyncAutoLoot()
+    local _, st = Stomi.DB()
+    if MobWaiting() then
+        if not st.autoLootOld and CVarGet("autoLootDefault") == "1" then
+            st.autoLootOld = "1"
+            CVarSet("autoLootDefault", "0")
+        end
+    elseif st.autoLootOld then
+        CVarSet("autoLootDefault", st.autoLootOld)
+        st.autoLootOld = nil
+    end
+end
+
+function Stomi.OnMobLoot()
+    if IsFishingLoot and Plain(IsFishingLoot()) then return end
+    if active or Stomi.Busy() then return end
+    if testMob then
+        local a = testMob
+        testMob = nil
+        C_Timer.After(0.05, function() ShowSlot(a) Stomi.SyncAutoLoot() end)
+        return
+    end
+    local e = Ready("mob")
+    if not e then return end
+    Armed()[e.from] = nil
+    C_Timer.After(0.05, function() ShowSlot({ e = e, kind = "mob" }) Stomi.SyncAutoLoot() end)
+end
+
+function Stomi.OnLootClosed()
+    if slot and slot:IsShown() and not slot.alone then slot:Hide() end
+end
+
 function Stomi.OnQuest()
     if not Grouped() or not Ready("quest") then return end
     Later(3 + math.random() * 5, "quest", function(e)
@@ -567,7 +705,7 @@ end
 -- =============================================================================
 -- Beskeder: læg en fælde (giver) og modtag den (offer)
 -- =============================================================================
-local NAMES = { loot = "Fake loot-roll", quest = "Delt quest", summon = "Summon" }
+local NAMES = { loot = "Fake loot-roll", quest = "Delt quest", summon = "Summon", mob = "Mob-loot" }
 Stomi.ATTACK_NAMES = NAMES
 
 -- Kaldes fra ns.StomiTrap, efter cooldown og den slags er tjekket. item = bedste item i tasken.
@@ -607,6 +745,7 @@ function Stomi.Arm(target, kind, item)
         loot = L("Den springer, næste gang der bliver rullet om loot i %s's gruppe."),
         quest = L("Den springer, næste gang %s tager eller afleverer en quest i en gruppe."),
         summon = L("Den springer, når %s er i en gruppe og i en anden zone end dig."),
+        mob = L("Den springer, næste gang %s looter et mob."),
     }
     Print(string.format(L("%s-fælden er lagt hos %s."), L(NAMES[kind]), Name(target)) .. " "
         .. string.format(how[kind], Name(target)))
@@ -656,7 +795,22 @@ function Stomi.TestAttack(kind)
     local a = { e = e, kind = kind, test = true }
     if kind == "loot" then ShowRoll(a, RollItem(e))
     elseif kind == "quest" then ShowQuest(a)
+    elseif kind == "mob" then
+        testMob = a
+        Stomi.SyncAutoLoot()
+        Print(L("Test: loot et mob nu. Auto-loot er slået fra, indtil du har prøvet."))
     else ShowSummon(a) end
+end
+
+-- /wc4ever stomitest 1-5: prøv hver fælde på dig selv
+local TEST_ORDER = { "popup", "loot", "quest", "summon", "mob" }
+function Stomi.TestNumber(n)
+    local kind = TEST_ORDER[tonumber(n) or 0]
+    if not kind then
+        Print(L("Skriv |cffffd100/wc4ever stomitest 1|r til |cffffd1005|r: 1 klassisk popup, 2 fake loot-roll, 3 delt quest, 4 summon, 5 stomipose i loot-vinduet."))
+        return
+    end
+    if kind == "popup" then Stomi.Test() else Stomi.TestAttack(kind) end
 end
 
 -- =============================================================================
@@ -667,6 +821,7 @@ local MENU = {
     { "loot", "Fake loot-roll", "Når der rulles om loot i vennens gruppe. Need = stomi." },
     { "quest", "Delt quest", "Når vennen tager eller afleverer en quest i en gruppe." },
     { "summon", "Summon", "Når vennen er i en gruppe og i en anden zone end dig." },
+    { "mob", "Mob-loot", "En stomipose i loot-vinduet, næste gang vennen looter et mob." },
 }
 local menu
 
@@ -674,14 +829,17 @@ function Stomi.ShowMenu(friend, anchor)
     if not friend or friend == WastedCoastDB.me then return end
     if not menu then
         local m = C.MakeBox("Frame", UIParent, C.COL_BG, C.COL_GOLD, "WastedCoastStomiMenu")
-        m:SetSize(190, 40 + #MENU * 26)
+        m:SetSize(210, 40 + #MENU * 26)
         m:SetFrameStrata("FULLSCREEN_DIALOG")
         m:EnableMouse(true)
         m.title = C.Txt(m, "GameFontNormal")
-        m.title:SetPoint("TOP", m, "TOP", 0, -10)
+        m.title:SetPoint("TOPLEFT", m, "TOPLEFT", 12, -10)
+        m.title:SetPoint("TOPRIGHT", m, "TOPRIGHT", -26, -10)
+        m.title:SetJustifyH("LEFT")
+        if m.title.SetWordWrap then m.title:SetWordWrap(false) end
         m.btns = {}
         for i, it in ipairs(MENU) do
-            local b = C.MakeButton(m, 170, 22, L(it[2]), function()
+            local b = C.MakeButton(m, 186, 22, L(it[2]), function()
                 m:Hide()
                 ns.StomiTrap(m.friend, it[1])
             end)
@@ -717,7 +875,8 @@ end
 -- Events
 -- =============================================================================
 local frame = CreateFrame("Frame")
-for _, ev in ipairs({ "START_LOOT_ROLL", "CHAT_MSG_LOOT", "QUEST_ACCEPTED", "QUEST_TURNED_IN" }) do
+for _, ev in ipairs({ "START_LOOT_ROLL", "CHAT_MSG_LOOT", "QUEST_ACCEPTED", "QUEST_TURNED_IN", "LOOT_OPENED",
+                     "LOOT_CLOSED", "PLAYER_ENTERING_WORLD" }) do
     pcall(frame.RegisterEvent, frame, ev)
 end
 frame:SetScript("OnEvent", function(_, event, a1)
@@ -729,6 +888,12 @@ frame:SetScript("OnEvent", function(_, event, a1)
             if ok then link = Plain(l) end
         end
         Stomi.OnLoot(type(link) == "string" and link or nil)
+    elseif event == "LOOT_OPENED" then
+        Stomi.OnMobLoot()
+    elseif event == "LOOT_CLOSED" then
+        Stomi.OnLootClosed()
+    elseif event == "PLAYER_ENTERING_WORLD" then
+        Stomi.SyncAutoLoot()
     elseif event == "CHAT_MSG_LOOT" then
         local msg = Plain(a1)
         if type(msg) == "string" then
@@ -740,5 +905,8 @@ frame:SetScript("OnEvent", function(_, event, a1)
     end
 end)
 C_Timer.NewTicker(20, function()
-    if WastedCoastDB and WastedCoastDB.me then pcall(Stomi.CheckSummon) end
+    if WastedCoastDB and WastedCoastDB.me then
+        pcall(Stomi.CheckSummon)
+        pcall(Stomi.SyncAutoLoot)
+    end
 end)
