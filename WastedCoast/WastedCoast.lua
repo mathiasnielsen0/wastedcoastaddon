@@ -133,6 +133,9 @@ local addonName, ns = ...
 --   * v0.35.1: stomiposen er en rigtig række inde i spillets nye loot-vindue (og ElvUI's), der bliver en
 --             række højere. Loot-rollet viser itemmets rigtige ikon, navn og kvalitet, og testene bruger
 --             et ægte item fra din taske eller udrustning og en vens karakter
+--   * v0.36.0: stomi-angrebet "Falsk mail" (brev øverst i indbakken med en stomipose vedhæftet), stomi-
+--             statistik (/wc4ever stomistat og knappen Statistik), cooldown på 1 time i stedet for 6, og
+--             stomiposen ligger altid øverst i loot-vinduet. Summon-angrebet svarer med lokkemad "fsummon"
 -- =============================================================================
 
 local PREFIX = "WCOAST"   -- addon-besked prefix (max 16 tegn)

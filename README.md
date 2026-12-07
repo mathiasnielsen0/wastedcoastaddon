@@ -7,7 +7,7 @@ levelling-race, dødsstatistik, uheldsrating for rolls, en guldgraf, professions
 gear, reputation og drillerier (dødsannoncer, Skammens hat, Need-politiet,
 emote-angreb og held-rangering). Alt synkroniserer mellem jer.
 
-Version 0.35.1. Virker på både TBC Classic Anniversary (interface 20506) og
+Version 0.36.0. Virker på både TBC Classic Anniversary (interface 20506) og
 WoW Forever (interface 16001). Samme mappe bruges til begge.
 
 Addonet hed før WC4L. Mappen hedder stadig `WastedCoast`, så jeres gemte data,
@@ -401,15 +401,21 @@ ingen koble det til, at du lige har klikket på noget, og afsenderen vises førs
 | **Fake loot-roll** | Vennen er i en gruppe, og der bliver rullet om loot, eller nogen looter et grønt item eller bedre | Et ekstra need/greed-roll, der ligner spillets eget, med det bedste item fra din taske (ellers det, der lige blev looted). **Need** eller **Greed** = stomi: itemmet bliver til **[Stomipose]**, rammen bliver stående i 10 sekunder med "Du vandt: [Stomipose]", og chatten viser det hele som et rigtigt roll. Pass = slap |
 | **Delt quest** | Vennen er i en gruppe og tager imod eller afleverer en quest | "Din karakter starter questen ..." med en quest fra din egen log (en, vennen ikke selv har) og spillets Accept/Decline. Accept = stomi |
 | **Summon** | Vennen er i en gruppe, uden for instancer og i en anden zone end dig | En summon til din zone med spillets nedtælling og Accept/Cancel. Accept = stomi |
-| **Mob-loot** (fra 0.35) | Næste gang vennen looter et mob, også solo | En ekstra **[Stomipose]** i loot-vinduet. Auto-loot slås fra, mens fælden venter, og til igen bagefter (kun hvis det var slået til). Looter vennen stomiposen, har vennen stomi. Lukker vennen vinduet uden at tage den, slap vennen |
+| **Mob-loot** (fra 0.35) | Næste gang vennen looter et mob, også solo | En ekstra **[Stomipose]** øverst i loot-vinduet (de rigtige ting rykker en plads ned). Auto-loot slås fra, mens fælden venter, og til igen bagefter (kun hvis det var slået til). Looter vennen stomiposen, har vennen stomi. Lukker vennen vinduet uden at tage den, slap vennen |
+| **Falsk mail** (fra 0.36) | Næste gang vennen åbner en postkasse | Et brev fra din karakter øverst i indbakken med et venligt emne og en **[Stomipose]** vedhæftet. Tager vennen posen, har vennen stomi. Lukker vennen postkassen uden at tage den, slap vennen |
 
 Teksterne og knapperne bruger spillets egne ord, så de står på samme sprog som resten af spillet.
 I quest og summon skifter teksten til **"HAR DU STOMI?"**, i samme øjeblik musen trykkes ned på
 Accept. Samme regler som før: én fælde i timen, intet sker i spillet, ingen fælder midt i
 kamp, og **Stomi-fælden** i indstillingerne slår også angrebene fra. Hold musen over vennen under
 Drilleri for at se, om din fælde stadig ligger og venter. Prøv dem selv med
-`/wc4ever stomitest 1` til `5` (1 klassisk popup, 2 fake loot-roll, 3 delt quest, 4 summon,
-5 stomipose i loot-vinduet næste gang du looter et mob). Testene giver ikke stomi og sendes ikke. Vennen skal have version 0.34 eller
+`/wc4ever stomitest 1` til `6` (1 klassisk popup, 2 fake loot-roll, 3 delt quest, 4 summon,
+5 stomipose i loot-vinduet næste gang du looter et mob, 6 falsk mail næste gang du åbner en
+postkasse). Testene giver ikke stomi og sendes ikke.
+
+**Stomi-statistik** (fra 0.36): knappen **Statistik** i Emote-angreb-boksen (eller
+`/wc4ever stomistat`) viser, hvem der oftest falder i fælden, hvem der lægger flest fælder (og
+hvor mange der fanger), og hvilken fælde der virker bedst, med procent. Vennen skal have version 0.34 eller
 nyere; ellers springer angrebet aldrig (brug den klassiske popup).
 
 ### Hån-knappen: prut af de døde
@@ -670,8 +676,9 @@ Uddeles automatisk og vises på kortene og under scoreboardet:
 | `/wc4ever timer` | Vis hver vens spilletid de sidste 7 dage (grafen ligger under Rangliste > Timer pr. dag, `hours` virker også) |
 | `/wc4ever milepæle` | Vis bandens fælles mål og hvor langt I er. `milepæle test` viser fest-popuppen, `milepæle fra`/`til` slår den fra/til hos dig (`milestones` og `mål` virker også) |
 | `/wc4ever stomi <ven>` | Sæt en stomi-fælde for en ven (`stomi test` viser popuppen, `stomi fra`/`til` slår den fra/til hos dig) |
-| `/wc4ever stomi <ven> loot\|quest\|summon\|mob` | Læg et stomi-angreb, der springer på en ægte hændelse |
-| `/wc4ever stomitest 1-5` | Prøv en stomi-fælde på dig selv: 1 popup, 2 loot-roll, 3 quest, 4 summon, 5 stomipose i loot-vinduet |
+| `/wc4ever stomi <ven> loot\|quest\|summon\|mob\|mail` | Læg et stomi-angreb, der springer på en ægte hændelse |
+| `/wc4ever stomitest 1-6` | Prøv en stomi-fælde på dig selv: 1 popup, 2 loot-roll, 3 quest, 4 summon, 5 stomipose i loot-vinduet, 6 falsk mail |
+| `/wc4ever stomistat` | Stomi-statistik: hvem falder, hvem lægger fælder, og hvilken fælde virker bedst |
 | `/wc4ever gz [ven]` | Sig tillykke til en ven, der lige er steget i level (uden navn: den senest). `gz test` viser popuppen, `gz fra`/`til` slår gz-popups fra/til |
 | `/wc4ever væk [ven]` | Væk en ven, der sover AFK i en by (uden navn: den, der har sovet længst). `væk test` viser popuppen, `væk fra`/`til` slår vækkelyden fra/til hos dig (`vaek` og `wake` virker også) |
 | `/wc4ever prut [ven]` | Prut af en ven, der lige er død (uden navn: den senest døde). `prut test` prøver lyden, `prut fra`/`til` slår prutter mod dig fra/til, `prut tal` viser flest givet og fået |
@@ -882,7 +889,7 @@ python3 tests/test_milestones.py WastedCoast        # gruppe-milepæle: tal, sti
 python3 tests/test_milestones.py WastedCoast forever # det samme på WoW Forever
 python3 tests/test_avis.py WastedCoast              # avisen: øjebliksbillede, de fire rubrikker, tal, forside, level-løb, tomme rubrikker og størrelse, login, Discord og side
 python3 tests/test_avis.py WastedCoast forever      # det samme på WoW Forever
-python3 tests/test_stomiangreb.py WastedCoast       # stomi-angreb: menu, lagt fælde, fake loot-roll, quest, summon, stomipose i loot-vinduet, stomitest og slå fra
+python3 tests/test_stomiangreb.py WastedCoast       # stomi-angreb: menu, lagt fælde, fake loot-roll, quest, summon, stomipose i loot-vinduet, falsk mail, statistik, stomitest og slå fra
 python3 tests/test_stomiangreb.py WastedCoast forever # det samme på WoW Forever
 python3 tests/test_weekly.py WastedCoast            # ugens pokaler: dansk uge-tid, vindere, XW, uddeling, kort og side
 python3 tests/test_weekly.py WastedCoast forever    # det samme på WoW Forever

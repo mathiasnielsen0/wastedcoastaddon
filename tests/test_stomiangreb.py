@@ -57,6 +57,19 @@ LOOT_N = 2
 function GetNumLootItems() return LOOT_N end
 LootFrame = CreateFrame("Frame", "LootFrame")
 for i = 1, 4 do CreateFrame("Button", "LootButton" .. i) end
+InboxFrame = CreateFrame("Frame", "InboxFrame")
+for i = 1, 7 do
+    local mi = CreateFrame("Frame", "MailItem" .. i)
+    local top = 400 - (i - 1) * 45
+    mi.GetTop = function() return top end
+    mi.GetWidth = function() return 305 end
+    mi.GetHeight = function() return 45 end
+end
+MI1_PTS = { { "TOPLEFT", InboxFrame, "TOPLEFT", 28, -75 } }
+MailItem1.GetNumPoints = function() return #MI1_PTS end
+MailItem1.GetPoint = function(_, i) local p = MI1_PTS[i] return p[1], p[2], p[3], p[4], p[5] end
+MailItem1.ClearAllPoints = function() MI1_PTS = {} end
+MailItem1.SetPoint = function(_, p, rel, rp, x, y) MI1_PTS[#MI1_PTS+1] = { p, rel, rp, x, y } end
 CHAT = {}
 DEFAULT_CHAT_FRAME = { AddMessage = function(_, s) CHAT[#CHAT+1] = s end }
 NEED, GREED, PASS, ACCEPT, DECLINE, CANCEL = "Need", "Greed", "Pass", "Accept", "Decline", "Cancel"
@@ -105,8 +118,8 @@ online()
 ITEMS[13446] = { equip = false, count = 5 }
 Stomi.ShowMenu("Nick")
 local m = Stomi.menu
-check(m.shown and #m.btns == 5, "menuen har fem angreb")
-check(m.btns[2].kind == "loot" and m.btns[3].kind == "quest" and m.btns[4].kind == "summon" and m.btns[5].kind == "mob", "loot, quest, summon og mob")
+check(m.shown and #m.btns == 6, "menuen har seks angreb")
+check(m.btns[2].kind == "loot" and m.btns[3].kind == "quest" and m.btns[4].kind == "summon" and m.btns[5].kind == "mob" and m.btns[6].kind == "mail", "loot, quest, summon, mob og mail")
 SENT = {}
 m.btns[2].scripts.OnClick(m.btns[2])
 check(not m.shown, "menuen lukker efter valget")
@@ -259,7 +272,7 @@ d.scripts.OnUpdate(d, 1.5)
 check(d.text.text_:find("119", 1, true), "nedtællingen går")
 d.no.scripts.OnClick(d.no)
 check(not d.shown and Stomi.Has("Mathias") == nil, "Cancel = ingen stomi")
-check(sentHas(";500;d;"), "resultat d")
+check(sentHas(";500;d;.*;fsummon$"), "resultat d, og summon-angrebet hedder fsummon i svaret")
 -- Samme zone: ingen summon
 NOW = NOW + Stomi.COOLDOWN
 hb("Frode", "Frochar", "PRIEST", 30, "Westfall")
@@ -304,7 +317,7 @@ check(sl.name.text_:find("Stomipose", 1, true), "den hedder Stomipose")
 check(CVARS.autoLootDefault == "1" and db.stomi.autoLootOld == nil, "auto-loot slås til igen")
 check(db.stomi.armed.Nick == nil, "fælden er brugt")
 sl.scripts.OnEnter(sl)
-CHAT = {}
+CHAT = {}  -- tøm
 sl.scripts.OnClick(sl)
 check(not sl.shown and chatHas("receive loot:") and chatHas("Stomipose"), "man looter stomiposen")
 check(Stomi.Has("Mathias") and Stomi.Has("Mathias").bait == "mob", "stomi via mob-loot")
@@ -378,6 +391,59 @@ CVARS.autoLootDefault = "1"
 GROUPED = true
 
 -- -----------------------------------------------------------------------------
+-- Falsk mail: et brev øverst i indbakken med stomiposen vedhæftet
+-- -----------------------------------------------------------------------------
+NOW = NOW + Stomi.COOLDOWN
+online()
+arm("Nick", "Nickchar", "900", "mail")
+NOW = NOW + 200
+Fire("MAIL_SHOW")
+RunTimers()
+local mr = Stomi.mailRow
+check(mr and mr.shown, "brevet ligger i indbakken")
+check(mr.sender.text_ == "Nickchar" and mr.subject.text_ ~= "", "fra Nicks karakter, med et emne")
+check(MI1_PTS[1][5] == -75 - 45, "de rigtige breve rykker en plads ned")
+check(not MailItem7.shown, "den nederste plads skjules imens")
+mr.scripts.OnClick(mr)
+local lt = Stomi.letter
+check(lt and lt.shown and lt.att.name.text_:find("Stomipose", 1, true), "brevet åbnes med stomiposen vedhæftet")
+lt:Hide() lt.scripts.OnHide(lt)
+check(mr.shown and not Stomi.Has("Mathias"), "brevet ligger der stadig, når det lukkes")
+mr.scripts.OnClick(mr)
+lt.att.scripts.OnClick(lt.att)
+check(not mr.shown and not lt.shown, "posen er taget")
+check(MI1_PTS[1][5] == -75 and MailItem7.shown, "indbakken er som før")
+check(Stomi.Has("Mathias") and Stomi.Has("Mathias").bait == "mail", "stomi via falsk mail")
+check(sentHas(";900;y;.*;mail$"), "svaret sendes")
+NOW = NOW + 25 * 3600
+online()
+arm("Jeppe", "Jepchar", "901", "mail")
+NOW = NOW + 200
+Fire("MAIL_SHOW")
+RunTimers()
+check(mr.shown, "nyt brev")
+Fire("MAIL_CLOSED")
+check(not mr.shown and Stomi.Has("Mathias") == nil and sentHas(";901;d;"), "lukket postkasse = slap")
+check(MI1_PTS[1][5] == -75, "indbakken er som før igen")
+
+-- -----------------------------------------------------------------------------
+-- Statistik
+-- -----------------------------------------------------------------------------
+local stats = Stomi.Stats()
+local mine
+for _, r in ipairs(stats.victims) do if r.key == "Mathias" then mine = r end end
+check(mine and mine.y >= 4 and mine.n > mine.y, "jeg er faldet i flere fælder: " .. tostring(mine and mine.y))
+local kinds = {}
+for _, r in ipairs(stats.kinds) do kinds[r.key] = r end
+check(kinds.loot and kinds.quest and kinds.summon and kinds.mob and kinds.mail, "alle slags fælder tælles")
+check(kinds.summon.y == 0 and kinds.mail.y == 1 and kinds.mail.n == 2, "summon og mail tælles rigtigt")
+check(stats.kinds[1].pct >= stats.kinds[#stats.kinds].pct, "bedste fælde øverst")
+SlashCmdList["WASTEDCOAST"]("stomistat")
+local sw = Stomi.statWin
+check(sw and sw.shown and sw.body.text_:find("Faldt oftest", 1, true) and sw.body.text_:find("Falsk mail", 1, true),
+      "statistik-vinduet")
+
+-- -----------------------------------------------------------------------------
 -- Slået fra, udløb og spam
 -- -----------------------------------------------------------------------------
 db.settings.stomi = false
@@ -433,6 +499,13 @@ RunTimers()
 check(Stomi.slot.shown and CVARS.autoLootDefault == "1", "stomiposen i loot-vinduet, auto-loot tilbage")
 Stomi.slot.scripts.OnClick(Stomi.slot)
 check(printed("Test: du sagde ja"), "testen afslører uden stomi")
+SlashCmdList["WASTEDCOAST"]("stomitest 6")
+check(printed("postkasse nu"), "stomitest 6 venter på næste postkasse")
+Fire("MAIL_SHOW")
+RunTimers()
+check(Stomi.mailRow.shown, "testbrevet")
+Stomi.mailRow.scripts.OnClick(Stomi.mailRow)
+Stomi.letter.att.scripts.OnClick(Stomi.letter.att)
 SlashCmdList["WASTEDCOAST"]("stomitest 9")
 check(printed("stomitest 1"), "hjælp ved forkert tal")
 check(Stomi.Has("Mathias") == nil, "testene giver ikke stomi") check(#sentWith("XT;") == 0, "testene sender intet: " .. table.concat(sentWith("XT;"), " / "))

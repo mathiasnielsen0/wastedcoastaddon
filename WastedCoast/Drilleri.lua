@@ -879,6 +879,12 @@ local function BuildPage(page)
     ui.stomiStats:SetWidth(338)
     ui.stomiStats:SetWordWrap(false)
     ui.stomiStats:SetTextColor(0.6, 0.6, 0.66)
+    -- v0.36: stomi-statistik
+    if ns.Stomi and ns.Stomi.ShowStats then
+        local sb = MakeButton(emo, 76, 18, L("Statistik"), function() ns.Stomi.ShowStats() end)
+        sb:SetPoint("TOPRIGHT", emo, "TOPRIGHT", -8, -8)
+        ui.stomiStatBtn = sb
+    end
 
     -- Højre nederst: Need-politiet
     local need = MakeBox("Frame", page, COL_PANEL, COL_BORDER)

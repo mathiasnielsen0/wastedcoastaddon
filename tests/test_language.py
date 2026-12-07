@@ -80,7 +80,7 @@ for _, c in ipairs({ "testtoast", "testannonce", "test", "testloot", "loot", "lo
                      "angrib", "angrib nick", "sound death", "sound xyz", "reset", "hjælp", "sync", "sladder", "gz test", "gz fra", "gz til", "gz nick", "gz",
                      "væk test", "væk fra", "væk til", "væk nick", "væk", "wake", "milepæle", "milepæle test", "milepæle fra", "milepæle til",
                      "avis", "avis fra", "avis til", "avis discord", "timer", "hours",
-                     "stomi", "stomi test loot", "stomi test quest", "stomi test summon", "stomi nick loot", "stomitest", "stomitest 5" }) do
+                     "stomi", "stomi test loot", "stomi test quest", "stomi test summon", "stomi nick loot", "stomitest", "stomitest 5", "stomitest 6", "stomistat" }) do
     pcall(slash, c)
     RunTimers()
 end

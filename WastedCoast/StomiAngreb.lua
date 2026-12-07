@@ -24,6 +24,9 @@ local L = ns.L
 --             øverst i loot-vinduet: en [Stomipose] (de rigtige ting rykker en plads ned). Auto-loot slås fra, mens fælden venter (og slås til
 --             igen bagefter), så vinduet faktisk vises. Looter vennen stomiposen, har vennen stomi.
 --             Lukker vennen vinduet uden at tage den, slap vennen.
+--   * mail (v0.36): Næste gang vennen åbner en postkasse, ligger der et brev fra giverens karakter
+--             øverst i indbakken (de rigtige breve rykker en plads ned) med en [Stomipose]
+--             vedhæftet. Tager vennen posen, har vennen stomi. Lukkes postkassen uden, slap vennen.
 --   I quest og summon skifter teksten til "HAR DU STOMI?", i samme øjeblik musen trykkes ned
 --   på Accepter (som i den klassiske popup).
 --   Knapperne gør aldrig noget i spillet (intet roll, ingen quest, ingen summon). Fælderne kommer
@@ -47,7 +50,10 @@ local Plain = C.GAME.Plain
 local Stomi = ns.Stomi
 if not Stomi then return end
 
-local KINDS = { loot = true, quest = true, summon = true, mob = true }
+local KINDS = { loot = true, quest = true, summon = true, mob = true, mail = true }
+-- Lokkemad i XT-svaret. Angrebet "summon" hed bare "summon" i v0.34, ligesom den klassiske popups
+-- summon-lokkemad; fra v0.36 hedder det "fsummon", så statistikken kan skelne dem.
+Stomi.BAIT_OF = { summon = "fsummon" }
 Stomi.KINDS = KINDS
 Stomi.ARM_TTL = 24 * 3600     -- så længe ligger en fælde og venter
 Stomi.ARM_MIN = 120           -- tidligst så længe efter, den er lagt
@@ -63,6 +69,7 @@ local active          -- den fælde, der vises lige nu: { e = indgang, kind, tes
 local dialog, roll    -- rammerne (bygges første gang)
 local slot            -- den falske plads i loot-vinduet (mob)
 local testMob         -- /wc4ever stomitest 5: en lokal prøve-fælde, der venter på næste loot
+local testMail        -- /wc4ever stomitest 6: en lokal prøve-fælde, der venter på næste postkasse
 
 function Stomi.AttackBusy() return active ~= nil end
 
@@ -145,7 +152,7 @@ local function Done(result)
             or L("Test: du slap. Sådan ser fælden ud hos dine venner."))
         return
     end
-    Stomi.Respond(a.e.from, a.e.nonce, result, a.kind)
+    Stomi.Respond(a.e.from, a.e.nonce, result, Stomi.BAIT_OF[a.kind] or a.kind)
 end
 
 -- =============================================================================
@@ -616,6 +623,174 @@ function Stomi.ReplaceSlot()
 end
 
 -- =============================================================================
+-- Falsk mail: et brev øverst i indbakken og et brev, der kan åbnes, med stomiposen vedhæftet
+-- =============================================================================
+local mailRow, letter, mailMoved
+local SUBJECTS = { "Glemte at give dig den her", "Fra mig til dig", "Den passer bedre til dig", "Tak for i går",
+                   "Fandt den i banken" }
+
+local function MailRestore()
+    local m = mailMoved
+    mailMoved = nil
+    if not m then return end
+    if m.first then SetPoints(m.first, m.pts) end
+    if m.last and m.lastShown and m.last.Show then m.last:Show() end
+end
+
+local function MailDone(result)
+    if mailRow then mailRow:Hide() end
+    if letter then letter.closing = true letter:Hide() letter.closing = nil end
+    MailRestore()
+    if active and active.kind == "mail" then Done(result) end
+end
+
+local function BuildLetter()
+    if letter then return letter end
+    local f = TryFrame("Frame", "WastedCoastStomiLetter", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    f:SetSize(300, 250)
+    f:SetFrameStrata("HIGH")
+    f:EnableMouse(true)
+    if f.SetBackdrop then
+        pcall(f.SetBackdrop, f, {
+            bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background",
+            edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border",
+            tile = true, tileSize = 32, edgeSize = 32,
+            insets = { left = 11, right = 12, top = 12, bottom = 11 },
+        })
+    end
+    f.from = f:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+    f.from:SetPoint("TOPLEFT", f, "TOPLEFT", 22, -22)
+    f.subject = f:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+    f.subject:SetPoint("TOPLEFT", f.from, "BOTTOMLEFT", 0, -6)
+    f.subject:SetWidth(256)
+    f.subject:SetJustifyH("LEFT")
+    f.body = f:CreateFontString(nil, "ARTWORK", "GameFontBlack")
+    f.body:SetPoint("TOPLEFT", f.subject, "BOTTOMLEFT", 0, -12)
+    f.body:SetWidth(256)
+    f.body:SetJustifyH("LEFT")
+    f.body:SetTextColor(0.9, 0.85, 0.7)
+    -- Vedhæftningen
+    local att = CreateFrame("Button", nil, f)
+    att:SetSize(37, 37)
+    att:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 22, 48)
+    att.icon = att:CreateTexture(nil, "ARTWORK")
+    att.icon:SetAllPoints(att)
+    att.icon:SetTexture(Stomi.ICON)
+    att.name = att:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    att.name:SetPoint("LEFT", att, "RIGHT", 8, 0)
+    att.name:SetText(StomiName())
+    if att.SetHighlightTexture then pcall(att.SetHighlightTexture, att, "Interface\\Buttons\\ButtonHilight-Square", "ADD") end
+    att:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    att:SetScript("OnEnter", function(self)
+        if not GameTooltip then return end
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:AddLine(StomiName(), 1, 0.5, 0)
+        GameTooltip:AddLine(GameWord("ITEM_UNIQUE", L("Unik")), 1, 1, 1)
+        GameTooltip:AddLine(L("\"Den er stadig lun.\""), 1, 0.82, 0)
+        GameTooltip:Show()
+    end)
+    att:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    att:SetScript("OnClick", function()
+        if GameTooltip then GameTooltip:Hide() end
+        MailDone("y")
+    end)
+    f.att = att
+    f.attLabel = f:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
+    f.attLabel:SetPoint("BOTTOMLEFT", att, "TOPLEFT", 0, 4)
+    f.attLabel:SetText(GameWord("ATTACHMENTS", L("Vedhæftet")))
+    local close = TryFrame("Button", nil, f, "UIPanelButtonTemplate")
+    close:SetSize(90, 22)
+    close:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -18, 16)
+    close:SetText(GameWord("CLOSE", L("Luk")))
+    close:SetScript("OnClick", function() f:Hide() end)
+    f.close = close
+    f:SetScript("OnHide", function(self)
+        -- Brevet kan lukkes og åbnes igen fra indbakken, så længe postkassen er åben
+        if not self.closing and not (mailRow and mailRow:IsShown()) then MailDone("d") end
+    end)
+    f:Hide()
+    letter = f
+    Stomi.letter = f
+    return f
+end
+
+local function OpenLetter()
+    BuildLetter()
+    local e = active and active.e or {}
+    letter.from:SetText(e.char or "?")
+    letter.subject:SetText(active.subject or "")
+    letter.body:SetText(L("Fandt den her og tænkte straks på dig. Den er lige din stil."))
+    letter:ClearAllPoints()
+    local host = _G.InboxFrame or _G.MailFrame
+    if host and host.IsShown and host:IsShown() then
+        letter:SetPoint("TOPLEFT", host, "TOPRIGHT", -2, 0)
+    else
+        letter:SetPoint("CENTER", UIParent, "CENTER", 0, 60)
+    end
+    letter:Show()
+end
+
+local function BuildMailRow()
+    if mailRow then return mailRow end
+    local b = TryFrame("Button", "WastedCoastStomiMailRow", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
+    b:SetSize(305, 45)
+    b.icon = b:CreateTexture(nil, "ARTWORK")
+    b.icon:SetSize(37, 37)
+    b.icon:SetPoint("LEFT", b, "LEFT", 4, 0)
+    b.icon:SetTexture(Stomi.ICON)
+    b.sender = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    b.sender:SetPoint("TOPLEFT", b.icon, "TOPRIGHT", 8, -2)
+    b.sender:SetJustifyH("LEFT")
+    b.subject = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    b.subject:SetPoint("BOTTOMLEFT", b.icon, "BOTTOMRIGHT", 8, 4)
+    b.subject:SetJustifyH("LEFT")
+    b.expire = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    b.expire:SetPoint("TOPRIGHT", b, "TOPRIGHT", -6, -4)
+    b.expire:SetText(L("30 dage"))
+    if b.SetHighlightTexture then pcall(b.SetHighlightTexture, b, "Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD") end
+    b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    b:SetScript("OnClick", function() OpenLetter() end)
+    b:Hide()
+    mailRow = b
+    Stomi.mailRow = b
+    return b
+end
+
+-- Brevet øverst i indbakken. Uden spillets indbakke (fx et andet postkasse-addon) åbnes brevet direkte.
+local function ShowMail(a)
+    BuildMailRow()
+    MailRestore()
+    a.subject = L(SUBJECTS[math.random(#SUBJECTS)])
+    active = a
+    mailRow.sender:SetText(a.e.char or "?")
+    mailRow.subject:SetText(a.subject)
+    mailRow:ClearAllPoints()
+    local first, second, inbox = _G.MailItem1, _G.MailItem2, _G.InboxFrame
+    if inbox and inbox.IsShown and inbox:IsShown() and first then
+        local pts = SavePoints(first)
+        if mailRow.SetParent then mailRow:SetParent(inbox) end
+        local w, h = N(first.GetWidth and first:GetWidth()), N(first.GetHeight and first:GetHeight())
+        if w and w > 50 and h and h > 10 then mailRow:SetSize(w, h) end
+        if #pts > 0 then SetPoints(mailRow, pts) else mailRow:SetPoint("TOPLEFT", first, "TOPLEFT", 0, 0) end
+        if mailRow.SetFrameLevel and first.GetFrameLevel then mailRow:SetFrameLevel((N(first:GetFrameLevel()) or 1) + 2) end
+        local t1 = N(first.GetTop and first:GetTop())
+        local t2 = second and N(second.GetTop and second:GetTop())
+        local d = (t1 and t2 and t1 > t2) and (t1 - t2) or 45
+        local last
+        for i = 12, 2, -1 do
+            if _G["MailItem" .. i] then last = _G["MailItem" .. i] break end
+        end
+        mailMoved = { first = first, pts = pts, last = last, lastShown = last and last.IsShown and last:IsShown() }
+        if #pts > 0 then SetPoints(first, pts, d) end
+        -- Den nederste plads ville ryge ud af indbakken: den skjules, mens brevet ligger der
+        if last and last.Hide then last:Hide() end
+        mailRow:Show()
+    else
+        OpenLetter()
+    end
+end
+
+-- =============================================================================
 -- Delt quest og summon: en kopi af spillets egne dialoger (StaticPopup)
 -- =============================================================================
 local DLG_W = 320
@@ -872,6 +1047,25 @@ function Stomi.OnMobLoot()
     C_Timer.After(0.05, function() ShowSlot({ e = e, kind = "mob" }) Stomi.SyncAutoLoot() end)
 end
 
+function Stomi.OnMailShow()
+    if active or Stomi.Busy() then return end
+    local a = testMail
+    if a then
+        testMail = nil
+    else
+        local e = Ready("mail")
+        if not e then return end
+        Armed()[e.from] = nil
+        a = { e = e, kind = "mail" }
+    end
+    -- Et øjeblik, så spillets indbakke er bygget færdig
+    C_Timer.After(0.2, function() ShowMail(a) end)
+end
+
+function Stomi.OnMailClosed()
+    if active and active.kind == "mail" then MailDone("d") end
+end
+
 function Stomi.OnLootClosed()
     if slot and slot:IsShown() and not slot.alone then slot:Hide() end
 end
@@ -900,7 +1094,7 @@ end
 -- =============================================================================
 -- Beskeder: læg en fælde (giver) og modtag den (offer)
 -- =============================================================================
-local NAMES = { loot = "Fake loot-roll", quest = "Delt quest", summon = "Summon", mob = "Mob-loot" }
+local NAMES = { loot = "Fake loot-roll", quest = "Delt quest", summon = "Summon", mob = "Mob-loot", mail = "Falsk mail" }
 Stomi.ATTACK_NAMES = NAMES
 
 -- Kaldes fra ns.StomiTrap, efter cooldown og den slags er tjekket. item = bedste item i tasken.
@@ -941,6 +1135,7 @@ function Stomi.Arm(target, kind, item)
         quest = L("Den springer, næste gang %s tager eller afleverer en quest i en gruppe."),
         summon = L("Den springer, når %s er i en gruppe og i en anden zone end dig."),
         mob = L("Den springer, næste gang %s looter et mob."),
+        mail = L("Den springer, næste gang %s åbner en postkasse."),
     }
     Print(string.format(L("%s-fælden er lagt hos %s."), L(NAMES[kind]), Name(target)) .. " "
         .. string.format(how[kind], Name(target)))
@@ -1025,15 +1220,18 @@ function Stomi.TestAttack(kind)
         testMob = a
         Stomi.SyncAutoLoot()
         Print(L("Test: loot et mob nu. Auto-loot er slået fra, indtil du har prøvet."))
+    elseif kind == "mail" then
+        testMail = a
+        Print(L("Test: åbn en postkasse nu."))
     else ShowSummon(a) end
 end
 
 -- /wc4ever stomitest 1-5: prøv hver fælde på dig selv
-local TEST_ORDER = { "popup", "loot", "quest", "summon", "mob" }
+local TEST_ORDER = { "popup", "loot", "quest", "summon", "mob", "mail" }
 function Stomi.TestNumber(n)
     local kind = TEST_ORDER[tonumber(n) or 0]
     if not kind then
-        Print(L("Skriv |cffffd100/wc4ever stomitest 1|r til |cffffd1005|r: 1 klassisk popup, 2 fake loot-roll, 3 delt quest, 4 summon, 5 stomipose i loot-vinduet."))
+        Print(L("Skriv |cffffd100/wc4ever stomitest 1|r til |cffffd1006|r: 1 klassisk popup, 2 fake loot-roll, 3 delt quest, 4 summon, 5 stomipose i loot-vinduet, 6 falsk mail."))
         return
     end
     if kind == "popup" then Stomi.Test() else Stomi.TestAttack(kind) end
@@ -1048,6 +1246,7 @@ local MENU = {
     { "quest", "Delt quest", "Når vennen tager eller afleverer en quest i en gruppe." },
     { "summon", "Summon", "Når vennen er i en gruppe og i en anden zone end dig." },
     { "mob", "Mob-loot", "En stomipose i loot-vinduet, næste gang vennen looter et mob." },
+    { "mail", "Falsk mail", "Et brev med en stomipose vedhæftet, næste gang vennen åbner en postkasse." },
 }
 local menu
 
@@ -1098,11 +1297,114 @@ function Stomi.ShowMenu(friend, anchor)
 end
 
 -- =============================================================================
+-- Statistik (v0.36): hvem falder oftest i, hvem lægger flest fælder, og hvilken fælde virker
+-- Regnes ud fra db.stomi.log (alle svar, også dem, vennerne har fået). Hver fælde tæller én gang.
+-- =============================================================================
+-- Fælde-type ud fra lokkematen i svaret (den klassiske popups lokkemad er invite, gift, gold ...)
+local TYPE_OF = { loot = "loot", quest = "quest", fsummon = "summon", mob = "mob", mail = "mail" }
+
+function Stomi.Stats()
+    local _, st = Stomi.DB()
+    local victims, givers, kinds = {}, {}, {}
+    local function bump(t, k, hit)
+        local r = t[k] or { n = 0, y = 0 }
+        t[k] = r
+        r.n = r.n + 1
+        if hit then r.y = r.y + 1 end
+    end
+    for _, e in ipairs(st.log) do
+        if not e.demo and ROSTER_SET[e.from] and ROSTER_SET[e.to] then
+            local hit = e.r == "y"
+            bump(victims, e.to, hit)
+            bump(givers, e.from, hit)
+            bump(kinds, TYPE_OF[e.bait or ""] or "popup", hit)
+        end
+    end
+    local function list(t)
+        local out = {}
+        for k, r in pairs(t) do out[#out + 1] = { key = k, n = r.n, y = r.y, pct = r.n > 0 and r.y / r.n or 0 } end
+        return out
+    end
+    local v, g, k = list(victims), list(givers), list(kinds)
+    -- Flest fald, flest fælder, bedste fangstprocent (ved lige: flest forsøg)
+    table.sort(v, function(a, b) if a.y ~= b.y then return a.y > b.y end if a.n ~= b.n then return a.n > b.n end return a.key < b.key end)
+    table.sort(g, function(a, b) if a.n ~= b.n then return a.n > b.n end if a.y ~= b.y then return a.y > b.y end return a.key < b.key end)
+    table.sort(k, function(a, b) if a.pct ~= b.pct then return a.pct > b.pct end if a.n ~= b.n then return a.n > b.n end return a.key < b.key end)
+    return { victims = v, givers = g, kinds = k }
+end
+
+local TYPE_NAMES = { popup = "Klassisk popup", loot = "Fake loot-roll", quest = "Delt quest", summon = "Summon",
+                     mob = "Mob-loot", mail = "Falsk mail" }
+
+local function Pct(r) return math.floor(r.pct * 100 + 0.5) .. "%" end
+
+-- Teksten til statistik-vinduet (og /wc4ever stomistat)
+function Stomi.StatsLines()
+    local s = Stomi.Stats()
+    local lines = {}
+    local function add(x) lines[#lines + 1] = x end
+    add("|cffffd100" .. L("Faldt oftest i fælden") .. "|r")
+    for i, r in ipairs(s.victims) do
+        if i > 8 then break end
+        add(string.format(L("%d. %s: %d af %d fælder (%s)"), i, Name(r.key), r.y, r.n, Pct(r)))
+    end
+    if #s.victims == 0 then add(L("Ingen fælder endnu.")) end
+    add(" ")
+    add("|cffffd100" .. L("Lagde flest fælder") .. "|r")
+    for i, r in ipairs(s.givers) do
+        if i > 8 then break end
+        add(string.format(L("%d. %s: %d fælder, %d fanget (%s)"), i, Name(r.key), r.n, r.y, Pct(r)))
+    end
+    if #s.givers == 0 then add(L("Ingen fælder endnu.")) end
+    add(" ")
+    add("|cffffd100" .. L("Bedste fælde") .. "|r")
+    for i, r in ipairs(s.kinds) do
+        add(string.format(L("%d. %s: %d af %d virkede (%s)"), i, L(TYPE_NAMES[r.key] or r.key), r.y, r.n, Pct(r)))
+    end
+    if #s.kinds == 0 then add(L("Ingen fælder endnu.")) end
+    return lines
+end
+
+local statWin
+function Stomi.ShowStats()
+    if not statWin then
+        local w = C.MakeBox("Frame", UIParent, C.COL_BG, C.COL_GOLD, "WastedCoastStomiStats")
+        w:SetSize(360, 440)
+        w:SetPoint("CENTER", UIParent, "CENTER", 0, 40)
+        w:SetFrameStrata("DIALOG")
+        w:EnableMouse(true)
+        if w.SetMovable then w:SetMovable(true) end
+        if w.RegisterForDrag then w:RegisterForDrag("LeftButton") end
+        w:SetScript("OnDragStart", function(self) if self.StartMoving then self:StartMoving() end end)
+        w:SetScript("OnDragStop", function(self) if self.StopMovingOrSizing then self:StopMovingOrSizing() end end)
+        w.icon = w:CreateTexture(nil, "ARTWORK")
+        w.icon:SetSize(24, 24)
+        w.icon:SetPoint("TOPLEFT", w, "TOPLEFT", 12, -10)
+        w.icon:SetTexture(Stomi.ICON)
+        w.title = C.Txt(w, "GameFontNormalLarge")
+        w.title:SetPoint("LEFT", w.icon, "RIGHT", 8, 0)
+        w.title:SetText(L("Stomi-statistik"))
+        w.body = C.Txt(w, "GameFontHighlightSmall")
+        w.body:SetPoint("TOPLEFT", w, "TOPLEFT", 16, -46)
+        w.body:SetWidth(328)
+        w.body:SetJustifyH("LEFT")
+        if w.body.SetSpacing then w.body:SetSpacing(3) end
+        local close = C.MakeCloseButton(w, 20, function() w:Hide() end)
+        close:SetPoint("TOPRIGHT", w, "TOPRIGHT", -6, -6)
+        if UISpecialFrames then table.insert(UISpecialFrames, "WastedCoastStomiStats") end
+        statWin = w
+        Stomi.statWin = w
+    end
+    statWin.body:SetText(table.concat(Stomi.StatsLines(), "\n"))
+    statWin:Show()
+end
+
+-- =============================================================================
 -- Events
 -- =============================================================================
 local frame = CreateFrame("Frame")
 for _, ev in ipairs({ "START_LOOT_ROLL", "CHAT_MSG_LOOT", "QUEST_ACCEPTED", "QUEST_TURNED_IN", "LOOT_OPENED",
-                     "LOOT_CLOSED", "LOOT_SLOT_CLEARED", "PLAYER_ENTERING_WORLD" }) do
+                     "LOOT_CLOSED", "LOOT_SLOT_CLEARED", "PLAYER_ENTERING_WORLD", "MAIL_SHOW", "MAIL_CLOSED" }) do
     pcall(frame.RegisterEvent, frame, ev)
 end
 frame:SetScript("OnEvent", function(_, event, a1)
@@ -1118,6 +1420,10 @@ frame:SetScript("OnEvent", function(_, event, a1)
         Stomi.OnMobLoot()
     elseif event == "LOOT_CLOSED" then
         Stomi.OnLootClosed()
+    elseif event == "MAIL_SHOW" then
+        Stomi.OnMailShow()
+    elseif event == "MAIL_CLOSED" then
+        Stomi.OnMailClosed()
     elseif event == "LOOT_SLOT_CLEARED" then
         Stomi.ReplaceSlot()
     elseif event == "PLAYER_ENTERING_WORLD" then
