@@ -151,7 +151,7 @@ end
 -- =============================================================================
 -- Loot-rollet: en kopi af spillets need/greed-ramme
 -- =============================================================================
-local ROLL_W, ROLL_H = 256, 72
+local ROLL_W, ROLL_H = 300, 72
 
 local function RollButton(f, tex, x, onClick)
     local b = CreateFrame("Button", nil, f)
@@ -206,7 +206,7 @@ local function BuildRoll()
 
     f.name = f:CreateFontString(nil, "ARTWORK", "GameFontNormal")
     f.name:SetPoint("TOPLEFT", icon, "TOPRIGHT", 8, -1)
-    f.name:SetWidth(ROLL_W - 150)
+    f.name:SetWidth(ROLL_W - 160)
     f.name:SetJustifyH("LEFT")
     if f.name.SetWordWrap then f.name:SetWordWrap(false) end
 
@@ -273,6 +273,26 @@ local function PlaceRoll()
 end
 
 -- Itemmet, der rulles om: giverens bedste fra tasken, ellers det, der lige blev looted
+-- Itemmets rigtige ikon. GetItemInfoInstant virker også, før itemmet er i cachen.
+function Stomi.ItemIcon(id)
+    local ok, _, _, _, _, icon = pcall(C.GAME.ItemInfoInstant, id)
+    icon = ok and Plain(icon) or nil
+    if icon then return icon end
+    local fn = GetItemIcon or (C_Item and C_Item.GetItemIconByID)
+    if fn then
+        local ok2, tex = pcall(fn, id)
+        if ok2 and Plain(tex) then return Plain(tex) end
+    end
+    return "Interface\\Icons\\INV_Misc_QuestionMark"
+end
+
+-- Beder spillet hente itemmet, så navn, ikon og tooltip er klar, når fælden springer
+local function Preload(id)
+    if not id then return end
+    if C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, id)
+    else pcall(C.GAME.ItemInfo, id) end
+end
+
 local function RollItem(e, link)
     local id, q, name = e.itemId, e.quality, e.itemName
     if not (id and name and (q or 0) >= 2) and link then
@@ -284,13 +304,13 @@ local function RollItem(e, link)
     end
     if not (id and name) then return nil end
     local full = Stomi.ItemText({ itemId = id, itemName = name, quality = q })
-    local icon
-    local fn = GetItemIcon or (C_Item and C_Item.GetItemIconByID)
-    if fn then
-        local ok, tex = pcall(fn, id)
-        if ok then icon = Plain(tex) end
-    end
-    return { id = id, name = name, q = q, link = full, icon = icon or "Interface\\Icons\\INV_Misc_QuestionMark" }
+    -- Er itemmet i spillets cache, bruges dets rigtige navn og kvalitet (og link)
+    local cname, clink, cq = C.GAME.ItemInfo(id)
+    cname, clink, cq = Plain(cname), Plain(clink), Plain(cq)
+    if type(cname) == "string" and cname ~= "" then name = cname end
+    if type(cq) == "number" then q = cq end
+    if type(clink) == "string" and clink:find("|H", 1, true) then full = clink end
+    return { id = id, name = name, q = q, link = full, icon = Stomi.ItemIcon(id) }
 end
 
 local function ShowRoll(a, item)
@@ -348,23 +368,22 @@ end
 
 local function BuildSlot()
     if slot then return slot end
-    local b = CreateFrame("Button", "WastedCoastStomiLootSlot", UIParent)
+    local b = TryFrame("Button", "WastedCoastStomiLootSlot", UIParent, BackdropTemplateMixin and "BackdropTemplate" or nil)
     b:SetSize(37, 37)
     b:SetFrameStrata("DIALOG")
     b.icon = b:CreateTexture(nil, "ARTWORK")
-    b.icon:SetAllPoints(b)
     b.icon:SetTexture(Stomi.ICON)
-    -- Navnefeltet til højre, som spillets loot-knapper
+    -- Gammelt loot-vindue: navnefeltet til højre for ikonet, som spillets loot-knapper
     b.bg = b:CreateTexture(nil, "BACKGROUND")
-    b.bg:SetSize(122, 64)
-    b.bg:SetPoint("LEFT", b, "RIGHT", -2, 0)
-    b.bg:SetTexture("Interface\QuestFrame\UI-QuestItemNameFrame")
+    b.bg:SetTexture("Interface\\QuestFrame\\UI-QuestItemNameFrame")
     b.name = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    b.name:SetPoint("LEFT", b, "RIGHT", 8, 0)
-    b.name:SetWidth(90)
     b.name:SetJustifyH("LEFT")
     b.name:SetText(StomiName())
-    if b.SetHighlightTexture then pcall(b.SetHighlightTexture, b, "Interface\Buttons\ButtonHilight-Square", "ADD") end
+    -- Nyt loot-vindue (rækker med kvalitet i hjørnet)
+    b.quality = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    b.quality:SetPoint("TOPRIGHT", b, "TOPRIGHT", -6, -3)
+    b.quality:SetText(GameWord("ITEM_QUALITY5_DESC", L("Legendarisk")))
+    if b.SetHighlightTexture then pcall(b.SetHighlightTexture, b, "Interface\\Buttons\\ButtonHilight-Square", "ADD") end
     b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     b:SetScript("OnEnter", function(self)
         if not GameTooltip then return end
@@ -390,6 +409,7 @@ local function BuildSlot()
         if self.t >= 20 then self:Hide() end
     end)
     b:SetScript("OnHide", function(self)
+        Stomi.UngrowLoot()
         if not self.taken and active and active.kind == "mob" then Done("d") end
     end)
     b:Hide()
@@ -398,26 +418,152 @@ local function BuildSlot()
     return b
 end
 
-local function ShowSlot(a)
-    BuildSlot()
-    slot.taken, slot.alone, slot.t = false, false, 0
+-- Udseende: "button" = gammelt vindue (ikon + navnefelt), "row" = række som i nyt vindue/ElvUI
+local function Style(mode, w, h)
+    local b = slot
+    b.mode = mode
+    b.icon:ClearAllPoints()
+    b.name:ClearAllPoints()
+    if mode == "row" then
+        b:SetSize(w, h)
+        if b.SetBackdrop then
+            pcall(b.SetBackdrop, b, {
+                bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
+                edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+                tile = true, tileSize = 16, edgeSize = 12,
+                insets = { left = 3, right = 3, top = 3, bottom = 3 },
+            })
+            if b.SetBackdropColor then b:SetBackdropColor(0.06, 0.06, 0.08, 0.92) end
+            if b.SetBackdropBorderColor then b:SetBackdropBorderColor(0.45, 0.45, 0.5, 1) end
+        end
+        local s = math.max(16, h - 10)
+        b.icon:SetSize(s, s)
+        b.icon:SetPoint("LEFT", b, "LEFT", 5, 0)
+        b.name:SetPoint("LEFT", b.icon, "RIGHT", 10, 0)
+        b.name:SetPoint("RIGHT", b, "RIGHT", -8, 0)
+        if b.name.SetFontObject and _G.GameFontNormalMed3 then pcall(b.name.SetFontObject, b.name, _G.GameFontNormalMed3) end
+        b.bg:Hide()
+        b.quality:Show()
+    else
+        b:SetSize(37, 37)
+        if b.SetBackdrop then pcall(b.SetBackdrop, b, nil) end
+        b.icon:SetAllPoints(b)
+        b.bg:SetSize(122, 64)
+        b.bg:SetPoint("LEFT", b, "RIGHT", -2, 0)
+        b.bg:Show()
+        b.name:SetPoint("LEFT", b, "RIGHT", 8, 0)
+        b.name:SetWidth(90)
+        b.quality:Hide()
+    end
+end
+
+-- Rækkerne i loot-vinduet, der vises nu: spillets nye vindue (ScrollBox) eller ElvUI
+local function LootRows()
+    local rows, host = {}, nil
+    local lf = _G.LootFrame
+    local box = lf and lf.ScrollBox
+    if type(box) ~= "table" then box = nil end
+    if lf and lf.IsShown and lf:IsShown() and box then
+        host = lf
+        local function add(f) if f and f.IsShown and f:IsShown() then rows[#rows + 1] = f end end
+        if box.ForEachFrame then pcall(box.ForEachFrame, box, add)
+        elseif box.GetFrames then
+            local ok, list = pcall(box.GetFrames, box)
+            if ok and type(list) == "table" then for _, f in ipairs(list) do add(f) end end
+        end
+    end
+    local elv = _G.ElvLootFrame
+    if #rows == 0 and elv and elv.IsShown and elv:IsShown() then
+        host = elv
+        for i = 1, 20 do
+            local f = _G["ElvLootSlot" .. i]
+            if f and f.IsShown and f:IsShown() then rows[#rows + 1] = f end
+        end
+    end
+    return rows, host
+end
+
+-- Gør loot-vinduet en række højere, så posen er inde i kassen (og tilbage igen bagefter)
+local grown
+local function GrowLoot(host, by)
+    if grown or not (host and host.GetHeight and host.SetHeight) then return end
+    local h = tonumber(host:GetHeight())
+    if not h or h <= 0 then return end
+    grown = { host = host, h = h }
+    pcall(host.SetHeight, host, h + by)
+end
+
+function Stomi.UngrowLoot()
+    local g = grown
+    grown = nil
+    if g and g.host and g.host.SetHeight then pcall(g.host.SetHeight, g.host, g.h) end
+end
+
+-- Placerer posen: som en række nederst i vinduet, i det gamle vindues næste ledige plads, eller ved musen
+local function PlaceSlot()
     slot:ClearAllPoints()
+    slot.alone = false
+    local rows, host = LootRows()
+    if #rows > 0 then
+        -- Den nederste række, og afstanden mellem rækkerne
+        local last, gap = rows[1], 4
+        for _, f in ipairs(rows) do
+            local b1, b2 = tonumber(f:GetBottom()), tonumber(last:GetBottom())
+            if b1 and b2 and b1 < b2 then last = f end
+        end
+        if #rows >= 2 then
+            local tops = {}
+            for _, f in ipairs(rows) do tops[#tops + 1] = { t = tonumber(f:GetTop()), b = tonumber(f:GetBottom()) } end
+            table.sort(tops, function(x, y) return (x.t or 0) > (y.t or 0) end)
+            if tops[1].b and tops[2].t then gap = math.max(0, math.min(12, tops[1].b - tops[2].t)) end
+        end
+        local w = tonumber(last:GetWidth()) or 0
+        local h = tonumber(last:GetHeight()) or 0
+        if w < 60 then w = 240 end
+        if h < 16 then h = 46 end
+        Style("row", w, h)
+        if slot.SetParent then slot:SetParent(host) end
+        slot:SetFrameStrata(host.GetFrameStrata and host:GetFrameStrata() or "HIGH")
+        if slot.SetFrameLevel and last.GetFrameLevel then slot:SetFrameLevel((tonumber(last:GetFrameLevel()) or 1) + 2) end
+        slot:SetPoint("TOPLEFT", last, "BOTTOMLEFT", 0, -gap)
+        GrowLoot(host, h + gap)
+        return "row"
+    end
+    if slot.SetParent then slot:SetParent(UIParent) end
+    slot:SetFrameStrata("DIALOG")
+    Style("button")
     local lf = _G.LootFrame
     local n = (GetNumLootItems and Plain(GetNumLootItems())) or 0
     local free = _G["LootButton" .. ((tonumber(n) or 0) + 1)]
     if lf and lf.IsShown and lf:IsShown() and free then
         slot:SetAllPoints(free)
-    elseif lf and lf.IsShown and lf:IsShown() then
-        slot:SetPoint("TOPLEFT", lf, "BOTTOMLEFT", 16, -4)
-    else
-        slot.alone = true
-        local cx, cy = 0, 0
-        if GetCursorPosition then cx, cy = GetCursorPosition() end
-        local scale = (UIParent.GetEffectiveScale and UIParent:GetEffectiveScale()) or 1
-        slot:SetPoint("CENTER", UIParent, "BOTTOMLEFT", (tonumber(cx) or 0) / scale + 40, (tonumber(cy) or 0) / scale)
+        return "button"
     end
+    slot.alone = true
+    local cx, cy = 0, 0
+    if GetCursorPosition then cx, cy = GetCursorPosition() end
+    local scale = (UIParent.GetEffectiveScale and UIParent:GetEffectiveScale()) or 1
+    slot:SetPoint("CENTER", UIParent, "BOTTOMLEFT", (tonumber(cx) or 0) / scale + 40, (tonumber(cy) or 0) / scale)
+    return "alone"
+end
+
+local function ShowSlot(a)
+    BuildSlot()
+    slot.taken, slot.t = false, 0
+    Stomi.UngrowLoot()
+    PlaceSlot()
     active = a
     slot:Show()
+end
+
+-- Når en rigtig ting bliver looted, rykker rækkerne: læg posen nederst igen
+function Stomi.ReplaceSlot()
+    if not (slot and slot:IsShown() and active and active.kind == "mob" and slot.mode == "row") then return end
+    C_Timer.After(0, function()
+        if not (slot and slot:IsShown()) then return end
+        Stomi.UngrowLoot()
+        PlaceSlot()
+    end)
 end
 
 -- =============================================================================
@@ -782,6 +928,7 @@ function Stomi.OnArm(t)
         char = (t[6] and t[6] ~= "") and t[6]:sub(1, 24) or Name(from), class = t[7], zone = (t[8] or ""):sub(1, 30),
         itemId = itemName and tonumber(t[9]) or nil, quality = tonumber(t[10]), itemName = itemName, quests = quests,
     }
+    Preload(armed[from].itemId)
 end
 
 -- =============================================================================
@@ -789,9 +936,39 @@ end
 -- =============================================================================
 function Stomi.TestAttack(kind)
     if active or Stomi.Busy() then return end
-    local e = { from = WastedCoastDB.me or "?", nonce = "test", kind = kind, at = time(), char = "Nickchar",
-                class = "WARLOCK", zone = "Shattrath City", itemId = 28830, quality = 4,
-                itemName = "Dragonspine Trophy", quests = { "The Kirin'Var Village" } }
+    -- Så ægte som muligt: en vens karakter, et rigtigt item fra din taske og en quest fra din log
+    local db = WastedCoastDB
+    local char, class = "Nickchar", "WARLOCK"
+    for name, info in pairs(db.friends or {}) do
+        if name ~= db.me and type(info) == "table" then
+            for cn, c in pairs(info.chars or {}) do
+                if type(cn) == "string" and cn ~= "" then char, class = cn:match("^[^%-]+") or cn, type(c) == "table" and c.class or class break end
+            end
+        end
+        if char ~= "Nickchar" then break end
+    end
+    local item = Stomi.BestBagItem and Stomi.BestBagItem()
+    if not item then
+        -- Fra din udrustning (altid i cachen), ellers et kendt item, der findes i spilversionen
+        local best
+        for slotId = 1, 18 do
+            local l = GetInventoryItemLink and Plain(GetInventoryItemLink("player", slotId))
+            local id = type(l) == "string" and tonumber(l:match("|Hitem:(%d+)"))
+            if id then
+                local n, _, q = C.GAME.ItemInfo(id)
+                n, q = Plain(n), Plain(q)
+                if n and q and q >= 2 and (not best or q > best.q) then best = { id = id, name = n, q = q } end
+            end
+        end
+        item = best or (C.GAME.isForever and { id = 12590, name = "Felstriker", q = 4 }
+            or { id = 28830, name = "Dragonspine Trophy", q = 4 })
+    end
+    local myZone = GetZoneText and Plain(GetZoneText()) or ""
+    local quests = MyQuests()
+    local e = { from = db.me or "?", nonce = "test", kind = kind, at = time(), char = char,
+                class = class, zone = (myZone == "Stormwind City") and "Ironforge" or "Stormwind City",
+                itemId = item.id, quality = item.q, itemName = item.name,
+                quests = { quests[1] or "The Defias Brotherhood" } }
     local a = { e = e, kind = kind, test = true }
     if kind == "loot" then ShowRoll(a, RollItem(e))
     elseif kind == "quest" then ShowQuest(a)
@@ -876,7 +1053,7 @@ end
 -- =============================================================================
 local frame = CreateFrame("Frame")
 for _, ev in ipairs({ "START_LOOT_ROLL", "CHAT_MSG_LOOT", "QUEST_ACCEPTED", "QUEST_TURNED_IN", "LOOT_OPENED",
-                     "LOOT_CLOSED", "PLAYER_ENTERING_WORLD" }) do
+                     "LOOT_CLOSED", "LOOT_SLOT_CLEARED", "PLAYER_ENTERING_WORLD" }) do
     pcall(frame.RegisterEvent, frame, ev)
 end
 frame:SetScript("OnEvent", function(_, event, a1)
@@ -892,6 +1069,8 @@ frame:SetScript("OnEvent", function(_, event, a1)
         Stomi.OnMobLoot()
     elseif event == "LOOT_CLOSED" then
         Stomi.OnLootClosed()
+    elseif event == "LOOT_SLOT_CLEARED" then
+        Stomi.ReplaceSlot()
     elseif event == "PLAYER_ENTERING_WORLD" then
         Stomi.SyncAutoLoot()
     elseif event == "CHAT_MSG_LOOT" then

@@ -130,6 +130,9 @@ local addonName, ns = ...
 --             først på en ægte hændelse i gruppen. Need på loot-rollet viser [Stomipose] bagefter
 --   * v0.35.0: stomi-angrebet "Mob-loot": en [Stomipose] i loot-vinduet næste gang vennen looter et mob
 --             (auto-loot slås fra imens og til igen bagefter). /wc4ever stomitest 1-5 prøver hver fælde
+--   * v0.35.1: stomiposen er en rigtig række inde i spillets nye loot-vindue (og ElvUI's), der bliver en
+--             række højere. Loot-rollet viser itemmets rigtige ikon, navn og kvalitet, og testene bruger
+--             et ægte item fra din taske eller udrustning og en vens karakter
 -- =============================================================================
 
 local PREFIX = "WCOAST"   -- addon-besked prefix (max 16 tegn)

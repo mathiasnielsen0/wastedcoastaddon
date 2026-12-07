@@ -646,6 +646,7 @@ function Stomi.Test()
 end
 
 Stomi.ItemText = ItemText
+Stomi.BestBagItem = BestBagItem
 
 local function FindFriend(arg)
     arg = (arg or ""):lower()

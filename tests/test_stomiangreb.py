@@ -320,6 +320,37 @@ check(sl.shown, "stomiposen igen")
 Fire("LOOT_CLOSED")
 sl.scripts.OnHide(sl)
 check(not sl.shown and Stomi.Has("Mathias") == nil and sentHas(";801;d;"), "lukket loot-vindue = slap")
+-- Spillets nye loot-vindue (rækker i en ScrollBox): posen bliver en række nederst inde i vinduet
+local function row(top)
+    local r = CreateFrame("Button")
+    r.GetTop = function() return top end
+    r.GetBottom = function() return top - 46 end
+    r.GetWidth = function() return 230 end
+    r.GetHeight = function() return 46 end
+    r.GetFrameLevel = function() return 5 end
+    return r
+end
+local rows = { row(500), row(450) }
+LootFrame.ScrollBox = { ForEachFrame = function(_, fn) for _, r in ipairs(rows) do fn(r) end end }
+LF_H = 150
+LootFrame.GetHeight = function() return LF_H end
+LootFrame.SetHeight = function(_, h) LF_H = h end
+NOW = NOW + Stomi.COOLDOWN
+arm("Frode", "Frochar", "803", "mob")
+NOW = NOW + 200
+Fire("LOOT_OPENED")
+RunTimers()
+check(sl.shown and sl.mode == "row", "posen er en række i det nye loot-vindue")
+check(LF_H == 150 + 46 + 4, "vinduet er blevet en række højere: " .. LF_H)
+sl.scripts.OnClick(sl)
+sl.scripts.OnHide(sl)
+check(LF_H == 150, "og samme højde igen bagefter")
+check(Stomi.Has("Mathias") and Stomi.Has("Mathias").from == "Frode", "stomi fra Frode")
+check(sentHas(";803;y;"), "svaret sendes")
+LootFrame.ScrollBox = nil
+NOW = NOW + 25 * 3600
+online()
+
 -- Var auto-loot slået fra i forvejen, rører vi det ikke
 CVARS.autoLootDefault = "0"
 NOW = NOW + Stomi.COOLDOWN
@@ -391,7 +422,7 @@ Stomi.slot.scripts.OnClick(Stomi.slot)
 check(printed("Test: du sagde ja"), "testen afslører uden stomi")
 SlashCmdList["WASTEDCOAST"]("stomitest 9")
 check(printed("stomitest 1"), "hjælp ved forkert tal")
-check(Stomi.Has("Mathias") == nil and #sentWith("XT;") == 0, "testene giver ikke stomi og sender intet")
+check(Stomi.Has("Mathias") == nil, "testene giver ikke stomi") check(#sentWith("XT;") == 0, "testene sender intet: " .. table.concat(sentWith("XT;"), " / "))
 check(#GAME_ACTIONS == 0, "ingen rigtige handlinger i hele testen")
 return PASSES
 '''

@@ -983,6 +983,7 @@ ns.EN = {
     ["En stomipose i loot-vinduet, næste gang vennen looter et mob."] = "A stoma bag in the loot window the next time your friend loots a mob.",
     ["Den springer, næste gang %s looter et mob."] = "It springs the next time %s loots a mob.",
     ["Unik"] = "Unique",
+    ["Legendarisk"] = "Legendary",
     ["\"Den er stadig lun.\""] = "\"It is still warm.\"",
     ["Test: loot et mob nu. Auto-loot er slået fra, indtil du har prøvet."] = "Test: loot a mob now. Auto loot is off until you have tried it.",
     ["Skriv |cffffd100/wc4ever stomitest 1|r til |cffffd1005|r: 1 klassisk popup, 2 fake loot-roll, 3 delt quest, 4 summon, 5 stomipose i loot-vinduet."] = "Type |cffffd100/wc4ever stomatest 1|r to |cffffd1005|r: 1 classic popup, 2 fake loot roll, 3 shared quest, 4 summon, 5 stoma bag in the loot window.",
