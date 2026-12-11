@@ -138,6 +138,7 @@ local addonName, ns = ...
 --             stomiposen ligger altid øverst i loot-vinduet. Summon-angrebet svarer med lokkemad "fsummon"
 --   * v0.36.1: gz-knappen på level-popuppen sagde ofte "ikke steget i level for nylig": den kiggede kun på
 --             vennens højeste level (XL), som kom bagefter popuppen og slet ikke ved level-ups på alts
+--   * v0.36.2: avisen åbner kun af sig selv én gang om dagen pr. konto, ikke igen ved login på en alt
 -- =============================================================================
 
 local PREFIX = "WCOAST"   -- addon-besked prefix (max 16 tegn)

@@ -185,6 +185,46 @@ check(A.ui.race.text_ and A.Plain(A.ui.race.text_):find("1. Frode 30", 1, true),
 check(not (_G.WastedCoastGossip and _G.WastedCoastGossip.shown), "sladderen popper ikke op, når avisen er slået til")
 Fire("PLAYER_ENTERING_WORLD", true, false)
 check(#TIMERS == 0, "kun én avis pr. login")
+check(db.avis.shown == date("%Y-%m-%d", NOW), "dagens dato gemmes, når avisen har vist sig")
+
+-- Én gang om dagen pr. konto: login på en anden karakter samme dag giver ingen avis.
+-- En ny session svarer til at indlæse Avis.lua igen (WastedCoastDB er fælles for kontoen).
+local saved = { ns.ShowAvis, ns.AvisSlash, C.EXTRA_PAGES[20] }
+local function NewSession()
+    LoadAvisAgain()
+    local B = ns.Avis
+    B.shows = 0
+    local realShow = B.Show
+    B.Show = function(...) B.shows = B.shows + 1 return realShow(...) end
+    return B
+end
+local B = NewSession()
+TIMERS = {}
+Fire("PLAYER_ENTERING_WORLD", true, false)
+RunTimers()
+check(B.shows == 0, "ingen avis ved login på en alt samme dag")
+-- Næste dag kommer den igen, men kun én gang
+db.avis.shown = "2000-01-01"
+B = NewSession()
+TIMERS = {}
+Fire("PLAYER_ENTERING_WORLD", true, false)
+RunTimers()
+check(B.shows == 1 and db.avis.shown == date("%Y-%m-%d", NOW), "avisen kommer igen ved første login en ny dag")
+B = NewSession()
+TIMERS = {}
+Fire("PLAYER_ENTERING_WORLD", true, false)
+RunTimers()
+check(B.shows == 0, "og ikke igen ved næste login samme dag")
+-- Avis fra: datoen rører sig ikke
+db.avis.shown = "2000-01-01"
+db.settings.avis = false
+B = NewSession()
+TIMERS = {}
+Fire("PLAYER_ENTERING_WORLD", true, false)
+RunTimers()
+check(B.shows == 0 and db.avis.shown == "2000-01-01", "avis fra: ingen avis og ingen dato")
+db.settings.avis = nil
+ns.Avis, ns.ShowAvis, ns.AvisSlash, C.EXTRA_PAGES[20] = A, saved[1], saved[2], saved[3]
 
 -- Kommandoer
 A.ui.frame.shown = false
@@ -238,5 +278,8 @@ ns.GossipStats = realStats
 return PASSES
 '''
 
+_loader = lua.eval("function(code, name) local f, err = loadstring(code, name) if not f then error(err) end return f end")
+_avis_code = open(f"{ADDON}/Avis.lua", encoding="utf-8").read()
+lua.globals().LoadAvisAgain = lambda: _loader(_avis_code, "@Avis.lua")("WastedCoast", ns)
 passes = lua.execute(TESTS, ns)
 print("OK,", passes, "checks passed", "(forever)" if FOREVER else "")

@@ -7,7 +7,7 @@ levelling-race, dødsstatistik, uheldsrating for rolls, en guldgraf, professions
 gear, reputation og drillerier (dødsannoncer, Skammens hat, Need-politiet,
 emote-angreb og held-rangering). Alt synkroniserer mellem jer.
 
-Version 0.36.1. Virker på både TBC Classic Anniversary (interface 20506) og
+Version 0.36.2. Virker på både TBC Classic Anniversary (interface 20506) og
 WoW Forever (interface 16001). Samme mappe bruges til begge.
 
 Addonet hed før WC4L. Mappen hedder stadig `WastedCoast`, så jeres gemte data,
@@ -537,7 +537,7 @@ popups). `/wc4ever milepæle` skriver fremskridtet i chatten, `milepæle test` v
 `milepæle fra`/`til` slår popuppen fra/til hos dig (så kommer festen kun i chatten).
 
 ### Wasted Coast Tidende: dagens avis (Sjov > Avisen)
-Hver gang du logger ind (ikke ved `/reload` eller zone-skift), kommer der efter et halvt minut en
+Første gang du logger ind hver dag (ikke ved `/reload` eller zone-skift), kommer der efter et halvt minut en
 **avis** med det vigtigste, der er sket i banden i dag (fra kl. 00.00 til nu). Fra 0.32 er den
 skåret ned til det væsentlige: én faktuel linje pr. begivenhed med klokkeslæt, nyeste først.
 
@@ -564,6 +564,9 @@ ved login. Når avisen er slået til, popper den daglige sladder ikke op (`/wc4e
 Avisen sender ingen beskeder. Den bygger på det, addonet allerede har og synker. Levels, professions,
 reputation og instanser sammenlignes med et øjebliksbillede, der tages første gang addonet kører på
 en ny dato. Demo-data kommer aldrig i avisen.
+
+Avisen kommer kun af sig selv én gang om dagen for hele kontoen: logger du ind på en alt senere
+samme dag, kommer den ikke igen (`/wc4ever avis` viser den altid).
 
 ### Dødsannoncer
 Når en ven dør, får alle en popup med en dødsannonce, fx *"Nick blev overlistet af

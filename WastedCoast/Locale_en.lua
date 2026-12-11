@@ -1219,7 +1219,7 @@ ns.EN = {
     ["Wasted Coast Tidende"] = "The Wasted Coast Times",
     ["Kopiér til Discord"] = "Copy for Discord",
     ["Luk avisen"] = "Close the paper",
-    ["Avisen kommer ved hvert login. /wc4ever avis fra slår det fra."] = "The paper arrives at every login. /wc4ever news off turns it off.",
+    ["Avisen kommer ved dagens første login. /wc4ever avis fra slår det fra."] = "The paper arrives at the day's first login. /wc4ever news off turns it off.",
     ["Du er ikke med i en gruppe endnu. Avisen skriver kun om banden."] = "You are not in a group yet. The paper only writes about the gang.",
     ["Tryk Ctrl+C for at kopiere, og sæt det ind i Discord"] = "Press Ctrl+C to copy, then paste it into Discord",
     ["Åbn dagens avis"] = "Open today's paper",
@@ -1285,7 +1285,7 @@ ns.EN = {
     ["bedrifter"] = "feats",
     ["begivenhed"] = "event",
     ["begivenheder"] = "events",
-    ["Avisen samler dagens dødsfald, loot, levels og bedrifter. Den åbner ved hvert login (/wc4ever avis fra slår det fra)."] = "The paper collects today's deaths, loot, levels and feats. It opens at every login (/wc4ever avis off turns that off).",
+    ["Avisen samler dagens dødsfald, loot, levels og bedrifter. Den åbner ved dagens første login (/wc4ever avis fra slår det fra)."] = "The paper collects today's deaths, loot, levels and feats. It opens at the day's first login (/wc4ever avis off turns that off).",
     -- v0.31: spilletid pr. dag (Spilletid.lua)
     ["  /wc4ever timer        - spilletid pr. ven de sidste 7 dage (grafen: Rangliste > Timer pr. dag)"] = "  /wc4ever hours        - playtime per friend the last 7 days (the graph: Rankings > Hours per day)",
     ["|cffffd100Spilletid de sidste 7 dage|r:"] = "|cffffd100Playtime the last 7 days|r:",

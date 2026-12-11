@@ -3,7 +3,7 @@ local L = ns.L
 
 -- =============================================================================
 -- Wasted Coast Tidende: dagens vigtigste begivenheder som en avis
---   * Avisen åbner ved hvert login (ikke ved /reload eller zone-skift) og samler det, der er sket i
+--   * Avisen åbner ved dagens første login (ikke ved /reload eller zone-skift) og samler det, der er sket i
 --     banden i dag, fra kl. 00.00 i din lokale tid til nu. /wc4ever avis viser den igen,
 --     og Sjov > Avisen viser dagens linjer i hovedvinduet.
 --   * v0.32: kun det væsentlige. Fire rubrikker med én faktuel linje pr. begivenhed og klokkeslæt:
@@ -19,9 +19,12 @@ local L = ns.L
 --     loot, levels, rare mobs, trofæer og sladderens målinger (professions, reputation og instanser).
 --   * Det, der ikke har et tidspunkt (levels, professions, instanser ...), sammenlignes med et
 --     øjebliksbillede, der tages første gang addonet kører på en ny dato.
+--   * v0.36.2: kun én gang om dagen pr. konto. Datoen gemmes i db.avis.shown (WastedCoastDB er fælles
+--     for alle karakterer), så et login på en alt samme dag ikke åbner avisen igen.
 --   * Demo-data kommer aldrig i avisen. Daglig sladder (Gossip.lua) popper ikke op, når avisen er slået til.
 --
 -- db.avis = { day = dato (ÅÅÅÅ-MM-DD) for øjebliksbilledet, n = avisens nummer,
+--             shown = dato (ÅÅÅÅ-MM-DD), hvor avisen sidst åbnede af sig selv ved login,
 --             base = { lv, nc, chars, hk, bank, seen, st }  øjebliksbilledet fra dagens start,
 --             hist = { [dato] = { t, lv = { ven -> level + XP/100 } } }  (de seneste 14 dage) }
 --   (on, peak og duo fra v0.30 bruges ikke længere og bliver liggende urørt.)
@@ -620,7 +623,7 @@ local function BuildWindow()
     local hint = C.Txt(p, "GameFontHighlightSmall")
     hint:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", -16, 19)
     hint:SetTextColor(0.6, 0.58, 0.52)
-    hint:SetText(L("Avisen kommer ved hvert login. /wc4ever avis fra slår det fra."))
+    hint:SetText(L("Avisen kommer ved dagens første login. /wc4ever avis fra slår det fra."))
 
     ui.frame = p
     return p
@@ -753,7 +756,7 @@ local function BuildPage(pg)
     note:SetPoint("BOTTOMLEFT", box, "BOTTOMLEFT", 12, 10)
     note:SetPoint("RIGHT", box, "RIGHT", -12, 0)
     note:SetTextColor(0.5, 0.5, 0.56)
-    note:SetText(L("Avisen samler dagens dødsfald, loot, levels og bedrifter. Den åbner ved hvert login (/wc4ever avis fra slår det fra)."))
+    note:SetText(L("Avisen samler dagens dødsfald, loot, levels og bedrifter. Den åbner ved dagens første login (/wc4ever avis fra slår det fra)."))
 end
 
 local function RefreshPage()
@@ -809,9 +812,16 @@ frame:SetScript("OnEvent", function(_, event, isInitial, isReload)
         -- Kun ved et rigtigt login: ikke ved /reload eller når man skifter zone
         if shownThisSession or isInitial == false or isReload == true then return end
         shownThisSession = true
+        -- Kun én gang om dagen pr. konto: en alt samme dag får ikke avisen igen
+        local a = WastedCoastDB.avis
+        if type(a) == "table" and a.shown == Today() then return end
         C_Timer.After(A.SHOW_DELAY, function()
             local db = WastedCoastDB
-            if db and db.me and db.settings.avis ~= false then pcall(A.Show, true) end
+            if not (db and db.me and db.settings.avis ~= false) then return end
+            local _, av = DB()
+            if av.shown == Today() then return end
+            av.shown = Today()
+            pcall(A.Show, true)
         end)
     end
 end)
