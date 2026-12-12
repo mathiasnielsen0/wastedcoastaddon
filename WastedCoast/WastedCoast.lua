@@ -143,6 +143,7 @@ local addonName, ns = ...
 --             loot-rollet viser et item, der passer til ens level: det rigtige roll, giverens item eller et
 --             item fra loot-historikken med krævet level højst 7 under ens eget
 --   * v0.36.4: stomi: i loot-rollet bliver itemmet til en stomipose, i samme øjeblik man trykker Need/Greed ned
+--   * v0.36.5: toasts rykker ned under Blizzards popups (fx Release Spirit), så de ikke dækker knapperne
 -- =============================================================================
 
 local PREFIX = "WCOAST"   -- addon-besked prefix (max 16 tegn)
@@ -5104,11 +5105,38 @@ local TOAST_STYLE = {
 
 local toast = { queue = {}, frame = nil, active = nil }
 
+-- v0.36.5: toasten må ikke dække Blizzards popups øverst midt på skærmen (fx "Release Spirit"
+-- efter et dødsfald). Er en StaticPopup synlig, rykker toasten ned under den nederste.
+-- Fejler noget (andre API'er, ingen popups), bliver den på sin normale plads.
+function toast.Y()
+    local y = -130
+    local ok, res = pcall(function()
+        local top = UIParent:GetTop()
+        local us = UIParent:GetEffectiveScale()
+        if not top or not us or us == 0 then return y end
+        local best = y
+        for i = 1, 4 do
+            local pop = _G["StaticPopup" .. i]
+            if pop and pop.IsShown and pop:IsShown() and pop.GetBottom then
+                local bottom = pop:GetBottom()
+                local ps = pop.GetEffectiveScale and pop:GetEffectiveScale() or us
+                if bottom then
+                    local off = bottom * ps / us - top - 12
+                    if off < best then best = off end
+                end
+            end
+        end
+        return best
+    end)
+    if ok and type(res) == "number" then y = res end
+    return y
+end
+
 local function ToastFrame()
     if toast.frame then return toast.frame end
     local f = MakeBox("Button", UIParent, COL_BG, COL_GOLD, "WastedCoastToast")
     f:SetSize(430, 72)
-    f:SetPoint("TOP", UIParent, "TOP", 0, -130)
+    f:SetPoint("TOP", UIParent, "TOP", 0, toast.Y())
     f:SetFrameStrata("FULLSCREEN_DIALOG")
     f:Hide()
     AddShadow(f, 6)
@@ -5187,9 +5215,16 @@ local function ToastFrame()
             local k = self.t / 0.3
             self:SetAlpha(k)
             -- Glider lidt ned på plads
-            self:SetPoint("TOP", UIParent, "TOP", 0, -130 + 14 * (1 - k) * (1 - k))
+            self.y = toast.Y()
+            self:SetPoint("TOP", UIParent, "TOP", 0, self.y + 14 * (1 - k) * (1 - k))
         elseif self.t < dur then
             self:SetAlpha(1)
+            -- Dukker en popup op (eller forsvinder) undervejs, flytter toasten med
+            local y = toast.Y()
+            if y ~= self.y then
+                self.y = y
+                self:SetPoint("TOP", UIParent, "TOP", 0, y)
+            end
         elseif self.t < dur + 0.6 then
             self:SetAlpha(1 - (self.t - dur) / 0.6)
         else

@@ -610,6 +610,29 @@ ns.frame.scripts.OnUpdate(ns.frame, 2.1)
 ns.Toast({ kind = "wipe", title = "Wipe", text = "test", force = true })
 local tf = _G.WastedCoastToast
 for _ = 1, 40 do tf.scripts.OnUpdate(tf, 0.25) end
+-- v0.36.5: toasten rykker ned under en synlig StaticPopup (fx Release Spirit)
+do
+  local lastY
+  local oldSP = tf.SetPoint
+  tf.SetPoint = function(self, a, rel, b, x, y) lastY = y end
+  UIParent.GetTop = function() return 768 end
+  UIParent.GetEffectiveScale = function() return 1 end
+  local pop = CreateFrame("Frame", "StaticPopup1")
+  pop.GetBottom = function() return 520 end
+  pop.GetEffectiveScale = function() return 1 end
+  pop:Show()
+  ns.Toast({ kind = "wipe", title = "Wipe", text = "test", force = true })
+  for _ = 1, 4 do tf.scripts.OnUpdate(tf, 0.25) end
+  check(lastY and lastY <= 520 - 768 - 10, "toast under Release Spirit-popuppen: " .. tostring(lastY))
+  pop:Hide()
+  tf.scripts.OnUpdate(tf, 0.25)
+  check(lastY == -130, "toast tilbage på plads, når popuppen lukker: " .. tostring(lastY))
+  for _ = 1, 40 do tf.scripts.OnUpdate(tf, 0.25) end
+  _G.StaticPopup1 = nil
+  UIParent.GetTop = nil
+  UIParent.GetEffectiveScale = nil
+  tf.SetPoint = oldSP
+end
 ns.ShowTab(1)
 
 -- Minimap-knappen: klik åbner/lukker, træk gemmer vinklen, /wc4ever minimap skjuler
