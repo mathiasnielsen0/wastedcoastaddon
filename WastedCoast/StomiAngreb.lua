@@ -116,11 +116,21 @@ local function Grouped()
     return (IsInGroup and Plain(IsInGroup())) and true or false
 end
 
+-- Dem, man er i gruppe med (i raid: hele raidet), uden en selv og uden realm-navn
 local function PartyNames()
     local out = {}
-    for i = 1, 4 do
-        local n = UnitName and Plain(UnitName("party" .. i))
-        if type(n) == "string" and n ~= "" then out[#out + 1] = { name = n, unit = "party" .. i } end
+    local units = {}
+    if IsInRaid and Plain(IsInRaid()) then
+        for i = 1, 40 do units[#units + 1] = "raid" .. i end
+    else
+        for i = 1, 4 do units[#units + 1] = "party" .. i end
+    end
+    local me = UnitName and Plain(UnitName("player"))
+    for _, u in ipairs(units) do
+        local n = UnitName and Plain(UnitName(u))
+        if type(n) == "string" and n ~= "" and n ~= me and n ~= UNKNOWNOBJECT then
+            out[#out + 1] = { name = n:match("^[^%-]+") or n, unit = u }
+        end
     end
     return out
 end
@@ -300,16 +310,72 @@ local function Preload(id)
     else pcall(C.GAME.ItemInfo, id) end
 end
 
-local function RollItem(e, link)
-    local id, q, name = e.itemId, e.quality, e.itemName
-    if not (id and name and (q or 0) >= 2) and link then
-        id = tonumber(link:match("|Hitem:(%d+)"))
-        name = link:match("|h%[(.-)%]|h")
-        local hex = link:match("|c%x%x(%x%x%x%x%x%x)")
-        q = 2
-        for k, v in pairs(QUALITY_HEX) do if hex and v == hex:lower() then q = k end end
-    end
+-- Et item ud fra et link: { id, name, q }
+local function FromLink(link)
+    if type(link) ~= "string" then return nil end
+    local id = tonumber(link:match("|Hitem:(%d+)"))
+    local name = link:match("|h%[(.-)%]|h")
     if not (id and name) then return nil end
+    local hex = link:match("|c%x%x(%x%x%x%x%x%x)")
+    local q = 2
+    for k, v in pairs(QUALITY_HEX) do if hex and v == hex:lower() then q = k end end
+    return { id = id, name = name, q = q }
+end
+
+-- Passer itemmet til mit level? Grønt til episk, noget man kan tage på, og et krævet level,
+-- der højst er 7 under mit og ikke over. Kender spillet ikke itemmet endnu, ved vi det ikke (nil).
+function Stomi.FitsLevel(id, myLevel)
+    local name, _, q, ilvl, minLevel, _, _, _, equipLoc = C.GAME.ItemInfo(id)
+    name, q, ilvl, minLevel, equipLoc = Plain(name), Plain(q), Plain(ilvl), Plain(minLevel), Plain(equipLoc)
+    if not name then return nil end
+    if type(q) ~= "number" or q < 2 or q > 4 then return false end
+    if type(equipLoc) ~= "string" or equipLoc == "" or equipLoc == "INVTYPE_BAG" or equipLoc == "INVTYPE_AMMO" then return false end
+    local req = tonumber(minLevel) or 0
+    if req <= 1 then req = math.max(1, (tonumber(ilvl) or 0) - 5) end
+    return req <= myLevel and req >= myLevel - 7
+end
+
+-- v0.36.3: det item, der rulles om, skal være troværdigt og passe til mit level. I rækkefølge:
+--   1. det rigtige roll, der lige startede (samme boss, samme indhold)
+--   2. giverens item, hvis det passer til mit level
+--   3. et item, vennerne (eller jeg) har fået, der passer til mit level (fra loot-historikken)
+--   4. det, der lige blev looted i gruppen
+--   5. giverens item alligevel
+function Stomi.PickRollItem(e, link, fromRoll, myLevel)
+    myLevel = myLevel or (UnitLevel and Plain(UnitLevel("player"))) or 1
+    local rolled = FromLink(link)
+    if rolled and fromRoll and rolled.q >= 2 then return rolled end
+    local giver = (e.itemId and e.itemName and (e.quality or 0) >= 2) and { id = e.itemId, name = e.itemName, q = e.quality } or nil
+    if giver and Stomi.FitsLevel(giver.id, myLevel) then return giver end
+    local fits, seen = {}, {}
+    local loot = (WastedCoastDB and WastedCoastDB.loot) or {}
+    for i = #loot, math.max(1, #loot - 400), -1 do
+        local ev = loot[i]
+        local id = type(ev) == "table" and not ev.demo and tonumber((ev.item or ""):match("^item:(%d+)"))
+        if id and not seen[id] then
+            seen[id] = true
+            if Stomi.FitsLevel(id, myLevel) then
+                local n, _, q = C.GAME.ItemInfo(id)
+                fits[#fits + 1] = { id = id, name = Plain(n) or ev.name, q = Plain(q) or ev.quality or 2 }
+                if #fits >= 12 then break end
+            end
+        end
+    end
+    if #fits > 0 then
+        -- Blå er det mest fristende, men en grøn er mere troværdig end ingenting
+        local blue = {}
+        for _, f in ipairs(fits) do if f.q >= 3 then blue[#blue + 1] = f end end
+        local pool = (#blue > 0 and math.random() < 0.7) and blue or fits
+        return pool[math.random(#pool)]
+    end
+    if rolled and rolled.q >= 2 then return rolled end
+    return giver
+end
+
+local function RollItem(e, link, fromRoll)
+    local pick = Stomi.PickRollItem(e, link, fromRoll)
+    if not pick then return nil end
+    local id, q, name = pick.id, pick.q, pick.name
     local full = Stomi.ItemText({ itemId = id, itemName = name, quality = q })
     -- Er itemmet i spillets cache, bruges dets rigtige navn og kvalitet (og link)
     local cname, clink, cq = C.GAME.ItemInfo(id)
@@ -916,8 +982,15 @@ local function PickQuest(e)
     return (e.quests or {})[1]
 end
 
+-- v0.36.3: den, der "deler" questen, er altid en tilfældig fra gruppen, så det ligner en fra partyet
+local function QuestSender(e)
+    local party = PartyNames()
+    if #party > 0 then return party[math.random(#party)].name end
+    return e.char or Name(e.from)
+end
+
 local function ShowQuest(a)
-    local who = Sender(a.e)
+    local who = QuestSender(a.e)
     local quest = PickQuest(a.e) or "?"
     ShowDialog(a, GameText("QUEST_ACCEPT", L("%s starter questen %s.\nVil du også?"), who, quest),
         GameWord("ACCEPT", L("Accepter")), GameWord("DECLINE", L("Afvis")), Stomi.QUEST_TIME)
@@ -999,10 +1072,10 @@ local function Quality(link)
     return 0
 end
 
-function Stomi.OnLoot(link)
+function Stomi.OnLoot(link, fromRoll)
     if not Grouped() or not Ready("loot") then return end
     Later(1.5 + math.random() * 2.5, "loot", function(e)
-        local item = RollItem(e, link)
+        local item = RollItem(e, link, fromRoll)
         if item then Spring(e, ShowRoll, item) end
     end)
 end
@@ -1073,7 +1146,7 @@ end
 function Stomi.OnQuest()
     if not Grouped() or not Ready("quest") then return end
     Later(3 + math.random() * 5, "quest", function(e)
-        if PickQuest(e) then Spring(e, ShowQuest) end
+        if PickQuest(e) and #PartyNames() > 0 then Spring(e, ShowQuest) end
     end)
 end
 
@@ -1415,7 +1488,7 @@ frame:SetScript("OnEvent", function(_, event, a1)
             local ok, l = pcall(GetLootRollItemLink, a1)
             if ok then link = Plain(l) end
         end
-        Stomi.OnLoot(type(link) == "string" and link or nil)
+        Stomi.OnLoot(type(link) == "string" and link or nil, true)
     elseif event == "LOOT_OPENED" then
         Stomi.OnMobLoot()
     elseif event == "LOOT_CLOSED" then

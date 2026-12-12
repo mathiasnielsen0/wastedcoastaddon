@@ -139,6 +139,9 @@ local addonName, ns = ...
 --   * v0.36.1: gz-knappen på level-popuppen sagde ofte "ikke steget i level for nylig": den kiggede kun på
 --             vennens højeste level (XL), som kom bagefter popuppen og slet ikke ved level-ups på alts
 --   * v0.36.2: avisen åbner kun af sig selv én gang om dagen pr. konto, ikke igen ved login på en alt
+--   * v0.36.3: stomi: den delte quest "deles" altid af en tilfældig fra gruppen (i raid fra hele raidet), og
+--             loot-rollet viser et item, der passer til ens level: det rigtige roll, giverens item eller et
+--             item fra loot-historikken med krævet level højst 7 under ens eget
 -- =============================================================================
 
 local PREFIX = "WCOAST"   -- addon-besked prefix (max 16 tegn)

@@ -48,6 +48,25 @@ C_QuestLog = C_QuestLog or {}
 C_QuestLog.GetNumQuestLogEntries = function() return #QUESTS end
 C_QuestLog.GetInfo = function(i) return { title = QUESTS[i], isHeader = false } end
 function GetLootRollItemLink(id) return "|cff0070dd|Hitem:7719::::::::|h[Raging Berserker's Helm]|h|r" end
+-- Items med level (navn, kvalitet, item-level, krævet level, slot)
+ITEMINFO = {
+  [28830] = { "Dragonspine Trophy", 4, 88, 38, "INVTYPE_TRINKET" },
+  [9999] = { "Gyrofreeze Ice Reflector", 3, 45, 39, "INVTYPE_SHIELD" },
+  [8888] = { "Thrash Blade", 3, 53, 48, "INVTYPE_WEAPON" },
+  [7777] = { "Linen Cloth", 1, 5, 0, "" },
+}
+do
+    local base = GetItemInfo or C_Item.GetItemInfo
+    local function info(x)
+        local id = tonumber(tostring(x):match("(%d+)"))
+        local i = ITEMINFO[id]
+        if i then return i[1], nil, i[2], i[3], i[4], nil, nil, nil, i[5] end
+        return base(x)
+    end
+    if GetItemInfo then GetItemInfo = info end
+    if C_Item and C_Item.GetItemInfo then C_Item.GetItemInfo = info end
+end
+function UnitLevel() return 40 end
 CVARS = { autoLootDefault = "1" }
 function GetCVar(n) return CVARS[n] end
 function SetCVar(n, v) CVARS[n] = tostring(v) end
@@ -212,6 +231,24 @@ Fire("CHAT_MSG_ADDON", "WCOAST", "XT;Frode;Jeppe;555;y;" .. NOW .. ";loot", "GUI
 last = ns.toastsSeen[#ns.toastsSeen]
 check(last.text:find("needede en stomipose", 1, true), "vennerne får at vide, at det var et loot-roll: " .. last.text)
 
+-- Det troværdige item: passer til mit level (40)
+local function pick(e, link, fromRoll) local p = Stomi.PickRollItem(e, link, fromRoll, 40) return p and p.id end
+local giver = { itemId = 28830, itemName = "Dragonspine Trophy", quality = 4 }
+local green = "|cff1eff00|Hitem:15210::::::::|h[Raider Shortsword]|h|r"
+check(pick(giver, green) == 28830, "giverens item passer til mit level")
+check(pick(giver, "|cff0070dd|Hitem:7719::::::::|h[Raging Berserker's Helm]|h|r", true) == 7719, "et rigtigt roll vinder altid")
+ITEMINFO[28830][4] = 70
+check(pick(giver, green) == 15210, "for højt level: ellers det, der lige blev looted")
+db.loot[#db.loot + 1] = { item = "item:8888::::", name = "Thrash Blade", quality = 3 }
+db.loot[#db.loot + 1] = { item = "item:7777::::", name = "Linen Cloth", quality = 1 }
+check(pick(giver, green) == 15210, "loot-historikken: for højt level og gråt/hvidt tæller ikke")
+db.loot[#db.loot + 1] = { item = "item:9999::::", name = "Gyrofreeze Ice Reflector", quality = 3 }
+check(pick(giver, green) == 9999, "et item fra loot-historikken, der passer til mit level")
+ITEMINFO[28830][4] = 30
+check(pick(giver, green) == 9999, "for lavt level tæller heller ikke")
+check(pick({}, nil) == 9999, "også uden giverens item og link")
+ITEMINFO[28830][4] = 38
+
 -- Pass = slap. Uden giverens item bruges det, der blev rullet om
 NOW = NOW + 25 * 3600
 online()
@@ -242,8 +279,8 @@ Fire("QUEST_ACCEPTED", 5)
 RunTimers()
 local d = Stomi.dialog
 check(d and d.shown, "quest-dialogen dukker op")
-check(d.text.text_:find("Nickchar", 1, true) and d.text.text_:find("Sweet Amber", 1, true),
-      "Nick står som afsender, og questen er en, jeg ikke selv har: " .. tostring(d.text.text_))
+check((d.text.text_:find("Nickchar", 1, true) or d.text.text_:find("Jepchar", 1, true)) and d.text.text_:find("Sweet Amber", 1, true),
+      "en fra gruppen står som afsender, og questen er en, jeg ikke selv har: " .. tostring(d.text.text_))
 check(d.yes.text_ == "Accept" and d.no.text_ == "Decline", "spillets egne knapper")
 d.yes.scripts.OnMouseDown(d.yes)
 check(d.text.text_ == "HAR DU STOMI?", "musen ned skifter til spørgsmålet")
@@ -252,6 +289,29 @@ check(d.shown and d.revealed and not d.yes.shown, "afsløringen står lidt")
 check(Stomi.Has("Mathias") and Stomi.Has("Mathias").bait == "quest", "stomi via quest")
 d.scripts.OnUpdate(d, 5)
 check(not d.shown, "dialogen lukker bagefter")
+-- Giveren er ikke i min gruppe: navnet lånes alligevel fra en i gruppen
+NOW = NOW + 25 * 3600
+online()
+for i = 1, 6 do
+    arm("Frode", "Frochar", "41" .. i, "quest", "Westfall", "Sweet Amber")
+    NOW = NOW + 200
+    Fire("QUEST_TURNED_IN", 5)
+    RunTimers()
+    check(d.shown and not d.text.text_:find("Frochar", 1, true)
+          and (d.text.text_:find("Nickchar", 1, true) or d.text.text_:find("Jepchar", 1, true)), "navnet er fra partyet: " .. tostring(d.text.text_))
+    d.no.scripts.OnClick(d.no)
+    NOW = NOW + Stomi.COOLDOWN
+end
+-- Uden nogen i gruppen springer quest-fælden ikke
+local saved = PARTY
+PARTY = {}
+arm("Frode", "Frochar", "420", "quest", "Westfall", "Sweet Amber")
+NOW = NOW + 200
+Fire("QUEST_ACCEPTED", 5)
+RunTimers()
+check(not d.shown and db.stomi.armed.Frode ~= nil, "ingen at låne navnet fra = venter")
+PARTY = saved
+db.stomi.armed.Frode = nil
 
 -- -----------------------------------------------------------------------------
 -- Summon
