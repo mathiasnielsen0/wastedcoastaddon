@@ -204,6 +204,9 @@ check(r.name.text_:find("Dragonspine Trophy", 1, true) and r.link:find("|Hitem:2
 check(db.stomi.armed.Nick == nil, "fælden er brugt")
 TT = {}
 r.icon.scripts.OnEnter(r.icon)
+r.need.scripts.OnMouseDown(r.need)
+check(r.name.text_:find("Stomipose", 1, true) and not r.revealed, "musen ned på Need: itemmet er allerede en stomipose")
+check(Stomi.Has("Mathias") == nil, "men først slip giver stomi")
 r.need.scripts.OnClick(r.need)
 check(r.shown and r.revealed, "rammen bliver stående efter Need")
 check(r.name.text_:find("Stomipose", 1, true) and r.icon.tex ~= nil, "itemmet er blevet til en stomipose")

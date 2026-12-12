@@ -7,7 +7,7 @@ levelling-race, dødsstatistik, uheldsrating for rolls, en guldgraf, professions
 gear, reputation og drillerier (dødsannoncer, Skammens hat, Need-politiet,
 emote-angreb og held-rangering). Alt synkroniserer mellem jer.
 
-Version 0.36.3. Virker på både TBC Classic Anniversary (interface 20506) og
+Version 0.36.4. Virker på både TBC Classic Anniversary (interface 20506) og
 WoW Forever (interface 16001). Samme mappe bruges til begge.
 
 Addonet hed før WC4L. Mappen hedder stadig `WastedCoast`, så jeres gemte data,
@@ -398,7 +398,7 @@ ingen koble det til, at du lige har klikket på noget, og afsenderen vises førs
 
 | Angreb | Hvornår det springer | Hvad vennen ser |
 |---|---|---|
-| **Fake loot-roll** | Vennen er i en gruppe, og der bliver rullet om loot, eller nogen looter et grønt item eller bedre | Et ekstra need/greed-roll, der ligner spillets eget, med et troværdigt item, der passer til vennens level: det item, der lige bliver rullet om, dit bedste item fra tasken, hvis det passer, eller et item fra loot-historikken på vennens level. **Need** eller **Greed** = stomi: itemmet bliver til **[Stomipose]**, rammen bliver stående i 10 sekunder med "Du vandt: [Stomipose]", og chatten viser det hele som et rigtigt roll. Pass = slap |
+| **Fake loot-roll** | Vennen er i en gruppe, og der bliver rullet om loot, eller nogen looter et grønt item eller bedre | Et ekstra need/greed-roll, der ligner spillets eget, med et troværdigt item, der passer til vennens level: det item, der lige bliver rullet om, dit bedste item fra tasken, hvis det passer, eller et item fra loot-historikken på vennens level. **Need** eller **Greed** = stomi: itemmet bliver til **[Stomipose]**, i samme øjeblik knappen trykkes ned, rammen bliver stående i 10 sekunder med "Du vandt: [Stomipose]", og chatten viser det hele som et rigtigt roll. Pass = slap |
 | **Delt quest** | Vennen er i en gruppe og tager imod eller afleverer en quest | "En fra gruppen starter questen ..." (navnet er altid en tilfældig fra vennens party eller raid) med en quest fra din egen log (en, vennen ikke selv har) og spillets Accept/Decline. Accept = stomi |
 | **Summon** | Vennen er i en gruppe, uden for instancer og i en anden zone end dig | En summon til din zone med spillets nedtælling og Accept/Cancel. Accept = stomi |
 | **Mob-loot** (fra 0.35) | Næste gang vennen looter et mob, også solo | En ekstra **[Stomipose]** øverst i loot-vinduet (de rigtige ting rykker en plads ned). Auto-loot slås fra, mens fælden venter, og til igen bagefter (kun hvis det var slået til). Looter vennen stomiposen, har vennen stomi. Lukker vennen vinduet uden at tage den, slap vennen |

@@ -142,6 +142,7 @@ local addonName, ns = ...
 --   * v0.36.3: stomi: den delte quest "deles" altid af en tilfældig fra gruppen (i raid fra hele raidet), og
 --             loot-rollet viser et item, der passer til ens level: det rigtige roll, giverens item eller et
 --             item fra loot-historikken med krævet level højst 7 under ens eget
+--   * v0.36.4: stomi: i loot-rollet bliver itemmet til en stomipose, i samme øjeblik man trykker Need/Greed ned
 -- =============================================================================
 
 local PREFIX = "WCOAST"   -- addon-besked prefix (max 16 tegn)

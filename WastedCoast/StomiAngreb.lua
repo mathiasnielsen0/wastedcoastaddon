@@ -208,7 +208,7 @@ local function BuildRoll()
     icon:SetScript("OnEnter", function(self)
         if not GameTooltip then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        if f.revealed then
+        if f.revealed or f.swapped then
             GameTooltip:AddLine(StomiName(), 1, 0.5, 0)
             GameTooltip:AddLine(GameWord("ITEM_SOULBOUND", L("Bundet til sjælen")), 1, 1, 1)
             GameTooltip:AddLine(L("Sidder på maven i 24 timer."), 1, 1, 1)
@@ -242,6 +242,9 @@ local function BuildRoll()
     -- Need, Greed og Pass (gør intet i spillet, de svarer kun fælden)
     f.need = RollButton(f, "Dice", -64, function() Stomi.RollClick("need") end)
     f.greed = RollButton(f, "Coin", -36, function() Stomi.RollClick("greed") end)
+    -- v0.36.4: i samme øjeblik man trykker ned på Need eller Greed, bliver itemmet til en stomipose
+    f.need:SetScript("OnMouseDown", function() Stomi.RollSwap() end)
+    f.greed:SetScript("OnMouseDown", function() Stomi.RollSwap() end)
     f.pass = RollButton(f, "Pass", -8, function() Stomi.RollClick("pass") end)
     local function Tip(b, text)
         b:SetScript("OnEnter", function(self)
@@ -388,7 +391,7 @@ end
 
 local function ShowRoll(a, item)
     BuildRoll()
-    roll.revealed, roll.t, roll.link, roll.item = false, 0, item.link, item
+    roll.revealed, roll.swapped, roll.t, roll.link, roll.item = false, false, 0, item.link, item
     roll.icon.tex:SetTexture(item.icon)
     roll.name:SetText(string.format("|cff%s%s|r", QUALITY_HEX[item.q] or "1eff00", item.name))
     roll.bar:Show()
@@ -401,10 +404,19 @@ local function ShowRoll(a, item)
     if PlaySound and SOUNDKIT and SOUNDKIT.IG_MAINMENU_OPEN then pcall(PlaySound, SOUNDKIT.IG_MAINMENU_OPEN) end
 end
 
+-- Itemmet bliver til en stomipose (ikon, navn og tooltip)
+function Stomi.RollSwap()
+    if not roll or roll.revealed or roll.swapped or not active or active.kind ~= "loot" then return end
+    roll.swapped = true
+    roll.icon.tex:SetTexture(Stomi.ICON)
+    roll.name:SetText(StomiName())
+end
+
 function Stomi.RollClick(how)
     if not roll or roll.revealed or not active or active.kind ~= "loot" then return end
     if how == "need" or how == "greed" then
         -- Afsløringen: itemmet var en stomipose, og den bliver stående et stykke tid
+        Stomi.RollSwap()
         roll.revealed, roll.t = true, 0
         roll.icon.tex:SetTexture(Stomi.ICON)
         roll.name:SetText(StomiName())
