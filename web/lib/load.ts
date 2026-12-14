@@ -2,7 +2,8 @@
 import { buildModel, type Model } from "./model";
 import { getDB, listFlavors, type Meta } from "./store";
 
-export type Loaded = { flavors: Meta[]; meta?: Meta; m?: Model; error?: string };
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type Loaded = { flavors: Meta[]; meta?: Meta; m?: Model; db?: any; error?: string };
 
 export async function load(v?: string): Promise<Loaded> {
   let flavors: Meta[];
@@ -16,5 +17,5 @@ export async function load(v?: string): Promise<Loaded> {
   const meta = flavors.find((f) => f.flavor === v) || flavors.find((f) => f.flavor === "_forever_") || flavors[0];
   const db = await getDB(meta.flavor, meta);
   if (!db) return { flavors, meta, error: "Filen indeholder ikke WC4ever-data." };
-  return { flavors, meta, m: buildModel(db, { flavor: meta.flavor }) };
+  return { flavors, meta, db, m: buildModel(db, { flavor: meta.flavor }) };
 }

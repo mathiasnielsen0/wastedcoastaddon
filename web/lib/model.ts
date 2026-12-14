@@ -384,7 +384,7 @@ export function buildModel(db: any, opts: { now?: number; flavor?: string } = {}
   }).filter((m) => m.name).sort((a, b) => b.t - a.t);
 
   return {
-    people, byId, deaths, now, today: dkDay(now), flavor: opts.flavor || "",
+    people, byId, canon, deaths, now, today: dkDay(now), flavor: opts.flavor || "",
     hatStats, duelWins, duelOther, playedDays,
     loot: loot.map((l): Loot => ({ who: canon(l.friend), name: String(l.name || "?"), quality: num(l.quality), how: String(l.how || ""), zone: String(l.zone || ""), time: num(l.time) })),
     rageQuits, rageBoard,

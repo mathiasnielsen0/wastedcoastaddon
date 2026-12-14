@@ -7,7 +7,7 @@ levelling-race, dødsstatistik, uheldsrating for rolls, en guldgraf, professions
 gear, reputation og drillerier (dødsannoncer, Skammens hat, Need-politiet,
 emote-angreb og held-rangering). Alt synkroniserer mellem jer.
 
-Version 0.39.0. Virker på både TBC Classic Anniversary (interface 20506) og
+Version 0.40.0. Virker på både TBC Classic Anniversary (interface 20506) og
 WoW Forever (interface 16001). Samme mappe bruges til begge.
 
 Addonet hed før WC4L. Mappen hedder stadig `WastedCoast`, så jeres gemte data,
@@ -51,7 +51,7 @@ med den nye version. Første gang med 0.4 låser addonet de trofæer op, du alle
 fortjent, uden at vise en byge af popups.
 **Alle bør opdatere**, ellers kan nogle ikke se hinandens instans-tal, trofæer
 og popups.
-**Nye filer:** `Sounds.lua`, mappen `sounds`, (fra 0.6) `Drilleri.lua`, (fra 0.7.2) mappen `media`, (fra 0.9) `Dueller.lua`, (fra 0.10) `Groups.lua` (fra 0.11) `Bank.lua` og `Gossip.lua` (fra 0.13) `Played.lua`, (fra 0.16) `Rares.lua`, (fra 0.18) `Locale.lua` og `Locale_en.lua` (fra 0.20) `Bar.lua` (fra 0.22) `Stomi.lua` og `media/stomi.tga` (fra 0.24) `Haan.lua` og `sounds/prut1.ogg`, `prut2.ogg`, `prut3.ogg` (fra 0.25) `Weekly.lua`, (fra 0.27) `Gz.lua`, (fra 0.28) `Hjemmesko.lua`, (fra 0.29) `Milestones.lua`, (fra 0.30) `Avis.lua` (fra 0.31) `Spilletid.lua` (fra 0.31.2) `Videresend.lua` , (fra 0.34) `StomiAngreb.lua`, (fra 0.37) `Lugt.lua` og (fra 0.38) `RageQuit.lua`. Kopiér hele
+**Nye filer:** `Sounds.lua`, mappen `sounds`, (fra 0.6) `Drilleri.lua`, (fra 0.7.2) mappen `media`, (fra 0.9) `Dueller.lua`, (fra 0.10) `Groups.lua` (fra 0.11) `Bank.lua` og `Gossip.lua` (fra 0.13) `Played.lua`, (fra 0.16) `Rares.lua`, (fra 0.18) `Locale.lua` og `Locale_en.lua` (fra 0.20) `Bar.lua` (fra 0.22) `Stomi.lua` og `media/stomi.tga` (fra 0.24) `Haan.lua` og `sounds/prut1.ogg`, `prut2.ogg`, `prut3.ogg` (fra 0.25) `Weekly.lua`, (fra 0.27) `Gz.lua`, (fra 0.28) `Hjemmesko.lua`, (fra 0.29) `Milestones.lua`, (fra 0.30) `Avis.lua` (fra 0.31) `Spilletid.lua` (fra 0.31.2) `Videresend.lua` , (fra 0.34) `StomiAngreb.lua`, (fra 0.37) `Lugt.lua`, (fra 0.38) `RageQuit.lua` og (fra 0.40) `Boers.lua`. Kopiér hele
 `WastedCoast`-mappen.
 
 ---
@@ -304,6 +304,25 @@ guldet har ændret sig), og målingerne sendes til vennerne. Grafen starter, da
 målingerne pr. karakter begyndte, så en kort periode vises med klokkeslæt. Vælg
 7, 30 eller 90 dage eller det hele, og klik på et navn for at skjule eller vise vennen. Hold
 musen over et navn for at se, hvor meget vennen har tjent eller brugt i perioden.
+
+### Guld-børsen (Loot > Guld-børs)
+Hvor kommer guldet fra, og hvor bliver det af? Fra 0.40 tæller addonet hver gang dit guld
+ændrer sig og sorterer det efter, hvad du havde gang i:
+
+- **Indtægter:** loot (også din andel af delt loot i gruppen), quests, salg hos vendor,
+  auktionshuset (penge fra et AH-salg i posten), post, handel, guild bank og andet.
+- **Udgifter:** repair, køb hos vendor, træning, fly, auktionshuset (depositum og bud),
+  post og COD, handel, guild bank og andet.
+
+Siden viser tjent, brugt og netto for hver ven (sortér med *Tjent*, *Brugt* og *Netto*), og
+hold musen over en ven for at se alle kategorier, guld pr. time spillet og den største
+enkelte indtægt og udgift. Til højre står *Børsnyt*: Børshajen, Ødelandet, Timelønnen,
+Flyvebjørnen, Den evige elev, bandens største guldkilde og bandens sorte hul.
+`/wc4ever børs` viser listen i chatten.
+
+Hver ven måler kun sine egne penge, fra den dag de får 0.40. Guld, du sender til dine egne
+alts med posten, tæller både som udgift og indtægt. Endnu mere statistik (kurser, bedste og
+værste dag, rekorder og titler) står på [skammenshat.dk/boers](https://skammenshat.dk/boers).
 
 ### Professions
 Hvem kan crafte hvad: en linje pr. profession med hver ven og deres bedste skill.
@@ -721,6 +740,7 @@ Uddeles automatisk og vises på kortene og under scoreboardet:
 | `/wc4ever gz [ven]` | Sig tillykke til en ven, der lige er steget i level (uden navn: den senest). `gz test` viser popuppen, `gz fra`/`til` slår gz-popups fra/til |
 | `/wc4ever væk [ven]` | Væk en ven, der sover AFK i en by (uden navn: den, der har sovet længst). `væk test` viser popuppen, `væk fra`/`til` slår vækkelyden fra/til hos dig (`vaek` og `wake` virker også) |
 | `/wc4ever lugt` | Lugtemeteret: flest prutter givet, flest fået, det værste par og flest hævnprutter |
+| `/wc4ever børs` | Guld-børsen i chatten: tjent, brugt og netto for hver ven (`boers` og `market` virker også) |
 | `/wc4ever ragequit` | Rage quit-tavlen i chatten. `ragequit test` viser popuppen, `ragequit fra`/`til` slår popuppen fra/til hos dig (`rq` virker også) |
 | `/wc4ever prut [ven]` | Prut af en ven, der lige er død (uden navn: den senest døde). `prut test` prøver lyden, `prut fra`/`til` slår prutter mod dig fra/til, `prut tal` viser flest givet og fået |
 | `/wc4ever annonce` | Slå dødsannoncer til/fra |
@@ -821,6 +841,10 @@ Derudover:
 - **Duel-matrix**: hvem har slået hvem i dueller.
 - **Lugtemeteret**: hvem har pruttet flest gange, hvem er blevet pruttet af flest gange, og
   hvem prutter på hvem (`/fart` på hinanden og hån-knappen), og hvem der har flest hævnprutter.
+- **Guld-børsen** (skammenshat.dk/boers): bandens samlede guld over tid, en kursliste med
+  hver vens guld, ændring over 24 timer, 7 og 30 dage, rekord, største fald fra en top, bedste og
+  værste dag, regnskabet (tjent og brugt pr. kategori og guld pr. time, fra addon 0.40), guild
+  bank og repair, og titler som Rigmanden, Ugens krak, Sort mandag, AH-baronen og Rustbunken.
 - **En side for hver ven** (klik på navnet): alle karakterer, dødsfald, ærkefjender, loot, stor
   guldgraf, kalender, dueller og de trofæer, man er tættest på.
 
@@ -941,6 +965,8 @@ python3 tests/test_hjemmesko.py WastedCoast         # hjemmesko-alarmen: AFK i b
 python3 tests/test_hjemmesko.py WastedCoast forever # det samme på WoW Forever
 python3 tests/test_ragequit.py WastedCoast          # rage quits: død + logout inden for 2 min., /reload, besked ved login, Bus Knud-bonus og synk
 python3 tests/test_ragequit.py WastedCoast forever  # det samme på WoW Forever
+python3 tests/test_boers.py WastedCoast             # guld-børsen: vinduer -> kategorier, dage, XB/XC, siden, demo og /wc4ever børs
+python3 tests/test_boers.py WastedCoast forever     # det samme på WoW Forever
 python3 tests/test_milestones.py WastedCoast        # gruppe-milepæle: tal, stille første gang, fest, XM, dubletter, synk, demo og side
 python3 tests/test_milestones.py WastedCoast forever # det samme på WoW Forever
 python3 tests/test_avis.py WastedCoast              # avisen: øjebliksbillede, de fire rubrikker, tal, forside, level-løb, tomme rubrikker og størrelse, login, Discord og side

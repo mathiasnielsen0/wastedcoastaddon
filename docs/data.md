@@ -55,6 +55,7 @@ felter med `db.x = db.x or {}` første gang, det bruger dem.
 | `hjemmesko` (kun `log`; AFK-tilstanden ligger kun i sessionen) | `Hjemmesko.lua` |
 | `ragequit` (`log` = `{ id, friend, t, dt, char, level, killer, zone }`, `pending` = dit eget rage quit fra sidste logout, som sendes ved næste login). Bus Knud-bonussen gemmes ikke, den står i koden (`RageQuit.lua`) og i `web/lib/model.ts` | `RageQuit.lua` |
 | `weekly` | `Weekly.lua` |
+| `boers[ven]` (`{ t, since, n, i = { [kategori] = kobber }, o = { ... }, bi/bo = { v, k, t } = største indtægt/udgift, demo }`), `boersDay[ven][dag]` (`{ i, o }` i kobber, 120 dage) | `Boers.lua` |
 | `playedDay[ven][dag]` (sekunder spillet den dag; dag = dagnummer i dansk tid), `playedDayLast[ven][karakter]` (`{ s, at }`, kun dine egne: spilletid ved sidste måling), `playedDaySince`, `playedDayDemo` (demo, sendes aldrig) | `Spilletid.lua` |
 | `milestones` (`hit["kategori:mål"] = { t, by, s, shown }`, `init`) | `Milestones.lua` |
 | `avis` (`day`, `n`, `shown` = dato for sidste automatiske avis ved login, `base` = dagens øjebliksbillede, `hist[dato]` = levels de seneste 14 dage; `on`, `peak` og `duo` fra v0.30 bruges ikke længere) | `Avis.lua` |

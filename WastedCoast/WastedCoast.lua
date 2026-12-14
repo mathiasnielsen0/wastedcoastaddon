@@ -150,6 +150,8 @@ local addonName, ns = ...
 --             det at vide ved dit næste login. Bus Knud (Jeppe) starter med 50 i bonus og er nummer 1
 --   * v0.39.0: hævnprutter (Lugt.lua): prutter man tilbage inden for 2 min. på en ven, der har pruttet på en, er det
 --             en hævnprut (svar på hævn = modhævn). XY-beskeden sendes ved hver prut; XF har hævn-tallet sidst (!h)
+--   * v0.40.0: Guld-børsen (Boers.lua, Loot > Guld-børs): hver pengebevægelse sorteres efter vindue (vendor, repair,
+--             trainer, fly, AH, post, handel, guild bank, loot, quest). XB = totaler, XC = dage. skammenshat.dk/boers
 -- =============================================================================
 
 local PREFIX = "WCOAST"   -- addon-besked prefix (max 16 tegn)
@@ -3617,6 +3619,7 @@ function ns.SendMyExtras(light)
     if ns.SendPlayed then ns.SendPlayed(light) end
     if ns.SendWeekly then ns.SendWeekly() end   -- v0.25: spilletid og levels i ugen (Weekly.lua)
     if ns.SendPlayedDays then ns.SendPlayedDays(light) end   -- v0.31: spilletid pr. dag (Spilletid.lua)
+    if ns.SendBoers then ns.SendBoers(light) end   -- v0.40: guld-børsen (Boers.lua)
 end
 
 ns.CheckBossDeath = CheckBossDeath
@@ -7119,7 +7122,7 @@ local GROUPS = ns.LT({
     { label = "Rangliste",  icon = "Ability_Rogue_Sprint",
       pages = { 2, 17, 21, 7, 14, 15 }, names = { "Scoreboard", "Spilletid", "Timer pr. dag", "Race", "Dueller", "Bank & repair" } },
     { label = "Loot",       icon = "INV_Misc_Bag_10",
-      pages = { 4, 8 },                names = { "Loot", "Rolls" } },
+      pages = { 4, 8, 22 },            names = { "Loot", "Rolls", "Guld-børs" } },
     { label = "Død",        icon = "INV_Misc_Bone_HumanSkull_01",
       pages = { 16, 5 },               names = { "Statistik", "Instanser" } },
     { label = "Sjov",       icon = "Spell_Nature_Polymorph",

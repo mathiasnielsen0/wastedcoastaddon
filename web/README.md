@@ -20,6 +20,7 @@ Sender flere, vinder den nyeste upload pr. spilversion (`_forever_`, `_anniversa
 | Fil | Indhold |
 |---|---|
 | `app/page.tsx` | Forsiden (`?v=_anniversary_` skifter spilversion) |
+| `app/boers/page.tsx`, `lib/boers.ts` | Guld-børsen: kurser fra guldgrafen, regnskaber fra addonets Guld-børs (`boers`), guild bank og repair |
 | `app/ven/[id]/page.tsx` | En vens egen side: karakterer, dødsfald, loot, guldgraf, kalender, dueller, næste trofæ |
 | `components/Site.tsx` | Forsidens sektioner (hatten, banden, hall of shame, rage quit-tavlen, ranglisten, kalenderen, duel-matrixen, trofæer) |
 | `components/ui.tsx` | Fælles småting: navne-links, grafer, kalenderfelter |

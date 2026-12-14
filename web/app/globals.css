@@ -311,3 +311,34 @@ i.nm { background: repeating-linear-gradient(45deg, var(--panel-2) 0 2px, transp
 /* Lugtemeteret */
 .lugt-top { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px 28px; margin-bottom: 14px; }
 table.farts td:not(:first-child):not(.tot):not(.none):not(.self) { color: #d9f0a8; font-weight: 700; }
+/* Topmenu */
+.nav { display: flex; gap: 14px; font-size: 14px; }
+.nav a { color: var(--muted); text-decoration: none; }
+.nav a:hover { color: var(--gold); }
+
+/* Guld-børsen */
+.boers-hero { padding-block: 32px 18px; }
+.boers-hero h1 { margin: 4px 0 6px; font: 800 clamp(34px, 6vw, 60px)/1.05 var(--font-display); color: var(--gold); font-variant-numeric: tabular-nums; }
+.boers-hero p { margin: 0; color: var(--muted); }
+.ticker {
+  display: flex; gap: 18px; overflow-x: auto; white-space: nowrap; margin-bottom: 14px;
+  padding: 10px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); font-size: 14px;
+}
+.tick b { font-variant-numeric: tabular-nums; }
+.up { color: #66e680; }
+.down { color: #ff8e8e; }
+.total .n.up { color: #66e680; }
+.total .n.down { color: #ff8e8e; }
+table.boers td, table.boers th { white-space: nowrap; }
+table.boers td:not(:first-child), table.boers th:not(:first-child) { text-align: right; }
+table.boers .spark-c { width: 110px; }
+table.boers .spark-c svg { width: 100px; height: 26px; display: block; margin-left: auto; }
+.awards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.award { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; }
+.award .t { font: 700 15px var(--font-display); color: var(--gold); letter-spacing: .02em; }
+.award .w { margin-top: 4px; font-variant-numeric: tabular-nums; }
+.award .s { font-size: 12px; color: var(--muted); }
+.cols.two { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 18px; }
+.sub-h { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 8px; font-weight: 600; }
+.cols.two .hbars li { grid-template-columns: minmax(0, 150px) 1fr 80px; }
+@media (max-width: 720px) { .cols.two { grid-template-columns: 1fr; } }

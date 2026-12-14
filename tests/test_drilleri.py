@@ -46,7 +46,7 @@ local realToast = ns.Toast
 ns.Toast = function(o) ns.toastsSeen[#ns.toastsSeen+1] = o return realToast(o) end
 
 -- Sider: 16 (fordelt på 5 faner), og Drilleri-siden findes
-check(#ns.pages == 21 and #ns.tabs == 5, "21 sider på 5 faner")
+check(#ns.pages == 22 and #ns.tabs == 5, "22 sider på 5 faner")
 
 -- XP-procent i level
 check(ns.LevelText(42, 63) == "42 |cff9a9aa6(63%)|r", "level med XP-procent: " .. ns.LevelText(42, 63))
@@ -592,7 +592,7 @@ for _, g in ipairs(ns.GROUPS) do for _, pg in ipairs(g.pages) do seen[pg] = true
 for _, i in ipairs({ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 }) do check(seen[i], "side " .. i .. " kan nås fra en fane") end
 -- Loot-fanen er kun loot; død og instanser ligger under Død
 local lootGrp, deathGrp = ns.GROUPS[3], ns.GROUPS[4]
-check(lootGrp.label == "Loot" and #lootGrp.pages == 2 and lootGrp.pages[1] == 4 and lootGrp.pages[2] == 8, "Loot-fanen: Loot og Rolls")
+check(lootGrp.label == "Loot" and #lootGrp.pages == 3 and lootGrp.pages[1] == 4 and lootGrp.pages[2] == 8 and lootGrp.pages[3] == 22, "Loot-fanen: Loot, Rolls og Guld-børs")
 check(deathGrp.label == "Død" and deathGrp.pages[1] == 16 and deathGrp.pages[2] == 5, "Død-fanen: Statistik og Instanser")
 local tNew = 0
 for _, ev in ipairs(db.events) do tNew = math.max(tNew, ev.time or 0) end

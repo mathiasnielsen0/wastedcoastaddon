@@ -185,7 +185,7 @@ local function MergeInto(dst, src)
 end
 
 -- Flyt det, der er gemt om "from", over på "to". Findes noget allerede hos "to", flettes det.
-local KEYED = { "runs", "ach", "rolls", "goldHist", "goldChar", "legacy", "levelAt", "bank", "duels", "rareKills", "playedDay", "playedDayLast", "playedDayDemo" }
+local KEYED = { "runs", "ach", "rolls", "goldHist", "goldChar", "legacy", "levelAt", "bank", "duels", "rareKills", "playedDay", "playedDayLast", "playedDayDemo", "boers", "boersDay" }
 function ns.MergeMemberData(from, to)
     local db = DB()
     if not db or not from or not to or from == to then return end

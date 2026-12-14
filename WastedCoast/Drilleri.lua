@@ -682,6 +682,10 @@ function ns.HandlePrankMessage(kind, t)
         -- v0.25: spilletid og levels i ugen (Weekly.lua)
         if ns.HandleWeeklyMessage then ns.HandleWeeklyMessage(t) end
 
+    elseif kind == "XB" or kind == "XC" then
+        -- v0.40: guld-børsen (Boers.lua)
+        if ns.HandleBoersMessage then ns.HandleBoersMessage(kind, t) end
+
     elseif kind == "XP" then
         -- v0.31: spilletid pr. dag (Spilletid.lua)
         if ns.HandlePlayedDaysMessage then ns.HandlePlayedDaysMessage(t) end
@@ -1090,6 +1094,7 @@ function ns.MakePrankDemo()
     if ns.RageQuit then ns.RageQuit.MakeDemo() end
     if ns.Milestones then ns.Milestones.MakeDemo() end
     if ns.PlayedDays then ns.PlayedDays.MakeDemo() end
+    if ns.Boers then ns.Boers.MakeDemo() end
 end
 
 function ns.ClearPrankDemo()
@@ -1104,6 +1109,7 @@ function ns.ClearPrankDemo()
     if ns.RageQuit then ns.RageQuit.ClearDemo() end
     if ns.Milestones then ns.Milestones.ClearDemo() end
     if ns.PlayedDays then ns.PlayedDays.ClearDemo() end
+    if ns.Boers then ns.Boers.ClearDemo() end
     for friend, e in pairs(db.levelAt) do
         if e.d then db.levelAt[friend] = nil end
     end
@@ -1129,6 +1135,7 @@ function ns.ResetPranks()
     if ns.RageQuit then ns.RageQuit.Reset() end
     if ns.Milestones then ns.Milestones.Reset() end
     if ns.PlayedDays then ns.PlayedDays.Reset() end
+    if ns.Boers then ns.Boers.Reset() end
 end
 
 -- Eksempler på de nye popups (gemmes og sendes ikke)
@@ -1171,6 +1178,7 @@ function ns.PrankSlash(cmd, arg)
     if ns.MilestonesSlash and ns.MilestonesSlash(cmd, arg) then return true end
     if ns.WeeklySlash and ns.WeeklySlash(cmd, arg) then return true end
     if ns.PlayedDaysSlash and ns.PlayedDaysSlash(cmd, arg) then return true end
+    if ns.BoersSlash and ns.BoersSlash(cmd, arg) then return true end
     if ns.AvisSlash and ns.AvisSlash(cmd, arg) then return true end
     if cmd == "angrib" or cmd == "emote" or cmd == "attack" then
         local name = FindFriend(arg)

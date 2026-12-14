@@ -402,6 +402,10 @@ export function Header({ current, meta }: { current?: string; meta?: Meta }) {
     <header className="top">
       <img src="/wc4ever-logo.png" alt="" />
       <Link className="brand" href={current ? `/?v=${encodeURIComponent(current)}` : "/"}><b>Skammens Hat</b><span>Wasted Coast Forever</span></Link>
+      <nav className="nav">
+        <Link href={current ? `/?v=${encodeURIComponent(current)}` : "/"}>Forsiden</Link>
+        <Link href={current ? `/boers?v=${encodeURIComponent(current)}` : "/boers"}>Guld-børsen</Link>
+      </nav>
       {meta && <div className="sync">Opdateret <b>{ago(meta.t / 1000)}</b>{meta.navn && ` fra ${meta.navn}`}</div>}
     </header>
   );

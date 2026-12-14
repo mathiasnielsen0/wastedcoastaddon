@@ -79,7 +79,7 @@ for _, c in ipairs({ "status", "sound", "toast", "loottoast", "raretoast", "kana
 for _, c in ipairs({ "testtoast", "testannonce", "test", "testloot", "loot", "loot epic", "loot rare", "efternavn",
                      "angrib", "angrib nick", "sound death", "sound xyz", "reset", "hjælp", "sync", "sladder", "lugt", "gz test", "gz fra", "gz til", "gz nick", "gz",
                      "væk test", "væk fra", "væk til", "væk nick", "væk", "wake", "milepæle", "milepæle test", "milepæle fra", "milepæle til",
-                     "avis", "avis fra", "avis til", "avis discord", "timer", "hours",
+                     "avis", "avis fra", "avis til", "avis discord", "timer", "hours", "børs", "market",
                      "ragequit", "ragequit test", "ragequit fra", "ragequit til", "rq",
                      "stomi", "stomi test loot", "stomi test quest", "stomi test summon", "stomi nick loot", "stomitest", "stomitest 5", "stomitest 6", "stomistat" }) do
     pcall(slash, c)
@@ -110,6 +110,8 @@ Fire("CHAT_MSG_ADDON", "WCOAST", "XM;Nick;dead;10;" .. NOW .. ";Nick;", "GUILD",
 Fire("CHAT_MSG_ADDON", "WCOAST", "XM;Nick;haan;10;" .. NOW .. ";Mathias;", "GUILD", "Nickchar")
 -- v0.31: spilletid pr. dag fra en ven, og grafen i "Samlet"
 Fire("CHAT_MSG_ADDON", "WCOAST", "XP;Nick;" .. ns.PlayedDays.Day() .. "=3600", "GUILD", "Nickchar")
+-- v0.37: guld-børsen fra en ven
+Fire("CHAT_MSG_ADDON", "WCOAST", "XB;Nick;" .. (NOW + 99999) .. ";" .. NOW .. ";100,2,3,4,5,6,7,8;1,2,3,4,5,6,7,8,9;100:loot:" .. NOW .. ";9:other:" .. NOW, "GUILD", "Nickchar")
 ns.PlayedDays.ui.mode = 2
 -- v0.37: Lugtemeteret fra en ven, og oversigten i chatten
 Fire("CHAT_MSG_ADDON", "WCOAST", "XF;Nick;" .. NOW .. ";Jeppe;4;Mathias;2", "GUILD", "Nickchar")
