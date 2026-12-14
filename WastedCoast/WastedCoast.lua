@@ -154,6 +154,8 @@ local addonName, ns = ...
 --             trainer, fly, AH, post, handel, guild bank, loot, quest). XB = totaler, XC = dage. skammenshat.dk/boers
 --   * v0.41.0: anonym sladder (Rygte.lua): /wc4ever rygte <tekst> eller feltet under Sjov > Avisen. Rygtet står i avisen og
 --             på skammenshat.dk uden afsender (XO;id;tid;tekst, sendt efter en tilfældig pause). Højst 3 pr. karakter pr. dag
+--   * v0.42.0: skam-duellen (Skamduel.lua): hatbæreren udfordrer en ven inden for 2 levels. Taber vennen eller siger
+--             nej, får vennen Skammens hat. XJ-beskeden, db.hatDuels. Hatten følger nu dødsfald og skam-dueller
 -- =============================================================================
 
 local PREFIX = "WCOAST"   -- addon-besked prefix (max 16 tegn)

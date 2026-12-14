@@ -102,6 +102,7 @@ guild, party/raid eller whisper. `/wc4ever status` viser det live.
 | `XB` | ven, tid, siden, `ind,ind,...`, `ud,ud,...`, største ind, største ud | Guld-børsen (v0.40): totaler i sølv i rækkefølgen fra `IN_CATS`/`OUT_CATS` (nye kategorier lægges sidst, ukendte springes over). Største = `sølv:kategori:tid` eller tom. Nyeste tid vinder | `Boers.lua` |
 | `XO` | id, tid, tekst | Anonym sladder (v0.41): et rygte til avisen. **Ingen afsender**: id er tilfældigt hex. Sendes efter 20-120 s og videre af alle ved fuld synk (døgnets rygter). Tekst uden `;` og `\|`, højst 120 tegn/230 bytes; højst 12 pr. dag gemmes | `Rygte.lua` |
 | `XC` | ven, `dag=ind:ud,...` | Guld-børsen pr. dag (dansk tid, sølv). Største værdi vinder, deles op ved 255 tegn | `Boers.lua` |
+| `XJ` | ven, id, fra, hvorfor (`duel`/`nej`), tid, level, modstanderens level, zone | Skam-duel (v0.42): ven tabte en duel til hatbæreren (fra) eller sagde nej til den og fik Skammens hat. Kun den udfordredes addon sender den | `Skamduel.lua` |
 | `XQ` | ven, tid, sekunder, karakter, level, dræber, zone, live | Rage quit (v0.38): logget ud inden for 2 min. efter et dødsfald. Tid = logout, sekunder = fra døden til logout. Sendes ved næste login med live = 1 (popup hos vennerne, hvis under et døgn gammelt) og ved synk med live = 0. ID = ven-tid | `RageQuit.lua` |
 
 ## Ny beskedtype: tjekliste

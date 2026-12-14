@@ -5,6 +5,7 @@ local L = ns.L
 -- Drilleri (v0.6)
 --   * Dødsannonce: en popup med en sjov annonce, når en ven dør
 --   * Skammens hat: den, der døde sidst, bærer hatten, indtil en anden dør
+--     (v0.42: eller taber/afslår en skam-duel mod hatbæreren, se Skamduel.lua)
 --   * Need-politiet: gear, du har needet uden at bruge, bliver hængt ud
 --   * Emote-angreb: send en tilfældig fornærmelse til en ven
 --   * Held-rangering: hvem har haft de bedste rolls på det seneste
@@ -149,17 +150,33 @@ end
 
 -- =============================================================================
 -- Skammens hat: den ven, der døde sidst
+-- v0.42: hatten kan også skifte hoved ved en skam-duel (Skamduel.lua). Hatten sidder hos den
+-- seneste af dødsfald og hatte-dueller.
 -- =============================================================================
-local function LatestDeath(exclude)
-    local best
+local function HatMoves()
+    return ns.Skamduel and ns.Skamduel.Moves() or {}
+end
+
+-- Den seneste hat-hændelse: ven, dødsfaldet (ev) eller nil, hatte-duellen (move) eller nil
+local function LatestHat(exclude)
+    local best, bestT, bestEv, bestMove
     for _, ev in ipairs(WastedCoastDB.events) do
-        if ev ~= exclude and C.EventFriend(ev) and (not best or (ev.time or 0) > (best.time or 0)) then best = ev end
+        local f = ev ~= exclude and C.EventFriend(ev)
+        if f and (not best or (ev.time or 0) > bestT) then best, bestT, bestEv = f, ev.time or 0, ev end
     end
-    return best and C.EventFriend(best), best
+    for _, m in ipairs(HatMoves()) do
+        if not best or m.t > bestT then best, bestT, bestEv, bestMove = m.to, m.t, nil, m end
+    end
+    return best, bestEv, bestMove
 end
 
 function ns.HatHolder()
-    return (LatestDeath())
+    return (LatestHat())
+end
+
+-- Hvem har hatten, og hvordan fik de den: ven, dødsfald eller nil, hatte-duel eller nil
+function ns.HatLatest()
+    return LatestHat()
 end
 
 -- Hvor længe hver ven har båret hatten i alt: { { name, secs }, ... } flest først
@@ -169,6 +186,7 @@ local function HatTimes()
         local f = C.EventFriend(ev)
         if f and ev.time then list[#list + 1] = { f = f, t = ev.time } end
     end
+    for _, m in ipairs(HatMoves()) do list[#list + 1] = { f = m.to, t = m.t } end
     table.sort(list, function(a, b) return a.t < b.t end)
     local total = {}
     for i, e in ipairs(list) do
@@ -424,7 +442,7 @@ function ns.OnFreshDeath(ev, friend)
                    icon = OBIT_ICON, class = ev.class, dur = action and 10 or 7, friend = friend, action = action })
     end
     if db.settings.announce then
-        local prev = LatestDeath(ev)
+        local prev = LatestHat(ev)
         if prev == friend then
             Print(Name(friend) .. L(" beholder |cffffd100Skammens hat|r. Den sidder godt fast nu."))
         elseif prev then
@@ -681,6 +699,10 @@ function ns.HandlePrankMessage(kind, t)
     elseif kind == "XD" then
         if ns.HandleDuelMessage then ns.HandleDuelMessage(t) end
 
+    elseif kind == "XJ" then
+        -- v0.42: Skammens hat skifter hoved ved en skam-duel (Skamduel.lua)
+        if ns.HandleHatDuelMessage then ns.HandleHatDuelMessage(t) end
+
     elseif kind == "XW" then
         -- v0.25: spilletid og levels i ugen (Weekly.lua)
         if ns.HandleWeeklyMessage then ns.HandleWeeklyMessage(t) end
@@ -747,6 +769,7 @@ function ns.SendPrankExtras(light)
     -- v0.41: døgnets anonyme rygter sendes videre (alle venners, så afsenderen ikke skiller sig ud)
     if ns.Rygte then ns.Rygte.SendRecent() end
     if ns.SendDuels then ns.SendDuels() end
+    if ns.Skamduel then ns.Skamduel.SendLog() end
     if ns.Stomi then ns.Stomi.SendLog() end
     if ns.Haan then ns.Haan.SendLog() end
     if ns.Gz then ns.Gz.SendLog() end
@@ -979,10 +1002,16 @@ local function RefreshPage()
     end
 
     -- Skammens hat
-    local holder, ev = LatestDeath()
+    local holder, ev, move = LatestHat()
     local lines = {}
     if not holder then
         lines[1] = L("Ingen har båret hatten endnu. Den første, der dør, får den.")
+    elseif move then
+        -- v0.42: hatten kom med en skam-duel
+        lines[1] = string.format(L("%s har båret hatten i |cffffd100%s|r."), C.ColorName(holder, classOf[holder]),
+            Duration(time() - move.t))
+        lines[2] = "|cff888888" .. ns.Skamduel.Text(move) .. ".|r"
+        lines[3] = "|cffbbbbbb" .. L("Bærer du hatten, kan du udfordre en ven inden for 2 levels til duel. Taber vennen eller siger nej, får vennen hatten.") .. "|r"
     else
         lines[1] = string.format(L("%s har båret hatten i |cffffd100%s|r."), C.ColorName(holder, classOf[holder]),
             Duration(time() - (ev.time or time())))
@@ -1090,6 +1119,7 @@ function ns.MakePrankDemo()
         end
     end
     if ns.MakeDuelDemo then ns.MakeDuelDemo() end
+    if ns.Skamduel then ns.Skamduel.MakeDemo() end
     if ns.MakeBankDemo then ns.MakeBankDemo() end
     if ns.Stomi then ns.Stomi.MakeDemo() end
     if ns.Haan then ns.Haan.MakeDemo() end
@@ -1105,6 +1135,7 @@ end
 function ns.ClearPrankDemo()
     local db = DB()
     if ns.ClearDuelDemo then ns.ClearDuelDemo() end
+    if ns.Skamduel then ns.Skamduel.ClearDemo() end
     if ns.ClearBankDemo then ns.ClearBankDemo() end
     if ns.Stomi then ns.Stomi.ClearDemo() end
     if ns.Haan then ns.Haan.ClearDemo() end
@@ -1130,6 +1161,7 @@ function ns.ResetPranks()
     db.emoteStats = { sent = {}, recv = {} }
     wipe(db.levelAt)
     if ns.ResetDuels then ns.ResetDuels() end
+    if ns.Skamduel then ns.Skamduel.Reset() end
     if ns.ResetWeekly then ns.ResetWeekly() end
     if ns.ResetBank then ns.ResetBank() end
     if ns.Stomi then ns.Stomi.Reset() end

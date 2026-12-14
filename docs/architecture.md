@@ -23,6 +23,7 @@ samme private tabel `ns` (`local _, ns = ...`).
 | `Lugt.lua` | Lugtemeteret: tæller dine `/fart` på vennerne (hook på `DoEmote`) |
 | `Gz.lua` | Gz-knappen (tillykke med levelet) |
 | `Hjemmesko.lua` | Hjemmesko-alarmen: zZz på sovende AFK-venner og vækkelyd |
+| `Skamduel.lua` | Skam-duellen: hatbæreren udfordrer, taber/nej giver Skammens hat (hook på `AcceptDuel`/`CancelDuel`) |
 | `RageQuit.lua` | Rage quit-tælleren: logout inden for 2 min. efter et dødsfald, Bus Knud-bonussen |
 | `Weekly.lua` | Ugens pokaler |
 | `Spilletid.lua` | Timer pr. dag: spilletid pr. ven pr. dag og grafen (side 21) |

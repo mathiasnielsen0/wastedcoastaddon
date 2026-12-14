@@ -49,6 +49,7 @@ har skrevet i dag (`Rygte.lua`), så tælleren ikke afslører afsenderen.
 |---|---|
 | `needWatch`, `needShame`, `emoteStats`, `levelAt`, `myLevelT` | `Drilleri.lua` |
 | `duels[ven]` | `Dueller.lua` |
+| `hatDuels[ven]` (`{ id, from, why = "duel"/"nej", t, lvl, olvl, zone, demo }`: skam-dueller, hvor vennen fik hatten) | `Skamduel.lua` |
 | `bank[ven]` | `Bank.lua` |
 | `gossip` | `Gossip.lua` |
 | `rareLog`, `rareKills` | `Rares.lua` |

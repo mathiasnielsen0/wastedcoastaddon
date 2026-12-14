@@ -7,7 +7,7 @@ levelling-race, dødsstatistik, uheldsrating for rolls, en guldgraf, professions
 gear, reputation og drillerier (dødsannoncer, Skammens hat, Need-politiet,
 emote-angreb og held-rangering). Alt synkroniserer mellem jer.
 
-Version 0.41.0. Virker på både TBC Classic Anniversary (interface 20506) og
+Version 0.42.0. Virker på både TBC Classic Anniversary (interface 20506) og
 WoW Forever (interface 16001). Samme mappe bruges til begge.
 
 Addonet hed før WC4L. Mappen hedder stadig `WastedCoast`, så jeres gemte data,
@@ -51,7 +51,7 @@ med den nye version. Første gang med 0.4 låser addonet de trofæer op, du alle
 fortjent, uden at vise en byge af popups.
 **Alle bør opdatere**, ellers kan nogle ikke se hinandens instans-tal, trofæer
 og popups.
-**Nye filer:** `Sounds.lua`, mappen `sounds`, (fra 0.6) `Drilleri.lua`, (fra 0.7.2) mappen `media`, (fra 0.9) `Dueller.lua`, (fra 0.10) `Groups.lua` (fra 0.11) `Bank.lua` og `Gossip.lua` (fra 0.13) `Played.lua`, (fra 0.16) `Rares.lua`, (fra 0.18) `Locale.lua` og `Locale_en.lua` (fra 0.20) `Bar.lua` (fra 0.22) `Stomi.lua` og `media/stomi.tga` (fra 0.24) `Haan.lua` og `sounds/prut1.ogg`, `prut2.ogg`, `prut3.ogg` (fra 0.25) `Weekly.lua`, (fra 0.27) `Gz.lua`, (fra 0.28) `Hjemmesko.lua`, (fra 0.29) `Milestones.lua`, (fra 0.30) `Avis.lua` (fra 0.31) `Spilletid.lua` (fra 0.31.2) `Videresend.lua` , (fra 0.34) `StomiAngreb.lua`, (fra 0.37) `Lugt.lua`, (fra 0.38) `RageQuit.lua`, (fra 0.40) `Boers.lua` og (fra 0.41) `Rygte.lua`. Kopiér hele
+**Nye filer:** `Sounds.lua`, mappen `sounds`, (fra 0.6) `Drilleri.lua`, (fra 0.7.2) mappen `media`, (fra 0.9) `Dueller.lua`, (fra 0.10) `Groups.lua` (fra 0.11) `Bank.lua` og `Gossip.lua` (fra 0.13) `Played.lua`, (fra 0.16) `Rares.lua`, (fra 0.18) `Locale.lua` og `Locale_en.lua` (fra 0.20) `Bar.lua` (fra 0.22) `Stomi.lua` og `media/stomi.tga` (fra 0.24) `Haan.lua` og `sounds/prut1.ogg`, `prut2.ogg`, `prut3.ogg` (fra 0.25) `Weekly.lua`, (fra 0.27) `Gz.lua`, (fra 0.28) `Hjemmesko.lua`, (fra 0.29) `Milestones.lua`, (fra 0.30) `Avis.lua` (fra 0.31) `Spilletid.lua` (fra 0.31.2) `Videresend.lua` , (fra 0.34) `StomiAngreb.lua`, (fra 0.37) `Lugt.lua`, (fra 0.38) `RageQuit.lua`, (fra 0.40) `Boers.lua`, (fra 0.41) `Rygte.lua` og (fra 0.42) `Skamduel.lua`. Kopiér hele
 `WastedCoast`-mappen.
 
 ---
@@ -146,7 +146,7 @@ hovedvinduet er lukket:
 
 - **Ét ikon pr. ven, der er online**, i klassefarve. Level står i hjørnet, og en tynd ring rundt
   om ikonet fyldes med XP'en i det nuværende level (fuld guldring på max level). Den, der bærer
-  **Skammens hat** (døde sidst), har en lille hat på ikonet.
+  **Skammens hat** (døde sidst eller tabte en skam-duel), har en lille hat på ikonet.
 - **Hold musen over et ikon** for at se karakter, level, zone, hvad vennen laver (i en dungeon,
   døde lige til en kylling, fik ny loot, dingede ...) og hvor mange gange vennen er død i dag.
   Klik for at åbne vennens karakterer.
@@ -348,6 +348,20 @@ vennegruppen. Til højre står det indbyrdes regnskab mellem vennerne (rækken m
 kolonnen, grøn = rækken fører) og de seneste dueller. Når to venner duellerer, får de
 andre en popup med stillingen.
 
+### Skam-duellen: dueller om Skammens hat
+
+Bærer du **Skammens hat**, kan du slippe af med den ved at udfordre en ven til duel
+(højreklik > Duel). Taber vennen, får vennen hatten. **Siger vennen nej** til duellen (eller
+lader den løbe ud), får vennen også hatten. Vinder vennen, bliver hatten hos dig.
+
+- Det gælder **kun, når I er højst 2 levels fra hinanden**. Ellers er det en helt almindelig duel.
+- Den udfordrede får en advarsel og en popup, når udfordringen gælder hatten, og hatbæreren får
+  at vide i chatten, om duellen gælder.
+- Når hatten skifter hoved, får hele banden en popup, og det står i nyhederne og i hattens
+  historik på skammenshat.dk. Tiden med hatten tæller i hattens hall of shame.
+- Det er den udfordredes addon, der afgør det (kun den ser udfordringen og svaret), så den
+  udfordrede skal have version 0.42 eller nyere.
+
 ### Bank & repair (Rangliste > Bank & repair)
 **Guild bank:** hvem har taget mest ud af guild banken, og hvem har lagt mest i den.
 Både guld og ting tæller; ting regnes om til deres vendor-pris, så en stak Major Healing
@@ -376,7 +390,7 @@ Fanen samler alt det, der er lavet for at genere hinanden:
   *Fætter Højben*.
 - **Skammens hat:** den, der døde sidst, bærer hatten (den grimme lilla troldmandshat på kortet og bande-baren),
   indtil en anden dør. Fanen viser, hvor længe hatten har siddet, og hvem der har
-  båret den længst i alt.
+  båret den længst i alt. Hatten kan også skifte hoved ved en skam-duel (se nedenfor).
 - **Emote-angreb:** klik på en ven (eller skriv `/wc4ever angrib nick`) for at sende en
   tilfældig fornærmelse. Vennen får en popup, og står I sammen (i gruppe eller med
   vennen som target), laver din karakter også en rigtig emote. Én gang pr. 15
@@ -713,7 +727,7 @@ Uddeles automatisk og vises på kortene og under scoreboardet:
 - **Faldskade-konge**: flest dødsfald af fald
 - **Uheldsfuglen**: højest andel tabte need-rolls (mindst 5 need-rolls)
 - **Fætter Højben**: bedst held i de seneste rolls (over 50%)
-- **Skammens hat**: den, der døde sidst
+- **Skammens hat**: den, der døde sidst (eller tabte en skam-duel)
 - **Level-snegl**: længst bagud i level
 
 ---
@@ -854,6 +868,7 @@ Derudover:
 - **Hattens hall of shame**: hvor mange gange og hvor længe hver har båret hatten, og et
   skam-indeks = andel af hattetiden ÷ andel af bandens spilletid × 100. Så den, der spiller meget,
   ikke straffes for at være online. 100 er som forventet, over 100 er ekstra skam.
+  Skam-dueller tæller med, og hattens historik viser, hvem der fik hatten i en duel (⚔️).
 - **No-lifer-kalenderen**: timer spillet pr. dag for hver ven (fra Rangliste > Timer pr. dag).
 - **Duel-matrix**: hvem har slået hvem i dueller.
 - **Lugtemeteret**: hvem har pruttet flest gange, hvem er blevet pruttet af flest gange, og
@@ -987,6 +1002,8 @@ python3 tests/test_ragequit.py WastedCoast          # rage quits: død + logout 
 python3 tests/test_ragequit.py WastedCoast forever  # det samme på WoW Forever
 python3 tests/test_boers.py WastedCoast             # guld-børsen: vinduer -> kategorier, dage, XB/XC, siden, demo og /wc4ever børs
 python3 tests/test_boers.py WastedCoast forever     # det samme på WoW Forever
+python3 tests/test_skamduel.py WastedCoast          # skam-duellen: nej og tab giver hatten, sejr gør ikke, 2 levels, XJ-synk, nyheder og demo
+python3 tests/test_skamduel.py WastedCoast forever  # det samme på WoW Forever
 python3 tests/test_milestones.py WastedCoast        # gruppe-milepæle: tal, stille første gang, fest, XM, dubletter, synk, demo og side
 python3 tests/test_milestones.py WastedCoast forever # det samme på WoW Forever
 python3 tests/test_avis.py WastedCoast              # avisen: øjebliksbillede, de fire rubrikker, tal, forside, level-løb, tomme rubrikker og størrelse, login, Discord og side

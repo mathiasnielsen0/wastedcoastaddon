@@ -133,6 +133,31 @@ test("rage quits: ingen data fra ældre versioner", () => {
   assert.equal(m.rageBoard[0].total, 50);
 });
 
+test("skam-duel flytter Skammens hat og tæller i hattens tid (v0.42)", () => {
+  const db = {
+    group: { members: { a: { n: "A" }, b: { n: "B" }, c: { n: "C" } } },
+    friends: { a: ven("MAGE", 20, 0), b: ven("ROGUE", 21, 0), c: ven("PRIEST", 22, 0) },
+    // A dør ved 100; B taber en skam-duel til A ved 400; C siger nej til B ved 700; demo og ødelagte tæller ikke
+    events: [{ friend: "a", time: 100 }],
+    hatDuels: {
+      b: [{ id: "x1", from: "a", why: "duel", t: 400, zone: "Westfall" }, { id: "x2", from: "b", why: "duel", t: 900 }],
+      c: [{ id: "x3", from: "b", why: "nej", t: 700 }, { id: "x4", from: "a", why: "duel", t: 950, demo: true },
+        { id: "x5", from: "a", why: "vandt", t: 960 }, { id: "x6", from: "zz", why: "duel", t: 970 }],
+    },
+  };
+  const m = buildModel(db, { now: 1000 });
+  assert.equal(m.hat?.id, "c");
+  assert.equal(m.hat?.duel?.why, "nej");
+  assert.equal(m.hat?.duel?.from, "b");
+  assert.equal(m.hat?.death, null);
+  assert.deepEqual(m.hat?.before.map((h) => h.id), ["b", "a"]);
+  assert.equal(m.hatDuels.length, 2, "kun gyldige skam-dueller (x2 er fra sig selv, x4 demo, x5 og x6 ugyldige)");
+  const sec = (id: string) => m.hatStats.find((h) => h.id === id)!.secs;
+  assert.equal(sec("a"), 300);
+  assert.equal(sec("b"), 300);
+  assert.equal(sec("c"), 300);
+});
+
 test("anonym sladder: nyeste først, uden demo, dubletter og tomme (v0.41)", () => {
   const db = {
     group: { members: { a: { n: "A" } } },

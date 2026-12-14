@@ -72,6 +72,10 @@ export type Person = {
 export type HatStat = {
   id: string; times: number; secs: number; longest: number; share: number; playShare: number | null; index: number | null;
 };
+// Skam-duel (v0.42): to tabte (why "duel") eller sagde nej ("nej") til from's duel og fik hatten
+export type HatDuel = { to: string; from: string; why: "duel" | "nej"; t: number; zone: string };
+// Én gang i hattens historik: et dødsfald eller en skam-duel
+export type HatEvent = { id: string; t: number; death?: Death; duel?: HatDuel };
 export type Death = { who: string; char: string; level: number | string; killer: string; zone: string; pvp: boolean; time: number };
 export type Loot = { who: string; name: string; quality: number; how: string; zone: string; time: number };
 export type Bar = { id?: string; label: string; v: number };
@@ -240,21 +244,42 @@ export function buildModel(db: any, opts: { now?: number; flavor?: string } = {}
     killer: e.killer && e.killer !== "Ukendt" ? String(e.killer) : "", zone: String(e.zone || ""), pvp: !!e.pvp, time: num(e.time),
   }));
 
-  // Skammens hat: den, der døde sidst
-  const hatHist: { id: string; t: number }[] = [];
-  for (const d of deaths) if (!hatHist.length || hatHist[hatHist.length - 1].id !== d.who) hatHist.push({ id: d.who, t: d.time });
-  const hat = deaths.length ? { id: deaths[0].who, death: deaths[0], count: deaths.filter((d) => d.who === deaths[0].who).length, before: hatHist.slice(1, 6) } : null;
+  // Skammens hat: den, der døde sidst. Fra v0.42 kan hatten også skifte hoved ved en skam-duel
+  // (Skamduel.lua): hatDuels[ven] = den udfordrede ven tabte eller sagde nej til hatbærerens duel.
+  const hatDuels: HatDuel[] = [];
+  for (const [toRaw, rows] of Object.entries(obj(db?.hatDuels))) {
+    const to = canon(toRaw);
+    if (!byId[to]) continue;
+    for (const x of list(rows)) {
+      if (!x || x.demo || typeof x.from !== "string" || (x.why !== "duel" && x.why !== "nej") || !(num(x.t) > 0)) continue;
+      const from = canon(x.from);
+      if (!byId[from] || from === to) continue;
+      hatDuels.push({ to, from, why: x.why, t: num(x.t), zone: typeof x.zone === "string" ? x.zone : "" });
+    }
+  }
+  hatDuels.sort((a, b) => b.t - a.t);
+  // Alle gange hatten har skiftet (eller fået et nyt dødsfald oven i), nyeste først
+  const hatEvents: HatEvent[] = [
+    ...deaths.filter((d) => d.who).map((d) => ({ id: d.who, t: d.time, death: d })),
+    ...hatDuels.map((x) => ({ id: x.to, t: x.t, duel: x })),
+  ].sort((a, b) => b.t - a.t);
+  const hatHist: HatEvent[] = [];
+  for (const e of hatEvents) if (!hatHist.length || hatHist[hatHist.length - 1].id !== e.id) hatHist.push(e);
+  // Hatten bæres af den seneste. count = vennens dødsfald i alt
+  const top = hatEvents[0];
+  const hat = top ? { id: top.id, death: top.death ?? null, duel: top.duel ?? null, count: deaths.filter((d) => d.who === top.id).length,
+    before: hatHist.slice(1, 6) } : null;
 
-  // Hattens hall of shame. Hatten skifter hoved, når en anden dør; den, der bærer den nu, tæller
-  // til nu. Skam-indeks = andel af hattetiden ÷ andel af bandens spilletid × 100, så den, der spiller
-  // meget (og derfor dør mere), ikke straffes for at være online: 100 = som forventet.
+  // Hattens hall of shame. Hatten skifter hoved, når en anden dør eller taber en skam-duel; den, der bærer
+  // den nu, tæller til nu. Skam-indeks = andel af hattetiden ÷ andel af bandens spilletid × 100, så den, der
+  // spiller meget (og derfor dør mere), ikke straffes for at være online: 100 = som forventet.
   const hatAcc: Record<string, { times: number; secs: number; longest: number }> = {};
-  const asc = [...deaths].reverse().filter((d) => byId[d.who] && d.time > 0);
+  const asc = [...hatEvents].reverse().filter((e) => byId[e.id] && e.t > 0);
   for (let i = 0; i < asc.length; ) {
-    const who = asc[i].who, start = asc[i].time;
+    const who = asc[i].id, start = asc[i].t;
     let j = i + 1;
-    while (j < asc.length && asc[j].who === who) j++;
-    const end = j < asc.length ? asc[j].time : Math.max(now, start);
+    while (j < asc.length && asc[j].id === who) j++;
+    const end = j < asc.length ? asc[j].t : Math.max(now, start);
     const a = (hatAcc[who] ||= { times: 0, secs: 0, longest: 0 });
     a.times++;
     a.secs += end - start;
@@ -403,7 +428,7 @@ export function buildModel(db: any, opts: { now?: number; flavor?: string } = {}
     hatStats, duelWins, duelOther, playedDays,
     loot: loot.map((l): Loot => ({ who: canon(l.friend), name: String(l.name || "?"), quality: num(l.quality), how: String(l.how || ""), zone: String(l.zone || ""), time: num(l.time) })),
     rageQuits, rageBoard,
-    hat, weekPlay, fartMatrix, fartsGiven, fartsGot, fartsRevenge, rumors: rumors.slice(0, 30), gz: countBy(list(db?.gz?.log), "from"), topKillers, milestones,
+    hat, hatDuels, weekPlay, fartMatrix, fartsGiven, fartsGot, fartsRevenge, rumors: rumors.slice(0, 30), gz: countBy(list(db?.gz?.log), "from"), topKillers, milestones,
     totals: {
       levels: people.reduce((s, p) => s + p.levels, 0),
       deaths: deaths.length,

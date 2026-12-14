@@ -80,6 +80,7 @@ local KIND_ICON = {
     ach   = IC("Spell_Shadow_AnimateDead"),
     rare  = IC("Ability_Hunter_SniperShot"),
     duel  = IC("Ability_Warrior_Challange"),
+    hat   = ns.HAT_ICON,
     stomi = IC("INV_Misc_Bag_10"),
     haan  = IC("Spell_Nature_Cyclone"),
     gz    = IC("Spell_Holy_SurgeOfLight"),
@@ -192,6 +193,13 @@ function Bar.Items(now, maxItems, maxAge)
                     if text then duels[key] = true add(d.t, key, text, nil, nil, "duel") end
                 end
             end
+        end
+    end
+
+    -- v0.42: skam-dueller (Skammens hat skifter hoved)
+    if ns.Skamduel then
+        for _, m in ipairs(ns.Skamduel.Moves()) do
+            add(m.t, "c" .. tostring(m.id), ns.Skamduel.NewsText(m, Who), nil, nil, "hat", nil, { demo = m.demo })
         end
     end
 
@@ -342,7 +350,12 @@ function Bar.TooltipLines(s, now)
     end
     local d = DeathsToday(s.name, now)
     add(L("Døde i dag"), d > 0 and ("|cffff6060" .. d .. "|r") or "0", 0.6, 0.6, 0.66)
-    if ns.HatHolder and ns.HatHolder() == s.name then add(L("Bærer |cffffd100Skammens hat|r (døde sidst)"), nil, 1, 0.5, 0.5) end
+    if ns.HatHolder and ns.HatHolder() == s.name then
+        -- v0.42: hatten kan også være kommet med en skam-duel
+        local _, _, move = ns.HatLatest()
+        add(move and L("Bærer |cffffd100Skammens hat|r (tabte en skam-duel)") or L("Bærer |cffffd100Skammens hat|r (døde sidst)"),
+            nil, 1, 0.5, 0.5)
+    end
     local st = ns.StomiHas and ns.StomiHas(s.name, now)
     if st then
         add(string.format(L("Har |cffd9b38cstomi|r (fra %s, %s tilbage)"), Name(st.from), ns.Stomi.Hours(ns.Stomi.Remaining(s.name, now))), nil, 0.85, 0.7, 0.55)
@@ -732,7 +745,7 @@ end
 -- betyder foldet ind; nil = foldet ud, som alle starter med). Foldet ind står kun den nyeste nyhed,
 -- men en vigtig nyhed folder baren ud i PEEK sek.
 -- =============================================================================
-local HOT = { death = true, gank = true, level = true, ach = true, cup = true, stomi = true, haan = true, goal = true }
+local HOT = { death = true, gank = true, level = true, ach = true, cup = true, stomi = true, haan = true, goal = true, hat = true }
 -- Tilstanden: set = nyheder, vi har set (key -> true), peekUntil = hvornår en udfoldning slutter,
 -- readyAt = hvornår login-pausen er forbi
 local fs = { seen = false, peekUntil = false, readyAt = 0 }

@@ -16,19 +16,45 @@ function Hero({ m }: { m: Model }) {
       </div>
     );
   }
-  const d = m.hat.death;
+  const d = m.hat.death, duel = m.hat.duel;
+  const nameOf = (id: string) => m.byId[id]?.name || id;
   return (
     <div className="hero">
       <div className="hatbox"><img src="/skammens-hat.png" alt="Skammens hat" /></div>
       <div>
         <div className="eyebrow">Skammens hat bæres lige nu af</div>
-        <h1><span className="who">{m.byId[m.hat.id]?.name || m.hat.id}</span></h1>
-        <p>
-          {d.char} (level {d.level}) {d.killer ? <>døde til <b>{d.killer}</b></> : "døde af ukendte årsager"}
-          {d.zone && <> i <b>{d.zone}</b></>} {ago(d.time)}. Det er dødsfald nummer {m.hat.count}. Hatten sidder fast, til en anden dør.
-        </p>
+        <h1><span className="who">{nameOf(m.hat.id)}</span></h1>
+        {duel ? (
+          <p>
+            {duel.why === "nej" ? <>Sagde nej til en duel med <b>{nameOf(duel.from)}</b></> : <>Tabte en duel til <b>{nameOf(duel.from)}</b></>}
+            {duel.zone && <> i <b>{duel.zone}</b></>} {ago(duel.t)} og fik hatten. Den sidder fast, til en anden dør eller taber en skam-duel.
+          </p>
+        ) : d && (
+          <p>
+            {d.char} (level {d.level}) {d.killer ? <>døde til <b>{d.killer}</b></> : "døde af ukendte årsager"}
+            {d.zone && <> i <b>{d.zone}</b></>} {ago(d.time)}. Det er dødsfald nummer {m.hat.count}. Hatten sidder fast, til en anden dør.
+          </p>
+        )}
         {m.hat.before.length > 0 && (
-          <div className="hat-hist">Før det: {m.hat.before.map((h, i) => <span className="chip" key={i}><Who m={m} id={h.id} /></span>)}</div>
+          <div className="hat-hist">Før det: {m.hat.before.map((h, i) => (
+            <span className={h.duel ? "chip duel" : "chip"} key={i}
+              title={h.duel ? `${h.duel.why === "nej" ? "Sagde nej til en duel med" : "Tabte en duel til"} ${nameOf(h.duel.from)}, ${ago(h.t)}` : `Døde ${ago(h.t)}`}>
+              {h.duel && <span aria-label="skam-duel">⚔️</span>}<Who m={m} id={h.id} />
+            </span>
+          ))}</div>
+        )}
+        {m.hatDuels.length > 0 && (
+          <div className="hat-duels">
+            <div className="eyebrow">Skam-dueller</div>
+            <ul>
+              {m.hatDuels.slice(0, 5).map((x, i) => (
+                <li key={i}>
+                  <Who m={m} id={x.to} /> {x.why === "nej" ? "sagde nej til en duel med" : "tabte en duel til"} <Who m={m} id={x.from} /> og fik hatten
+                  <span className="when"> · {ago(x.t)}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
       </div>
     </div>

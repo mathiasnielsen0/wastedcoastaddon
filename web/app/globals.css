@@ -84,6 +84,9 @@ button { font: inherit; }
   display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px;
   background: var(--panel); border: 1px solid var(--line); color: var(--ink); font-size: 13px;
 }
+.hat-duels { margin-top: 14px; font-size: 13px; color: var(--muted); }
+.hat-duels ul { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 3px; }
+.hat-duels .when { color: var(--muted); }
 
 /* Bandens tal */
 .totals {
