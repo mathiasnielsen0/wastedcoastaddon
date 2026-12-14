@@ -7,7 +7,7 @@ levelling-race, dødsstatistik, uheldsrating for rolls, en guldgraf, professions
 gear, reputation og drillerier (dødsannoncer, Skammens hat, Need-politiet,
 emote-angreb og held-rangering). Alt synkroniserer mellem jer.
 
-Version 0.38.0. Virker på både TBC Classic Anniversary (interface 20506) og
+Version 0.39.0. Virker på både TBC Classic Anniversary (interface 20506) og
 WoW Forever (interface 16001). Samme mappe bruges til begge.
 
 Addonet hed før WC4L. Mappen hedder stadig `WastedCoast`, så jeres gemte data,
@@ -51,7 +51,7 @@ med den nye version. Første gang med 0.4 låser addonet de trofæer op, du alle
 fortjent, uden at vise en byge af popups.
 **Alle bør opdatere**, ellers kan nogle ikke se hinandens instans-tal, trofæer
 og popups.
-**Nye filer:** `Sounds.lua`, mappen `sounds`, (fra 0.6) `Drilleri.lua`, (fra 0.7.2) mappen `media`, (fra 0.9) `Dueller.lua`, (fra 0.10) `Groups.lua` (fra 0.11) `Bank.lua` og `Gossip.lua` (fra 0.13) `Played.lua`, (fra 0.16) `Rares.lua`, (fra 0.18) `Locale.lua` og `Locale_en.lua` (fra 0.20) `Bar.lua` (fra 0.22) `Stomi.lua` og `media/stomi.tga` (fra 0.24) `Haan.lua` og `sounds/prut1.ogg`, `prut2.ogg`, `prut3.ogg` (fra 0.25) `Weekly.lua`, (fra 0.27) `Gz.lua`, (fra 0.28) `Hjemmesko.lua`, (fra 0.29) `Milestones.lua`, (fra 0.30) `Avis.lua` (fra 0.31) `Spilletid.lua` (fra 0.31.2) `Videresend.lua` og (fra 0.34) `StomiAngreb.lua` og (fra 0.37) `Lugt.lua`. Kopiér hele
+**Nye filer:** `Sounds.lua`, mappen `sounds`, (fra 0.6) `Drilleri.lua`, (fra 0.7.2) mappen `media`, (fra 0.9) `Dueller.lua`, (fra 0.10) `Groups.lua` (fra 0.11) `Bank.lua` og `Gossip.lua` (fra 0.13) `Played.lua`, (fra 0.16) `Rares.lua`, (fra 0.18) `Locale.lua` og `Locale_en.lua` (fra 0.20) `Bar.lua` (fra 0.22) `Stomi.lua` og `media/stomi.tga` (fra 0.24) `Haan.lua` og `sounds/prut1.ogg`, `prut2.ogg`, `prut3.ogg` (fra 0.25) `Weekly.lua`, (fra 0.27) `Gz.lua`, (fra 0.28) `Hjemmesko.lua`, (fra 0.29) `Milestones.lua`, (fra 0.30) `Avis.lua` (fra 0.31) `Spilletid.lua` (fra 0.31.2) `Videresend.lua` , (fra 0.34) `StomiAngreb.lua`, (fra 0.37) `Lugt.lua` og (fra 0.38) `RageQuit.lua`. Kopiér hele
 `WastedCoast`-mappen.
 
 ---
@@ -455,7 +455,7 @@ prutter. Prutterne fra hån-knappen lægges til, så Lugtemeteret viser alle pru
   matrix over, hvem der prutter på hvem.
 - Kun dine egne prutter tælles hos dig. Tallene synkroniseres til vennerne (og videre til
   websitet). Højst én prut hvert 1,5 sekund tæller.
-- **Hævnprutter** (fra 0.38): har en ven lige pruttet på dig (`/fart` eller prut-knappen),
+- **Hævnprutter** (fra 0.39): har en ven lige pruttet på dig (`/fart` eller prut-knappen),
   og prutter du tilbage inden for **2 minutter**, er det en hævnprut. Du får en besked, vennen
   får en **HÆVNPRUT**-popup, og de andre ser det i chatten. Svarer vennen igen på hævnen, er
   det en **modhævn**. Én prut giver ret til én hævn. Lugtemeteret viser, hvem der har flest
@@ -492,6 +492,24 @@ vennen har sovet (*"Sover i hjemmeskoene (AFK i 34 min. i Stormwind City)"*).
   kommer prik kun som en linje i chatten. `/wc4ever væk test` viser popuppen kun hos dig. Din egen
   lyd kan lægges ind som `vaek` i `Sounds.lua`.
 - Spillet logger selv folk ud efter lang tids AFK, så zZz når ikke altid at komme frem.
+
+### Rage quit-tælleren
+Logger du ud **inden for 2 minutter efter at du døde**, er det et rage quit. Addonet opdager det
+selv: det husker dit seneste dødsfald, og ved logout ser det efter, om du lige er død. En `/reload`
+tæller ikke.
+
+- Under selve logout kan addonet ikke sende noget, så rage quittet bliver sendt, **næste gang du
+  logger ind**. Vennerne, der er online, får en popup og en linje i chatten, fx *"Alt+F4 er også en
+  evne. Jeppe brugte den 9 sekunder efter Defias Pillager."*, og du selv bliver budt velkommen
+  tilbage med en bemærkning om dit rage quit.
+- Rage quits står i nyhederne (*"Nick rage quittede efter Hogger"*), i den daglige sladder og på
+  **skammenshat.dk** i *Rage quit-tavlen* (antal, hurtigste rage quit og det seneste).
+- **Bus Knud-bonussen:** Jeppe (Bus Knud) har rage quittet så mange gange, før tælleren fandtes, at
+  han starter med **50 rage quits** i bonus. Han står derfor som nummer 1 fra dag ét, og vil nogen
+  andre have tronen, skal de rage quitte mere end ham. Bonussen står fast i addonet og på siden, så
+  den kan ikke forsvinde, og den står i sin egen kolonne, så hans rigtige tal også kan ses.
+- `/wc4ever ragequit` viser tavlen i chatten. `ragequit test` viser popuppen kun hos dig, og
+  `ragequit fra`/`til` slår popuppen fra eller til hos dig (rage quits tælles stadig).
 
 ### Ugens pokaler (Sjov > Ugens pokaler)
 Hver **søndag kl. 20** (dansk tid, også om sommeren) kåres ugens vindere:
@@ -703,6 +721,7 @@ Uddeles automatisk og vises på kortene og under scoreboardet:
 | `/wc4ever gz [ven]` | Sig tillykke til en ven, der lige er steget i level (uden navn: den senest). `gz test` viser popuppen, `gz fra`/`til` slår gz-popups fra/til |
 | `/wc4ever væk [ven]` | Væk en ven, der sover AFK i en by (uden navn: den, der har sovet længst). `væk test` viser popuppen, `væk fra`/`til` slår vækkelyden fra/til hos dig (`vaek` og `wake` virker også) |
 | `/wc4ever lugt` | Lugtemeteret: flest prutter givet, flest fået, det værste par og flest hævnprutter |
+| `/wc4ever ragequit` | Rage quit-tavlen i chatten. `ragequit test` viser popuppen, `ragequit fra`/`til` slår popuppen fra/til hos dig (`rq` virker også) |
 | `/wc4ever prut [ven]` | Prut af en ven, der lige er død (uden navn: den senest døde). `prut test` prøver lyden, `prut fra`/`til` slår prutter mod dig fra/til, `prut tal` viser flest givet og fået |
 | `/wc4ever annonce` | Slå dødsannoncer til/fra |
 | `/wc4ever emotes` | Slå popups for emote-angreb mod dig til/fra |
@@ -920,6 +939,8 @@ python3 tests/test_gz.py WastedCoast                # gz-knappen: Gz på level-p
 python3 tests/test_gz.py WastedCoast forever        # det samme på WoW Forever
 python3 tests/test_hjemmesko.py WastedCoast         # hjemmesko-alarmen: AFK i byen, zZz på baren, prik, cooldown, slå fra og synk
 python3 tests/test_hjemmesko.py WastedCoast forever # det samme på WoW Forever
+python3 tests/test_ragequit.py WastedCoast          # rage quits: død + logout inden for 2 min., /reload, besked ved login, Bus Knud-bonus og synk
+python3 tests/test_ragequit.py WastedCoast forever  # det samme på WoW Forever
 python3 tests/test_milestones.py WastedCoast        # gruppe-milepæle: tal, stille første gang, fest, XM, dubletter, synk, demo og side
 python3 tests/test_milestones.py WastedCoast forever # det samme på WoW Forever
 python3 tests/test_avis.py WastedCoast              # avisen: øjebliksbillede, de fire rubrikker, tal, forside, level-løb, tomme rubrikker og størrelse, login, Discord og side

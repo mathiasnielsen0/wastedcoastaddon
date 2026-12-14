@@ -105,3 +105,30 @@ test("lugtemeteret: /fart-rækker og hån-knappen lægges sammen, demo og fremme
   assert.deepEqual(m.fartsGot.map((x) => [x.id, x.v]), [["b", 7], ["a", 2], ["c", 1]]);
   assert.deepEqual(m.fartsRevenge.map((x) => [x.id, x.v]), [["a", 3]], "hævnprutter uden demo og fremmede");
 });
+
+test("rage quits: Bus Knud starter som nummer 1, og dubletter tæller ikke", () => {
+  const db = {
+    group: { members: { u1: { n: "Jeppe" }, u2: { n: "Nick" } } },
+    friends: { u1: char(20), u2: char(30) },
+    ragequit: { log: [
+      { id: "u2-100", friend: "u2", t: 100, dt: 30, killer: "Hogger" },
+      { id: "u2-100", friend: "u2", t: 100, dt: 30, killer: "Hogger" },
+      { id: "u2-500", friend: "u2", t: 500, dt: 12, killer: "Ukendt" },
+      { id: "demo-Q-1", friend: "u2", t: 600, dt: 5, demo: true },
+      { id: "u1-300", friend: "u1", t: 300, dt: 80, killer: "Omgivelserne" },
+    ] },
+  };
+  const m = buildModel(db);
+  assert.equal(m.rageQuits.length, 3);
+  assert.equal(m.rageBoard[0].id, "u1");
+  assert.equal(m.rageBoard[0].total, 51);
+  assert.equal(m.rageBoard[0].bonus, 50);
+  assert.equal(m.rageBoard[0].last?.killer, "tyngdekraften");
+  assert.deepEqual([m.rageBoard[1].total, m.rageBoard[1].fastest, m.rageBoard[1].last?.killer], [2, 12, ""]);
+});
+
+test("rage quits: ingen data fra ældre versioner", () => {
+  const m = buildModel({ group: { members: { a: { n: "Jeppe" } } }, friends: { a: char(5) } });
+  assert.equal(m.rageQuits.length, 0);
+  assert.equal(m.rageBoard[0].total, 50);
+});

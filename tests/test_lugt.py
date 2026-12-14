@@ -152,7 +152,7 @@ check(printed("Lugtemeteret: flest prutter givet: Nick (10). Flest fået: Nick (
 check(printed("Værste par: Nick har pruttet 5 gange på"), "værste par")
 
 -- -----------------------------------------------------------------------------
--- Hævnprutter (v0.38)
+-- Hævnprutter (v0.39)
 -- -----------------------------------------------------------------------------
 local toasts = {}
 local realToast = ns.Toast

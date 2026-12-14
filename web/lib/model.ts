@@ -135,6 +135,16 @@ const PROGRESS: [string, "deaths" | "pvp" | "bosses" | "clears" | "wipes" | "epi
   ["epic_first", "epics", 1], ["epic10", "epics", 10], ["alts5", "alts", 5], ["gold1000", "gold", 1000],
 ];
 
+// Rage quits (RageQuit.lua): logget ud inden for 2 minutter efter et dødsfald. Bus Knud (Jeppe) har
+// rage quittet så tit, før tælleren fandtes, at han starter med RAGE_BONUS. Samme tal som i addonet.
+export const RAGE_BONUS = 50;
+export const isBusKnud = (id: string, name: string) => {
+  const n = name.toLowerCase();
+  return id === "Jeppe" || n === "jeppe" || n.includes("bus knud") || n.includes("busknud");
+};
+export type RageQuit = { who: string; t: number; dt: number; char: string; level: number | string; killer: string; zone: string };
+export type RageRow = { id: string; total: number; measured: number; bonus: number; fastest: number | null; last: RageQuit | null };
+
 // Skam-indekset tæller kun venner med mindst så mange timer spillet (ellers bliver ét dødsfald uendeligt skamfuldt)
 export const HAT_MIN_HOURS = 5;
 
@@ -309,7 +319,7 @@ export function buildModel(db: any, opts: { now?: number; flavor?: string } = {}
     return Object.entries(c).map(([id, v]) => ({ id, label: name(id), v })).sort((x, y) => y.v - x.v);
   };
   const fartsGiven = fartSum((a) => a), fartsGot = fartSum((_, b) => b);
-  // Hævnprutter (v0.38): lugt.hevn[ven] = antal, hevnDemo[ven] = demo-tal
+  // Hævnprutter (v0.39): lugt.hevn[ven] = antal, hevnDemo[ven] = demo-tal
   const hevnDemo = obj(db?.lugt?.hevnDemo), hevnMap: Record<string, number> = {};
   for (const [id, n] of Object.entries(obj(db?.lugt?.hevn))) {
     const k = canon(id), v = Math.floor(num(n));
@@ -349,6 +359,25 @@ export function buildModel(db: any, opts: { now?: number; flavor?: string } = {}
   for (const d of deaths) if (d.killer) killers[d.killer] = (killers[d.killer] || 0) + 1;
   const topKillers: Bar[] = Object.entries(killers).map(([label, v]) => ({ label, v })).sort((a, b) => b.v - a.v).slice(0, 5);
 
+  // Rage quits: ét pr. ven og logout-tidspunkt (samme ID som i addonet), nyeste først
+  const rqSeen = new Set<string>();
+  const rageQuits: RageQuit[] = [];
+  for (const e of list(db?.ragequit?.log)) {
+    if (!e || e.demo || typeof e.friend !== "string") continue;
+    const who = canon(e.friend), t = num(e.t);
+    if (!byId[who] || !t || rqSeen.has(`${who}-${t}`)) continue;
+    rqSeen.add(`${who}-${t}`);
+    rageQuits.push({ who, t, dt: num(e.dt), char: String(e.char || ""), level: e.level ?? "?",
+      killer: e.killer && e.killer !== "Ukendt" ? (e.killer === "Omgivelserne" ? "tyngdekraften" : String(e.killer)) : "", zone: String(e.zone || "") });
+  }
+  rageQuits.sort((a, b) => b.t - a.t);
+  const rageBoard: RageRow[] = people.map((p) => {
+    const mine = rageQuits.filter((r) => r.who === p.id);
+    const bonus = isBusKnud(p.id, p.name) ? RAGE_BONUS : 0;
+    return { id: p.id, measured: mine.length, bonus, total: mine.length + bonus,
+      fastest: mine.length ? Math.min(...mine.map((r) => r.dt)) : null, last: mine[0] || null };
+  }).sort((a, b) => b.total - a.total || (b.last?.t || 0) - (a.last?.t || 0));
+
   const milestones = Object.entries(obj(db?.milestones?.hit)).map(([k, v]) => {
     const [cat, goal] = k.split(":");
     return { cat, name: MILESTONE_NAMES[cat], goal: Number(goal), t: num((v as any)?.t), by: (v as any)?.by ? canon(String((v as any).by)) : "" };
@@ -358,6 +387,7 @@ export function buildModel(db: any, opts: { now?: number; flavor?: string } = {}
     people, byId, deaths, now, today: dkDay(now), flavor: opts.flavor || "",
     hatStats, duelWins, duelOther, playedDays,
     loot: loot.map((l): Loot => ({ who: canon(l.friend), name: String(l.name || "?"), quality: num(l.quality), how: String(l.how || ""), zone: String(l.zone || ""), time: num(l.time) })),
+    rageQuits, rageBoard,
     hat, weekPlay, fartMatrix, fartsGiven, fartsGot, fartsRevenge, gz: countBy(list(db?.gz?.log), "from"), topKillers, milestones,
     totals: {
       levels: people.reduce((s, p) => s + p.levels, 0),

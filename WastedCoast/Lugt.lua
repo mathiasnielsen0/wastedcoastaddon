@@ -12,16 +12,16 @@ local L = ns.L
 --   * /wc4ever lugt viser Lugtemeteret i chatten. skammenshat.dk viser det med en matrix
 --     over, hvem der prutter på hvem.
 --   * Højst én prut hvert 1,5 sekund tælles (spillet spærrer alligevel for emote-spam).
---   * v0.38: hævnprutter. Har en ven pruttet på dig (/fart eller prut-knappen), og prutter du
+--   * v0.39: hævnprutter. Har en ven pruttet på dig (/fart eller prut-knappen), og prutter du
 --     tilbage inden for 2 minutter, er det en hævnprut: du får en besked, offeret får en
 --     HÆVNPRUT-popup, og de andre ser det i chatten. Svarer offeret igen på hævnen, er det en
 --     modhævn. Én prut giver ret til én hævn. Hævnprutterne tælles pr. ven.
 --
 -- Beskeder:
 --   XF;fra;tid;til;antal;til;antal;...;!h;hævnprutter   (afsenderens egen række, hele tallet; største tal
---                                                        vinder. "!h" fra v0.38; ældre versioner springer
+--                                                        vinder. "!h" fra v0.39; ældre versioner springer
 --                                                        det over, fordi det ikke er en ven)
---   XY;fra;til;nonce;tid;hævn;hævnprutter-i-alt         (v0.38: sendes med det samme ved hver prut, så
+--   XY;fra;til;nonce;tid;hævn;hævnprutter-i-alt         (v0.39: sendes med det samme ved hver prut, så
 --                                                        offeret ved, at der er pruttet. hævn: 0 = almindelig,
 --                                                        1 = hævnprut, 2 = modhævn)
 -- db.lugt = { rows = { fra -> { til -> antal } }, t = { fra -> tid }, hevn = { ven -> antal },
@@ -40,7 +40,7 @@ ns.Lugt = Lugt
 Lugt.GAP = 1.5        -- sekunder mellem to talte prutter
 Lugt.SEND_DELAY = 20  -- så længe efter en prut sendes din række (flere prutter samles i én besked)
 Lugt.CONFIRM = 3      -- /fart med et navn: så længe venter vi på spillets egen emote-linje
-Lugt.REVENGE = 120    -- v0.38: så længe efter en vens prut på dig er din prut tilbage en hævnprut
+Lugt.REVENGE = 120    -- v0.39: så længe efter en vens prut på dig er din prut tilbage en hævnprut
 
 local function DB()
     local db = WastedCoastDB
@@ -91,7 +91,7 @@ local function ScheduleSend()
 end
 
 -- =============================================================================
--- Hævnprutter (v0.38)
+-- Hævnprutter (v0.39)
 -- =============================================================================
 -- {F} er hævneren, {T} den, der pruttede først. Ingen ejefald, så "dig" også passer.
 local REVENGE_ME = ns.LT({
