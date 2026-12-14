@@ -20,6 +20,7 @@ samme private tabel `ns` (`local _, ns = ...`).
 | `Rares.lua` | Rare mobs |
 | `Stomi.lua` | Stomi-fælden |
 | `Haan.lua` | Hån-knappen (prutter) |
+| `Lugt.lua` | Lugtemeteret: tæller dine `/fart` på vennerne (hook på `DoEmote`) |
 | `Gz.lua` | Gz-knappen (tillykke med levelet) |
 | `Hjemmesko.lua` | Hjemmesko-alarmen: zZz på sovende AFK-venner og vækkelyd |
 | `Weekly.lua` | Ugens pokaler |

@@ -7,7 +7,7 @@ levelling-race, dødsstatistik, uheldsrating for rolls, en guldgraf, professions
 gear, reputation og drillerier (dødsannoncer, Skammens hat, Need-politiet,
 emote-angreb og held-rangering). Alt synkroniserer mellem jer.
 
-Version 0.36.5. Virker på både TBC Classic Anniversary (interface 20506) og
+Version 0.37.0. Virker på både TBC Classic Anniversary (interface 20506) og
 WoW Forever (interface 16001). Samme mappe bruges til begge.
 
 Addonet hed før WC4L. Mappen hedder stadig `WastedCoast`, så jeres gemte data,
@@ -51,7 +51,7 @@ med den nye version. Første gang med 0.4 låser addonet de trofæer op, du alle
 fortjent, uden at vise en byge af popups.
 **Alle bør opdatere**, ellers kan nogle ikke se hinandens instans-tal, trofæer
 og popups.
-**Nye filer:** `Sounds.lua`, mappen `sounds`, (fra 0.6) `Drilleri.lua`, (fra 0.7.2) mappen `media`, (fra 0.9) `Dueller.lua`, (fra 0.10) `Groups.lua` (fra 0.11) `Bank.lua` og `Gossip.lua` (fra 0.13) `Played.lua`, (fra 0.16) `Rares.lua`, (fra 0.18) `Locale.lua` og `Locale_en.lua` (fra 0.20) `Bar.lua` (fra 0.22) `Stomi.lua` og `media/stomi.tga` (fra 0.24) `Haan.lua` og `sounds/prut1.ogg`, `prut2.ogg`, `prut3.ogg` (fra 0.25) `Weekly.lua`, (fra 0.27) `Gz.lua`, (fra 0.28) `Hjemmesko.lua`, (fra 0.29) `Milestones.lua`, (fra 0.30) `Avis.lua` (fra 0.31) `Spilletid.lua` (fra 0.31.2) `Videresend.lua` og (fra 0.34) `StomiAngreb.lua`. Kopiér hele
+**Nye filer:** `Sounds.lua`, mappen `sounds`, (fra 0.6) `Drilleri.lua`, (fra 0.7.2) mappen `media`, (fra 0.9) `Dueller.lua`, (fra 0.10) `Groups.lua` (fra 0.11) `Bank.lua` og `Gossip.lua` (fra 0.13) `Played.lua`, (fra 0.16) `Rares.lua`, (fra 0.18) `Locale.lua` og `Locale_en.lua` (fra 0.20) `Bar.lua` (fra 0.22) `Stomi.lua` og `media/stomi.tga` (fra 0.24) `Haan.lua` og `sounds/prut1.ogg`, `prut2.ogg`, `prut3.ogg` (fra 0.25) `Weekly.lua`, (fra 0.27) `Gz.lua`, (fra 0.28) `Hjemmesko.lua`, (fra 0.29) `Milestones.lua`, (fra 0.30) `Avis.lua` (fra 0.31) `Spilletid.lua` (fra 0.31.2) `Videresend.lua` og (fra 0.34) `StomiAngreb.lua` og (fra 0.37) `Lugt.lua`. Kopiér hele
 `WastedCoast`-mappen.
 
 ---
@@ -443,6 +443,19 @@ laver din karakter også spillets egen `/fart` på vennen.
 - **Nye lydfiler kræver, at spillet genstartes helt** efter opdateringen. `/reload` er
   ikke nok, før WoW kan finde pruttefilerne.
 
+### Lugtemeteret: hvem prutter mest?
+
+Hver gang du laver spillets egen `/fart` på en af vennernes karakterer, tæller addonet det.
+Det virker med `/fart` på dit target, `/fart nickchar` med et navn og emote-angrebet, der
+prutter. Prutterne fra hån-knappen lægges til, så Lugtemeteret viser alle prutter.
+
+- `/wc4ever lugt` viser i chatten, hvem der har pruttet flest gange, hvem der er blevet
+  pruttet af flest gange, og det værste par.
+- [skammenshat.dk](https://skammenshat.dk) har en Lugtemeter-sektion med begge lister og en
+  matrix over, hvem der prutter på hvem.
+- Kun dine egne prutter tælles hos dig. Tallene synkroniseres til vennerne (og videre til
+  websitet). Højst én prut hvert 1,5 sekund tæller.
+
 ### Gz-knappen: sig tillykke med levelet
 Prutternes venlige modstykke. Når en ven stiger i level, har level-popuppen en lille **Gz**-knap.
 Et klik sender vennen en hilsen, fx *"Mathias klapper ad dig. Level 31!"* eller *"Mathias
@@ -684,6 +697,7 @@ Uddeles automatisk og vises på kortene og under scoreboardet:
 | `/wc4ever stomistat` | Stomi-statistik: hvem falder, hvem lægger fælder, og hvilken fælde virker bedst |
 | `/wc4ever gz [ven]` | Sig tillykke til en ven, der lige er steget i level (uden navn: den senest). `gz test` viser popuppen, `gz fra`/`til` slår gz-popups fra/til |
 | `/wc4ever væk [ven]` | Væk en ven, der sover AFK i en by (uden navn: den, der har sovet længst). `væk test` viser popuppen, `væk fra`/`til` slår vækkelyden fra/til hos dig (`vaek` og `wake` virker også) |
+| `/wc4ever lugt` | Lugtemeteret: flest prutter givet, flest fået og det værste par |
 | `/wc4ever prut [ven]` | Prut af en ven, der lige er død (uden navn: den senest døde). `prut test` prøver lyden, `prut fra`/`til` slår prutter mod dig fra/til, `prut tal` viser flest givet og fået |
 | `/wc4ever annonce` | Slå dødsannoncer til/fra |
 | `/wc4ever emotes` | Slå popups for emote-angreb mod dig til/fra |
@@ -781,6 +795,8 @@ Derudover:
   ikke straffes for at være online. 100 er som forventet, over 100 er ekstra skam.
 - **No-lifer-kalenderen**: timer spillet pr. dag for hver ven (fra Rangliste > Timer pr. dag).
 - **Duel-matrix**: hvem har slået hvem i dueller.
+- **Lugtemeteret**: hvem har pruttet flest gange, hvem er blevet pruttet af flest gange, og
+  hvem prutter på hvem (`/fart` på hinanden og hån-knappen).
 - **En side for hver ven** (klik på navnet): alle karakterer, dødsfald, ærkefjender, loot, stor
   guldgraf, kalender, dueller og de trofæer, man er tættest på.
 
@@ -893,6 +909,8 @@ python3 tests/test_news.py WastedCoast              # nyhedspanelet i hovedvindu
 python3 tests/test_news.py WastedCoast forever      # det samme på WoW Forever
 python3 tests/test_haan.py WastedCoast              # hån-knappen: prut på dødsannoncen, cooldown, spam-værn, slå fra, nyheder og synk
 python3 tests/test_haan.py WastedCoast forever      # det samme på WoW Forever
+python3 tests/test_lugt.py WastedCoast              # Lugtemeteret: /fart tælles, navne bekræftes, XF-synk, oversigt og demo
+python3 tests/test_lugt.py WastedCoast forever      # det samme på WoW Forever
 python3 tests/test_gz.py WastedCoast                # gz-knappen: Gz på level-popuppen, cooldown, spam-værn, slå fra, baren og synk
 python3 tests/test_gz.py WastedCoast forever        # det samme på WoW Forever
 python3 tests/test_hjemmesko.py WastedCoast         # hjemmesko-alarmen: AFK i byen, zZz på baren, prik, cooldown, slå fra og synk

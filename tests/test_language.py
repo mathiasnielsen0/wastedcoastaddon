@@ -77,7 +77,7 @@ for i = 1, #ns.pages do pcall(ns.ShowTab, i) hoverAll() end
 for _, c in ipairs({ "status", "sound", "toast", "loottoast", "raretoast", "kanal", "minimap", "stil",
                      "announce", "annonce", "emotes", "sladder fra", "sladder til", "bar fold" }) do slash(c) slash(c) end
 for _, c in ipairs({ "testtoast", "testannonce", "test", "testloot", "loot", "loot epic", "loot rare", "efternavn",
-                     "angrib", "angrib nick", "sound death", "sound xyz", "reset", "hjælp", "sync", "sladder", "gz test", "gz fra", "gz til", "gz nick", "gz",
+                     "angrib", "angrib nick", "sound death", "sound xyz", "reset", "hjælp", "sync", "sladder", "lugt", "gz test", "gz fra", "gz til", "gz nick", "gz",
                      "væk test", "væk fra", "væk til", "væk nick", "væk", "wake", "milepæle", "milepæle test", "milepæle fra", "milepæle til",
                      "avis", "avis fra", "avis til", "avis discord", "timer", "hours",
                      "stomi", "stomi test loot", "stomi test quest", "stomi test summon", "stomi nick loot", "stomitest", "stomitest 5", "stomitest 6", "stomistat" }) do
@@ -103,6 +103,9 @@ Fire("CHAT_MSG_ADDON", "WCOAST", "XM;Nick;haan;10;" .. NOW .. ";Mathias;", "GUIL
 -- v0.31: spilletid pr. dag fra en ven, og grafen i "Samlet"
 Fire("CHAT_MSG_ADDON", "WCOAST", "XP;Nick;" .. ns.PlayedDays.Day() .. "=3600", "GUILD", "Nickchar")
 ns.PlayedDays.ui.mode = 2
+-- v0.37: Lugtemeteret fra en ven, og oversigten i chatten
+Fire("CHAT_MSG_ADDON", "WCOAST", "XF;Nick;" .. NOW .. ";Jeppe;4;Mathias;2", "GUILD", "Nickchar")
+pcall(slash, "lugt")
 RunTimers()
 hoverAll()
 for i = 1, #ns.pages do pcall(ns.ShowTab, i) end

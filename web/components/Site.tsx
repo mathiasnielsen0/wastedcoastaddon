@@ -132,8 +132,7 @@ function Columns({ m }: { m: Model }) {
       </div>
       <div className="col">
         <h2>Drillerier</h2>
-        {m.farts.length > 0 && <div className="minor first"><h3>Flest prutter sendt</h3><HBars m={m} items={m.farts.slice(0, 6)} unit={fmt} /></div>}
-        {m.gz.length > 0 && <div className="minor"><h3>Flest &quot;Gz&quot; sagt</h3><HBars m={m} items={m.gz.slice(0, 6)} unit={fmt} /></div>}
+        {m.gz.length > 0 && <div className="minor first"><h3>Flest &quot;Gz&quot; sagt</h3><HBars m={m} items={m.gz.slice(0, 6)} unit={fmt} /></div>}
         {m.milestones.length > 0 && (
           <div className="minor"><h3>Bandens milepæle</h3>
             <ul className="feed">
@@ -227,6 +226,54 @@ export function DuelMatrix({ m }: { m: Model }) {
           </tbody>
         </table>
       </div>
+    </section>
+  );
+}
+
+// Lugtemeteret: hvem prutter mest, hvem bliver pruttet mest på, og hvem på hvem (rækken prutter på kolonnen)
+export function Lugtemeter({ m }: { m: Model }) {
+  if (!m.fartsGiven.length) return null;
+  const f = (a: string, b: string) => m.fartMatrix[a]?.[b] || 0;
+  const ids = m.people.map((p) => p.id).filter((id) => m.fartMatrix[id] || m.people.some((q) => f(q.id, id)));
+  const given = Object.fromEntries(m.fartsGiven.map((x) => [x.id, x.v]));
+  const got = Object.fromEntries(m.fartsGot.map((x) => [x.id, x.v]));
+  const order = [...ids].sort((a, b) => (given[b] || 0) - (given[a] || 0) || (got[b] || 0) - (got[a] || 0));
+  const max = Math.max(1, ...ids.flatMap((a) => ids.map((b) => f(a, b))));
+  let worst = { a: "", b: "", n: 0 };
+  for (const a of ids) for (const b of ids) if (f(a, b) > worst.n) worst = { a, b, n: f(a, b) };
+  return (
+    <section id="lugtemeter">
+      <h2>Lugtemeteret <small>Alle /fart på hinanden og prutterne fra hån-knappen</small></h2>
+      <div className="lugt-top">
+        <div className="minor first"><h3>Har pruttet flest gange</h3><HBars m={m} items={m.fartsGiven.slice(0, 8)} unit={fmt} /></div>
+        <div className="minor first"><h3>Er blevet pruttet af flest gange</h3><HBars m={m} items={m.fartsGot.slice(0, 8)} unit={fmt} /></div>
+      </div>
+      <div className="tablewrap">
+        <table className="duels farts">
+          <thead>
+            <tr><th>Prutter på</th>{order.map((b) => <th key={b} className="opp"><Who m={m} id={b} /></th>)}<th>I alt</th></tr>
+          </thead>
+          <tbody>
+            {order.map((a) => (
+              <tr key={a}>
+                <td><Who m={m} id={a} /></td>
+                {order.map((b) => {
+                  if (a === b) return <td key={b} className="self" aria-label="Sig selv" />;
+                  const n = f(a, b);
+                  if (!n) return <td key={b} className="none">–</td>;
+                  return <td key={b} style={{ background: `rgba(140, 190, 60, ${(0.08 + 0.42 * (n / max)).toFixed(2)})` }}
+                    title={`${m.byId[a]?.name} har pruttet ${n} gange på ${m.byId[b]?.name}`}>{n}</td>;
+                })}
+                <td className="tot">{given[a] || 0}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {worst.n > 1 && (
+        <p className="note">Værste par: <Who m={m} id={worst.a} /> har pruttet <b>{worst.n} gange</b> på <Who m={m} id={worst.b} />.
+          Rækken er den, der prutter, kolonnen den, der må holde sig for næsen.</p>
+      )}
     </section>
   );
 }
@@ -337,6 +384,7 @@ export default function Site({ m, meta }: { m: Model; meta: Meta }) {
       <NoLifer m={m} />
       <Columns m={m} />
       <DuelMatrix m={m} />
+      <Lugtemeter m={m} />
       <Trophies m={m} />
       <footer>Data kommer fra WC4ever-addonet og opdateres, når nogen logger ud eller skriver /reload.</footer>
     </div>

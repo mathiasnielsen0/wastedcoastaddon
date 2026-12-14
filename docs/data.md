@@ -50,6 +50,7 @@ felter med `db.x = db.x or {}` første gang, det bruger dem.
 | `rareLog`, `rareKills` | `Rares.lua` |
 | `stomi` (`log`, `lastSent`; fra v0.34 `armed[giver]` = angreb, der venter hos mig, `out[ven]` = mine lagte angreb og `autoLootOld` = auto-loot var til, før en mob-fælde slog det fra) | `Stomi.lua`, `StomiAngreb.lua` |
 | `haan` | `Haan.lua` |
+| `lugt` (`rows[fra][til]` = antal /fart, hver ven ejer sin egen række; `t[fra]` = sidst ændret; `rows[ven].demo` = demo) | `Lugt.lua` |
 | `gz` | `Gz.lua` |
 | `hjemmesko` (kun `log`; AFK-tilstanden ligger kun i sessionen) | `Hjemmesko.lua` |
 | `weekly` | `Weekly.lua` |

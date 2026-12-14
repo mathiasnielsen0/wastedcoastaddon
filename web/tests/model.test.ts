@@ -87,3 +87,20 @@ test("timer pr. dag og næste trofæ", () => {
   assert.deepEqual([d.id, d.cur, d.goal], ["deaths50", 12, 50]);
   assert.equal(m.byId.a.next.filter((t) => t.id.startsWith("death")).length, 1);
 });
+
+test("lugtemeteret: /fart-rækker og hån-knappen lægges sammen, demo og fremmede springes over (v0.37)", () => {
+  const db = {
+    group: { members: { a: { n: "A" }, b: { n: "B" }, c: { n: "C" } } },
+    friends: { a: ven("MAGE", 20, 0), b: ven("ROGUE", 20, 0), c: ven("PRIEST", 20, 0) },
+    lugt: { rows: {
+      a: { b: 5, c: 1, a: 9, x: 4 },
+      b: { a: 2 },
+      c: { a: 50, demo: true },
+    } },
+    haan: { log: [{ from: "a", to: "b" }, { from: "c", to: "b" }, { from: "c", to: "a", demo: true }] },
+  };
+  const m = buildModel(db);
+  assert.deepEqual(m.fartMatrix, { a: { b: 6, c: 1 }, b: { a: 2 }, c: { b: 1 } });
+  assert.deepEqual(m.fartsGiven.map((x) => [x.id, x.v]), [["a", 7], ["b", 2], ["c", 1]]);
+  assert.deepEqual(m.fartsGot.map((x) => [x.id, x.v]), [["b", 7], ["a", 2], ["c", 1]]);
+});

@@ -1319,4 +1319,9 @@ ns.EN = {
     [" |cff9aa0a6(version ukendt)|r"] = " |cff9aa0a6(version unknown)|r",
     ["  Videresendelse siden login: %d resuméer fra andre, %d beskeder sendt videre, %d karakterer modtaget (%d brugt, resten var ældre)."] = "  Relaying since login: %d summaries from others, %d messages relayed, %d characters received (%d used, the rest were older).",
     ["  Din version: v%s. Rødt = ældre end din. Videresendelse kræver 0.31.2 hos begge."] = "  Your version: v%s. Red = older than yours. Relaying needs 0.31.2 on both sides.",
+    -- v0.37: Lugtemeteret (Lugt.lua)
+    ["  /wc4ever lugt         - Lugtemeteret: hvem prutter mest, og hvem bliver pruttet mest på"] = "  /wc4ever smell        - The smell-o-meter: who farts the most, and who gets farted on the most",
+    ["Lugtemeteret står på nul. Prut på en ven med |cffffd100/fart|r."] = "The smell-o-meter reads zero. Fart at a friend with |cffffd100/fart|r.",
+    ["Lugtemeteret: flest prutter givet: %s (%d). Flest fået: %s (%d)."] = "Smell-o-meter: most farts given: %s (%d). Most received: %s (%d).",
+    ["Værste par: %s har pruttet %d gange på %s."] = "Worst pair: %s has farted %d times at %s.",
 }

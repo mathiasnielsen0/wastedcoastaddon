@@ -300,3 +300,7 @@ i.nm { background: repeating-linear-gradient(45deg, var(--panel-2) 0 2px, transp
   .progress li { grid-template-columns: 1fr 70px; }
   .progress .t { grid-column: 1 / -1; grid-row: 2; }
 }
+
+/* Lugtemeteret */
+.lugt-top { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px 28px; margin-bottom: 14px; }
+table.farts td:not(:first-child):not(.tot):not(.none):not(.self) { color: #d9f0a8; font-weight: 700; }

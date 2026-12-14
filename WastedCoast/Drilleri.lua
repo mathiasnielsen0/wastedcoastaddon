@@ -653,6 +653,10 @@ function ns.HandlePrankMessage(kind, t)
         -- v0.30.1: prut-nægtere (Haan.lua)
         if ns.HandleHaanStatus then ns.HandleHaanStatus(t) end
 
+    elseif kind == "XF" then
+        -- v0.37: Lugtemeteret (Lugt.lua)
+        if ns.HandleLugtMessage then ns.HandleLugtMessage(t) end
+
     elseif kind == "XG" then
         -- v0.27: gz (Gz.lua)
         if ns.HandleGzMessage then ns.HandleGzMessage(t) end
@@ -722,6 +726,8 @@ function ns.SendPrankExtras(light)
     if ns.Milestones then ns.Milestones.SendLog(light) end
     -- v0.30.1: er du prut-nægter?
     if ns.Haan and ns.Haan.SendStatus then ns.Haan.SendStatus() end
+    -- v0.37: dine prutter til Lugtemeteret (én kort besked)
+    if ns.Lugt then ns.Lugt.SendRow() end
     -- Den lette synk (hvert 10. minut) springer historikken over: den sendes, når den sker
     if light then return end
     if ns.SendDuels then ns.SendDuels() end
@@ -1070,6 +1076,7 @@ function ns.MakePrankDemo()
     if ns.MakeBankDemo then ns.MakeBankDemo() end
     if ns.Stomi then ns.Stomi.MakeDemo() end
     if ns.Haan then ns.Haan.MakeDemo() end
+    if ns.Lugt then ns.Lugt.MakeDemo() end
     if ns.Gz then ns.Gz.MakeDemo() end
     if ns.Hjemmesko then ns.Hjemmesko.MakeDemo() end
     if ns.Milestones then ns.Milestones.MakeDemo() end
@@ -1082,6 +1089,7 @@ function ns.ClearPrankDemo()
     if ns.ClearBankDemo then ns.ClearBankDemo() end
     if ns.Stomi then ns.Stomi.ClearDemo() end
     if ns.Haan then ns.Haan.ClearDemo() end
+    if ns.Lugt then ns.Lugt.ClearDemo() end
     if ns.Gz then ns.Gz.ClearDemo() end
     if ns.Hjemmesko then ns.Hjemmesko.ClearDemo() end
     if ns.Milestones then ns.Milestones.ClearDemo() end
@@ -1105,6 +1113,7 @@ function ns.ResetPranks()
     if ns.ResetBank then ns.ResetBank() end
     if ns.Stomi then ns.Stomi.Reset() end
     if ns.Haan then ns.Haan.Reset() end
+    if ns.Lugt then ns.Lugt.Reset() end
     if ns.Gz then ns.Gz.Reset() end
     if ns.Hjemmesko then ns.Hjemmesko.Reset() end
     if ns.Milestones then ns.Milestones.Reset() end
@@ -1144,6 +1153,7 @@ function ns.PrankSlash(cmd, arg)
     local db = DB()
     if ns.StomiSlash and ns.StomiSlash(cmd, arg) then return true end
     if ns.HaanSlash and ns.HaanSlash(cmd, arg) then return true end
+    if ns.LugtSlash and ns.LugtSlash(cmd, arg) then return true end
     if ns.GzSlash and ns.GzSlash(cmd, arg) then return true end
     if ns.HjemmeskoSlash and ns.HjemmeskoSlash(cmd, arg) then return true end
     if ns.MilestonesSlash and ns.MilestonesSlash(cmd, arg) then return true end

@@ -69,6 +69,7 @@ local function DB()
     db.haan.lastSent = nil   -- gammel version gemte GetTime-tid i db; den giver timelange ventetider efter genstart
     return db, db.haan
 end
+Haan.DB = DB   -- v0.37: Lugtemeteret (Lugt.lua) lægger prutterne herfra til
 local lastSent   -- GetTime() for din seneste afsendelse, kun i denne session
 
 -- Vennens klasse: den karakter med højest level
@@ -268,7 +269,12 @@ function ns.HaanSend(friend)
     Haan.Play(e.snd, db.me)
     -- Spillets egen /fart, hvis vennen står lige ved siden af
     local unit = FriendUnit(friend)
-    if unit and DoEmote then pcall(DoEmote, "FART", unit) end
+    -- (Lugtemeteret skal ikke tælle den igen: den står allerede i loggen)
+    if unit and DoEmote then
+        if ns.Lugt then ns.Lugt.skip = true end
+        pcall(DoEmote, "FART", unit)
+        if ns.Lugt then ns.Lugt.skip = nil end
+    end
     Print("|cffd9a05b" .. string.format(L("Du pruttede af %s."), Name(friend)) .. "|r")
     return true
 end

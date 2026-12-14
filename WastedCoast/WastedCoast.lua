@@ -144,6 +144,8 @@ local addonName, ns = ...
 --             item fra loot-historikken med krævet level højst 7 under ens eget
 --   * v0.36.4: stomi: i loot-rollet bliver itemmet til en stomipose, i samme øjeblik man trykker Need/Greed ned
 --   * v0.36.5: toasts rykker ned under Blizzards popups (fx Release Spirit), så de ikke dækker knapperne
+--   * v0.37.0: Lugtemeteret (Lugt.lua): spillets egen /fart på en vens karakter tælles (XF-beskeden med ens egen
+--             række: til;antal). /wc4ever lugt og skammenshat.dk viser flest givet, flest fået og hvem på hvem
 -- =============================================================================
 
 local PREFIX = "WCOAST"   -- addon-besked prefix (max 16 tegn)
@@ -8296,6 +8298,7 @@ SlashCmdList["WASTEDCOAST"] = function(input)
         print(ns.L("  /wc4ever angrib <ven> - send et emote-angreb til en ven"))
         print(ns.L("  /wc4ever stomi <ven>  - sæt en stomi-fælde for en ven  (|cffffd100stomi test|r, |cffffd100stomi fra|r)"))
         print(ns.L("  /wc4ever prut [ven]   - prut af en ven, der lige er død  (|cffffd100prut test|r, |cffffd100prut fra|r, |cffffd100prut tal|r)"))
+        print(ns.L("  /wc4ever lugt         - Lugtemeteret: hvem prutter mest, og hvem bliver pruttet mest på"))
         print(ns.L("  /wc4ever væk [ven]    - væk en ven, der sover AFK i en by  (|cffffd100væk test|r, |cffffd100væk fra|r)"))
         print(ns.L("  /wc4ever annonce      - slå dødsannoncer til/fra"))
         print(ns.L("  /wc4ever emotes       - slå popups for emote-angreb mod dig til/fra"))

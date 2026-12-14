@@ -288,6 +288,28 @@ export function buildModel(db: any, opts: { now?: number; flavor?: string } = {}
     if (n) (duelWins[x.id] ||= {})[y.id] = n;
   }
 
+  // Lugtemeteret (Lugt.lua, v0.37): /fart-emotes på hinanden, lugt.rows[fra][til] = antal (hver ven ejer sin række),
+  // plus prutterne fra hån-knappen (haan.log). fartMatrix[fra][til] = alle prutter fra den ene på den anden.
+  const fartMatrix: Record<string, Record<string, number>> = {};
+  const addFart = (fromRaw: any, toRaw: any, n: number) => {
+    if (typeof fromRaw !== "string" || typeof toRaw !== "string" || !(n > 0)) return;
+    const a = canon(fromRaw), b = canon(toRaw);
+    if (!byId[a] || !byId[b] || a === b) return;
+    (fartMatrix[a] ||= {})[b] = (fartMatrix[a][b] || 0) + n;
+  };
+  for (const [from, row] of Object.entries(obj(db?.lugt?.rows))) {
+    const r = obj(row);
+    if (r.demo) continue;
+    for (const [to, n] of Object.entries(r)) if (to !== "demo") addFart(from, to, Math.floor(num(n)));
+  }
+  for (const e of list(db?.haan?.log)) if (e && !e.demo) addFart(e.from, e.to, 1);
+  const fartSum = (pick: (a: string, b: string, n: number) => string): Bar[] => {
+    const c: Record<string, number> = {};
+    for (const [a, row] of Object.entries(fartMatrix)) for (const [b, n] of Object.entries(row)) { const k = pick(a, b, n); c[k] = (c[k] || 0) + n; }
+    return Object.entries(c).map(([id, v]) => ({ id, label: name(id), v })).sort((x, y) => y.v - x.v);
+  };
+  const fartsGiven = fartSum((a) => a), fartsGot = fartSum((_, b) => b);
+
   // Timer pr. dag (Spilletid.lua): playedDay[ven][dagnummer] = sekunder
   const playedDays: Record<string, Record<number, number>> = {};
   for (const [id, days] of Object.entries(obj(db?.playedDay))) {
@@ -329,7 +351,7 @@ export function buildModel(db: any, opts: { now?: number; flavor?: string } = {}
     people, byId, deaths, now, today: dkDay(now), flavor: opts.flavor || "",
     hatStats, duelWins, duelOther, playedDays,
     loot: loot.map((l): Loot => ({ who: canon(l.friend), name: String(l.name || "?"), quality: num(l.quality), how: String(l.how || ""), zone: String(l.zone || ""), time: num(l.time) })),
-    hat, weekPlay, farts: countBy(list(db?.haan?.log), "from"), gz: countBy(list(db?.gz?.log), "from"), topKillers, milestones,
+    hat, weekPlay, fartMatrix, fartsGiven, fartsGot, gz: countBy(list(db?.gz?.log), "from"), topKillers, milestones,
     totals: {
       levels: people.reduce((s, p) => s + p.levels, 0),
       deaths: deaths.length,
