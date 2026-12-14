@@ -3,8 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { Header, NeedRec } from "@/components/Site";
-import { DayCell, GoldChart, HBars, HeatLegend, Who } from "@/components/ui";
-import { CLASS_NAMES, type Bar, type Model, type Person } from "@/lib/model";
+import { DayCell, DeathTags, GoldChart, HBars, HeatLegend, Who, deathCatBars } from "@/components/ui";
+import { CLASS_NAMES, countDeaths, type Bar, type Model, type Person } from "@/lib/model";
 import { load } from "@/lib/load";
 import { ago, dur, fmt, goldOf, hrs } from "@/lib/format";
 
@@ -187,13 +187,14 @@ export default async function VenPage({ params, searchParams }: Props) {
           <ul className="feed scroll">
             {deaths.map((d, i) => (
               <li key={i}>
-                <span className="what">{d.killer ? `Døde til ${d.killer}` : "Døde"}{d.pvp && <span className="pvp">PvP</span>}</span>
+                <span className="what">{d.killer ? `Døde til ${d.killer}` : "Døde"}<DeathTags d={d} /></span>
                 <span className="when">{ago(d.time)}</span>
                 <span className="sub">{d.char}, level {d.level}{d.zone && ` · ${d.zone}`}</span>
               </li>
             ))}
             {!deaths.length && <li>Ingen døde endnu. Mistænkeligt.</li>}
           </ul>
+          {deaths.length > 0 && <div className="minor"><h3>Dødsfald efter type</h3><HBars items={deathCatBars(countDeaths(deaths))} unit={(v) => `${v}×`} /></div>}
           {nemesis.length > 0 && <div className="minor"><h3>Ærkefjender</h3><HBars items={nemesis} unit={(v) => `${v}×`} /></div>}
           {deadly.length > 0 && <div className="minor"><h3>Farligste steder</h3><HBars items={deadly} unit={(v) => `${v}×`} /></div>}
         </div>

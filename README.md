@@ -7,7 +7,7 @@ levelling-race, dødsstatistik, uheldsrating for rolls, en guldgraf, professions
 gear, reputation og drillerier (dødsannoncer, Skammens hat, Need-politiet,
 emote-angreb og held-rangering). Alt synkroniserer mellem jer.
 
-Version 0.42.1. Virker på både TBC Classic Anniversary (interface 20506) og
+Version 0.43.0. Virker på både TBC Classic Anniversary (interface 20506) og
 WoW Forever (interface 16001). Samme mappe bruges til begge.
 
 Addonet hed før WC4L. Mappen hedder stadig `WastedCoast`, så jeres gemte data,
@@ -51,7 +51,7 @@ med den nye version. Første gang med 0.4 låser addonet de trofæer op, du alle
 fortjent, uden at vise en byge af popups.
 **Alle bør opdatere**, ellers kan nogle ikke se hinandens instans-tal, trofæer
 og popups.
-**Nye filer:** `Sounds.lua`, mappen `sounds`, (fra 0.6) `Drilleri.lua`, (fra 0.7.2) mappen `media`, (fra 0.9) `Dueller.lua`, (fra 0.10) `Groups.lua` (fra 0.11) `Bank.lua` og `Gossip.lua` (fra 0.13) `Played.lua`, (fra 0.16) `Rares.lua`, (fra 0.18) `Locale.lua` og `Locale_en.lua` (fra 0.20) `Bar.lua` (fra 0.22) `Stomi.lua` og `media/stomi.tga` (fra 0.24) `Haan.lua` og `sounds/prut1.ogg`, `prut2.ogg`, `prut3.ogg` (fra 0.25) `Weekly.lua`, (fra 0.27) `Gz.lua`, (fra 0.28) `Hjemmesko.lua`, (fra 0.29) `Milestones.lua`, (fra 0.30) `Avis.lua` (fra 0.31) `Spilletid.lua` (fra 0.31.2) `Videresend.lua` , (fra 0.34) `StomiAngreb.lua`, (fra 0.37) `Lugt.lua`, (fra 0.38) `RageQuit.lua`, (fra 0.40) `Boers.lua`, (fra 0.41) `Rygte.lua` og (fra 0.42) `Skamduel.lua`. Kopiér hele
+**Nye filer:** `Sounds.lua`, mappen `sounds`, (fra 0.6) `Drilleri.lua`, (fra 0.7.2) mappen `media`, (fra 0.9) `Dueller.lua`, (fra 0.10) `Groups.lua` (fra 0.11) `Bank.lua` og `Gossip.lua` (fra 0.13) `Played.lua`, (fra 0.16) `Rares.lua`, (fra 0.18) `Locale.lua` og `Locale_en.lua` (fra 0.20) `Bar.lua` (fra 0.22) `Stomi.lua` og `media/stomi.tga` (fra 0.24) `Haan.lua` og `sounds/prut1.ogg`, `prut2.ogg`, `prut3.ogg` (fra 0.25) `Weekly.lua`, (fra 0.27) `Gz.lua`, (fra 0.28) `Hjemmesko.lua`, (fra 0.29) `Milestones.lua`, (fra 0.30) `Avis.lua` (fra 0.31) `Spilletid.lua` (fra 0.31.2) `Videresend.lua` , (fra 0.34) `StomiAngreb.lua`, (fra 0.37) `Lugt.lua`, (fra 0.38) `RageQuit.lua`, (fra 0.40) `Boers.lua`, (fra 0.41) `Rygte.lua`, (fra 0.42) `Skamduel.lua` og (fra 0.43) `Dodstyper.lua`. Kopiér hele
 `WastedCoast`-mappen.
 
 ---
@@ -185,6 +185,30 @@ PvP), under Karakterer og Spilletid (fx "9+3" = 9 PvE og 3 PvP), i deaths/hr
 seneste dødsfald. PvP-dødsfald får deres egne dødsannoncer, trofæerne *Ganket* og
 *Kanonføde* og titlen **Gank-offeret**. Dødsfald fra før 0.15 tæller som PvE.
 
+### Dødsfald efter type
+Fra 0.43 får hvert dødsfald også en type:
+
+| Type | Hvornår |
+|---|---|
+| **Raid** | Død inde i en raid (også fald og lava derinde) |
+| **Dungeon** | Død inde i en dungeon |
+| **PvP** | Slået ihjel af en spiller, eller død i en battleground eller arena. PvP vinder over alt andet |
+| **Open world** | Slået ihjel af et mob ude i verden (eller af noget ukendt) |
+| **Omgivelser** | Fald, drukning, udmattelse og lava ude i verden |
+
+Oven i typen kan et dødsfald få mærket **Ankh** eller **Soulstone**: du kom tilbage på stedet med
+shamanens Reincarnation (Ankh) eller en warlocks Soulstone uden at løbe tilbage til liget. Addonet ser
+det, når du trykker på knappen i døds-popuppen, og sender det til vennerne. Bliver du genoplivet af en
+anden (priest, paladin, druid), er det ikke Ankh/Soulstone.
+
+**Skammens hat:** et Ankh/Soulstone-dødsfald tæller stadig som et dødsfald (kirkegården, tal,
+trofæer), men det flytter ikke hatten. Hatten er til den, der skulle løbe hele vejen tilbage til
+liget. Den, der havde hatten før, får den igen, så snart beskeden om Ankh/Soulstone kommer.
+
+Typerne står i dødsstatistikken under Død, som mærker ved seneste dødsfald (fx `[Raid]`,
+`[Soulstone]`), i dødsbeskeden i chatten og i tooltippen på hver vens kort. Dødsfald fra før 0.43
+gættes ud fra zonen (kendte raids og dungeons). Ankh/Soulstone kan ikke gættes bagud.
+
 ### Karakterer
 Vælg en ven til venstre og se **alle karakterer vedkommende har været logget ind
 med** (fornavn og efternavn): level, døde, rare+ loot og hvornår karakteren sidst var online og hvor.
@@ -267,7 +291,7 @@ hold musen over en dag i grafen for at se alles tal den dag. `/wc4ever timer` vi
 de sidste 7 dage i chatten.
 
 ### Statistik (under Død)
-**Dødsstatistik:** fordelingen mellem PvE og PvP, de tre mobs, der har slået flest af jer ihjel,
+**Dødsstatistik:** fordelingen mellem PvE og PvP, dødsfald efter type (Raid, Dungeon, PvP, Open world, Omgivelser og Ankh/Soulstone), de tre mobs, der har slået flest af jer ihjel,
 de tre spillere, der har ganket jer mest, de tre farligste zoner, de tre med flest **deaths/hr** og **faldskade-kongen** (flest dødsfald af fald). Ud for hver står, hvem der
 er døde til den. Til højre står **seneste dødsfald**: hvem (med karakterens fornavn og efternavn), hvornår, hvad der
 slog dem ihjel og hvor.
@@ -879,6 +903,8 @@ Derudover:
   hver vens guld, ændring over 24 timer, 7 og 30 dage, rekord, største fald fra en top, bedste og
   værste dag, regnskabet (tjent og brugt pr. kategori og guld pr. time, fra addon 0.40), guild
   bank og repair, og titler som Rigmanden, Ugens krak, Sort mandag, AH-baronen og Rustbunken.
+- **Dødsfald efter type** (fra addon 0.43): kirkegården viser Raid, Dungeon, PvP, Omgivelser og
+  Ankh/Soulstone som mærker og søjler, både for hele banden og for hver ven.
 - **En side for hver ven** (klik på navnet): alle karakterer, dødsfald, ærkefjender, loot, stor
   guldgraf, kalender, dueller og de trofæer, man er tættest på.
 
@@ -1005,6 +1031,8 @@ python3 tests/test_boers.py WastedCoast             # guld-børsen: vinduer -> k
 python3 tests/test_boers.py WastedCoast forever     # det samme på WoW Forever
 python3 tests/test_skamduel.py WastedCoast          # skam-duellen: nej og tab giver hatten, sejr gør ikke, 2 levels, XJ-synk, nyheder og demo
 python3 tests/test_skamduel.py WastedCoast forever  # det samme på WoW Forever
+python3 tests/test_dodstyper.py WastedCoast         # dødsfald efter type: raid/dungeon/PvP/verden/omgivelser, gæt ud fra zonen, Ankh/Soulstone, XI, synk og hatten
+python3 tests/test_dodstyper.py WastedCoast forever # det samme på WoW Forever
 python3 tests/test_milestones.py WastedCoast        # gruppe-milepæle: tal, stille første gang, fest, XM, dubletter, synk, demo og side
 python3 tests/test_milestones.py WastedCoast forever # det samme på WoW Forever
 python3 tests/test_avis.py WastedCoast              # avisen: øjebliksbillede, de fire rubrikker, tal, forside, level-løb, tomme rubrikker og størrelse, login, Discord og side

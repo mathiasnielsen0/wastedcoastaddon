@@ -2,7 +2,7 @@
 import Link from "next/link";
 import RankTable from "./RankTable";
 import SortCards from "./SortCards";
-import { DayCell, HBars, HeatLegend, Sparkline, Who } from "./ui";
+import { DayCell, DeathTags, HBars, HeatLegend, Sparkline, Who, deathCatBars } from "./ui";
 import { CLASS_NAMES, HAT_MIN_HOURS, type Model, type Person } from "@/lib/model";
 import type { Meta } from "@/lib/store";
 import { ago, dur, fmt, goldOf, hrs, venHref } from "@/lib/format";
@@ -128,13 +128,16 @@ function Columns({ m }: { m: Model }) {
         <ul className="feed">
           {m.deaths.slice(0, 8).map((d, i) => (
             <li key={i}>
-              <span className="what"><Who m={m} id={d.who} /> døde{d.killer && ` til ${d.killer}`}{d.pvp && <span className="pvp">PvP</span>}</span>
+              <span className="what"><Who m={m} id={d.who} /> døde{d.killer && ` til ${d.killer}`}<DeathTags d={d} /></span>
               <span className="when">{ago(d.time)}</span>
               <span className="sub">{d.char}, level {d.level}{d.zone && ` · ${d.zone}`}</span>
             </li>
           ))}
           {!m.deaths.length && <li>Ingen døde endnu.</li>}
         </ul>
+        {m.deaths.length > 0 && (
+          <div className="minor"><h3>Dødsfald efter type</h3><HBars items={deathCatBars(m.deathCounts)} unit={(v) => `${v}×`} /></div>
+        )}
         {m.topKillers.length > 0 && (
           <div className="minor"><h3>Farligste fjender</h3><HBars items={m.topKillers} unit={(v) => `${v}×`} /></div>
         )}

@@ -24,6 +24,7 @@ samme private tabel `ns` (`local _, ns = ...`).
 | `Gz.lua` | Gz-knappen (tillykke med levelet) |
 | `Hjemmesko.lua` | Hjemmesko-alarmen: zZz på sovende AFK-venner og vækkelyd |
 | `Skamduel.lua` | Skam-duellen: hatbæreren udfordrer, taber/nej giver Skammens hat (hook på `AcceptDuel`/`CancelDuel`) |
+| `Dodstyper.lua` | Dødsfald efter type (Raid, Dungeon, PvP, Open world, Omgivelser) og Ankh/Soulstone (hook på `UseSoulstone`/`C_DeathInfo.UseSelfResurrectOption`, `PLAYER_ALIVE`). Ankh/Soulstone flytter ikke hatten |
 | `RageQuit.lua` | Rage quit-tælleren: logout inden for 2 min. efter et dødsfald, Bus Knud-bonussen |
 | `Weekly.lua` | Ugens pokaler |
 | `Spilletid.lua` | Timer pr. dag: spilletid pr. ven pr. dag og grafen (side 21) |

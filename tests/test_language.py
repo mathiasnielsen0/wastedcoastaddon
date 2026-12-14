@@ -93,6 +93,15 @@ if ns.ShowGossip then pcall(ns.ShowGossip, false) end
 if ns.ShowAvis then pcall(ns.ShowAvis, false) end
 -- Netværk: en vens død, loot og level, så annoncer og popups bliver bygget
 Fire("CHAT_MSG_ADDON", "WCOAST", "D;net-1;Nickchar;WARRIOR;Hogger;Nærkamp;9;12;Westfall;" .. NOW .. ";Nick", "GUILD", "Nickchar")
+-- v0.43: dødsfald efter type, og Nick kommer tilbage med Soulstone (og du selv med Ankh)
+Fire("CHAT_MSG_ADDON", "WCOAST", "D;net-2;Nickchar;MAGE;Moroes;;70;Karazhan;" .. (NOW + 200) .. ";Nick;73;;;raid", "GUILD", "Nickchar")
+Fire("CHAT_MSG_ADDON", "WCOAST", "XI;Nick;net-2;ss", "GUILD", "Nickchar")
+if ns.Dodstyper then
+    local own = { id = "own-1", name = "Me", friend = db.me, time = NOW, zone = "Westfall", killer = "Hogger" }
+    table.insert(db.events, own)
+    ns.Dodstyper.OnMyDeath(own)
+    ns.Dodstyper.MarkMine("ankh")
+end
 -- v0.28: Nick sover i hjemmeskoene og prikker til dig
 Fire("CHAT_MSG_ADDON", "WCOAST", "XZ;Nick;1;1800;Stormwind City", "GUILD", "Nickchar")
 Fire("CHAT_MSG_ADDON", "WCOAST", "XV;Nick;" .. tostring(db.me) .. ";777777;2;" .. NOW, "GUILD", "Nickchar")

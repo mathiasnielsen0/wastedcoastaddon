@@ -1,7 +1,25 @@
 // Små byggeklodser, som både forsiden og vennesiden bruger.
 import Link from "next/link";
-import type { Bar, Model } from "@/lib/model";
+import { BACK_NAMES, DEATH_CATS, type Bar, type Death, type DeathCounts, type Model } from "@/lib/model";
 import { dayLabel, fmt, goldOf, hrs, venHref } from "@/lib/format";
+
+// v0.43: dødsfaldets type og Ankh/Soulstone som små mærker (open world har intet mærke)
+const CAT_NAME = Object.fromEntries(DEATH_CATS);
+export function DeathTags({ d }: { d: Death }) {
+  return (
+    <>
+      {d.cat !== "world" && <span className={d.cat === "pvp" ? "pvp" : `dtag ${d.cat}`}>{CAT_NAME[d.cat]}</span>}
+      {d.back && <span className="dtag back" title="Kom tilbage på stedet: tæller ikke til Skammens hat">{BACK_NAMES[d.back]}</span>}
+    </>
+  );
+}
+
+// Dødsfald efter type som søjler; Ankh/Soulstone sidst (det er et mærke oven i typen)
+export function deathCatBars(c: DeathCounts): Bar[] {
+  const bars: Bar[] = DEATH_CATS.map(([k, label]) => ({ label, v: c[k] }));
+  bars.push({ label: "Ankh/Soulstone", v: c.back });
+  return bars.filter((b) => b.v > 0);
+}
 
 // En vens navn i klassefarven, som link til vennens side
 export function Who({ m, id }: { m: Model; id: string }) {

@@ -161,7 +161,8 @@ end
 local function LatestHat(exclude)
     local best, bestT, bestEv, bestMove
     for _, ev in ipairs(WastedCoastDB.events) do
-        local f = ev ~= exclude and C.EventFriend(ev)
+        -- v0.43: Ankh/Soulstone-dødsfald flytter ikke hatten (Dodstyper.lua)
+        local f = ev ~= exclude and not ev.back and C.EventFriend(ev)
         if f and (not best or (ev.time or 0) > bestT) then best, bestT, bestEv = f, ev.time or 0, ev end
     end
     for _, m in ipairs(HatMoves()) do
@@ -183,7 +184,7 @@ end
 local function HatTimes()
     local list = {}
     for _, ev in ipairs(WastedCoastDB.events) do
-        local f = C.EventFriend(ev)
+        local f = not ev.back and C.EventFriend(ev)
         if f and ev.time then list[#list + 1] = { f = f, t = ev.time } end
     end
     for _, m in ipairs(HatMoves()) do list[#list + 1] = { f = m.to, t = m.t } end
@@ -698,6 +699,10 @@ function ns.HandlePrankMessage(kind, t)
 
     elseif kind == "XD" then
         if ns.HandleDuelMessage then ns.HandleDuelMessage(t) end
+
+    elseif kind == "XI" then
+        -- v0.43: kom tilbage på stedet med Ankh/Soulstone (Dodstyper.lua)
+        if ns.HandleDodstypeMessage then ns.HandleDodstypeMessage(t) end
 
     elseif kind == "XJ" then
         -- v0.42: Skammens hat skifter hoved ved en skam-duel (Skamduel.lua)

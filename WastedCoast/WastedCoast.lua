@@ -157,6 +157,9 @@ local addonName, ns = ...
 --   * v0.42.0: skam-duellen (Skamduel.lua): hatbæreren udfordrer en ven inden for 2 levels. Taber vennen eller siger
 --             nej, får vennen Skammens hat. XJ-beskeden, db.hatDuels. Hatten følger nu dødsfald og skam-dueller
 --   * v0.42.1: knappen "Insend sladder til avisen" nederst i avisen åbner en lille boks til anonym sladder
+--   * v0.43.0: dødsfald efter type (Dodstyper.lua): Raid, Dungeon, PvP, Open world og Omgivelser, plus Ankh/Soulstone
+--             (kom tilbage på stedet). D-beskeden har fået felt 14 (instanstype) og 15 (ankh/ss), XI-beskeden.
+--             Ankh/Soulstone-dødsfald tæller som dødsfald, men flytter ikke Skammens hat
 -- =============================================================================
 
 local PREFIX = "WCOAST"   -- addon-besked prefix (max 16 tegn)
@@ -1545,11 +1548,17 @@ local function StartPump()
 end
 
 local function SerializeDeath(ev)
-    return table.concat({
+    local s = table.concat({
         "D", ev.id, ev.name, ev.class or "", ev.killer, ev.ability,
         ev.level, ev.zone, ev.time, ev.friend or "", ev.klvl or "",
-    }, ";") .. ((ev.sur and ev.sur ~= "") and (";" .. ev.sur) or (ev.pvp and ";" or ""))   -- felt 12: efternavn (Forever)
-        .. (ev.pvp and ";1" or "")   -- felt 13: "1" = PvP (dræbt af en spiller); udeladt = PvE
+    }, ";")
+    -- Valgfrie felter sidst; tomme felter i enden udelades. 12: efternavn (Forever), 13: "1" = PvP
+    -- (dræbt af en spiller), 14: instanstype (v0.43, Dodstyper.lua), 15: "ankh"/"ss" = kom tilbage på stedet
+    local opt = { ev.sur or "", ev.pvp and "1" or "", ev.inst or "", ev.back or "" }
+    local n = #opt
+    while n > 0 and opt[n] == "" do n = n - 1 end
+    for i = 1, n do s = s .. ";" .. opt[i] end
+    return s
 end
 
 local function DeserializeDeath(t)
@@ -1561,6 +1570,8 @@ local function DeserializeDeath(t)
         level = tonumber(t[7]) or 0, zone = t[8], time = tonumber(t[9]) or 0,
         friend = f, klvl = tonumber(t[11]), sur = (t[12] and t[12] ~= "") and t[12] or nil,
         pvp = (t[13] == "1") or nil,
+        inst = (ns.Dodstyper and ns.Dodstyper.INST[t[14]]) and t[14] or nil,
+        back = (ns.Dodstyper and ns.Dodstyper.BACK[t[15]]) and t[15] or nil,
     }
 end
 
@@ -1728,7 +1739,9 @@ end
 
 -- Den kendte dræber flyttes over på det dødsfald, vi beholder
 function ns.MergeDeath(keep, dup)
-    if KnownKiller(keep) or not KnownKiller(dup) then return false end
+    -- v0.43: instanstype og Ankh/Soulstone følger med (Dodstyper.lua)
+    local filled = ns.Dodstyper and ns.Dodstyper.Fill(keep, dup) or false
+    if KnownKiller(keep) or not KnownKiller(dup) then return filled end
     keep.killer, keep.ability, keep.klvl, keep.pvp = dup.killer, dup.ability, dup.klvl, dup.pvp
     return true
 end
@@ -1761,7 +1774,19 @@ end
 end
 
 local function AddDeath(ev)
-    if db.seen[ev.id] then return false end   -- allerede set
+    if db.seen[ev.id] then   -- allerede set
+        -- v0.43: en synket udgave kan vide, at vennen kom tilbage med Ankh/Soulstone (Dodstyper.lua)
+        if ev.back and ns.Dodstyper then
+            for i = #db.events, 1, -1 do
+                local o = db.events[i]
+                if o.id == ev.id then
+                    if ns.Dodstyper.Fill(o, ev) and ns.RefreshUI then ns.RefreshUI() end
+                    break
+                end
+            end
+        end
+        return false
+    end
     db.seen[ev.id] = true
     local same = ns.FindSameDeath(ev)
     if same then
@@ -1785,6 +1810,7 @@ local function AddDeath(ev)
             local extra = (f and full ~= Name(f)) and (" (" .. full .. ")") or ""
             if not f then shown = full end
             if ev.pvp then what = what .. " |cff80b0ff[PvP]|r" end
+            if ns.Dodstyper then what = what .. ns.Dodstyper.Tag(ev, true) end
             Print(string.format(ns.L("%s%s døde til %s i %s."), ColorName(shown, ev.class), extra, what, ev.zone))
         end
         PlayEventSound("death", f)
@@ -1992,9 +2018,11 @@ function OnPlayerDead()
         klvl    = klvl or (ns.KillerLevel and ns.KillerLevel(killer)) or nil,
         sur     = Clean(ns.MySurname() or ""),
         pvp     = pvp or nil,
+        inst    = ns.Dodstyper and ns.Dodstyper.CurrentInstance() or nil,   -- v0.43: raid, dungeon, BG
     }
     if ev.sur == "" then ev.sur = nil end
     if AddDeath(ev) then
+        if ns.Dodstyper then ns.Dodstyper.OnMyDeath(ev) end
         Send(SerializeDeath(ev), true)
         if ns.OnMyDeath then ns.OnMyDeath(ev) end
     end
@@ -4189,6 +4217,9 @@ local function BuildCard(parent, index, friend)
         if nd > 0 then
             GameTooltip:AddLine(" ")
             GameTooltip:AddLine(string.format(ns.L("Dødsfald: %d  (%d PvE, %d PvP)"), nd, nd - np, np), 1, 0.5, 0.5)
+            -- v0.43: fordelt på typer (Dodstyper.lua)
+            local typeLines = ns.Dodstyper and ns.Dodstyper.Summary(ns.Dodstyper.Counts(self.friend), 3)
+            for _, l in ipairs(typeLines or {}) do GameTooltip:AddLine(l, 0.8, 0.8, 0.8) end
         end
         local killer, n = TopKiller(self.friend)
         if killer then
@@ -4516,6 +4547,7 @@ local function RefreshOverview()
             local what = ns.L(ev.killer or "?") or "?"
             if ev.ability and ev.ability ~= "" then what = what .. " (" .. ns.L(ev.ability) .. ")" end
             if ev.pvp then what = what .. " |cff80b0ff[PvP]|r" end
+            if ns.Dodstyper then what = what .. ns.Dodstyper.Tag(ev, true) end
             lines[#lines + 1] = string.format(ns.L("%s døde til %s - %s"), ColorName(who, ev.class), what, FormatAgo(ev.time))
         end
     end
@@ -6122,6 +6154,13 @@ do
             return string.format("%d. %s  |cffff8080%s|r%s", i, Name(e.name), (ns.lang == "en" and Plural(e.n, "fall", "falls") or Plural(e.n, "fald", "fald")),
                 i == 1 and ns.L("  |cffffd100(kongen)|r") or "")
         end)
+        -- v0.43: dødsfald efter type (Dodstyper.lua)
+        local typeLines = ns.Dodstyper and ns.Dodstyper.Summary(ns.Dodstyper.Counts(), 3)
+        if typeLines then
+            lines[#lines + 1] = "|cffffd100" .. ns.L("Dødsfald efter type") .. "|r"
+            for _, l in ipairs(typeLines) do lines[#lines + 1] = l end
+            lines[#lines + 1] = " "
+        end
         lines[#lines] = nil
         ns.deathStatText:SetText(table.concat(lines, "\n"))
 
@@ -6138,6 +6177,7 @@ do
             if what == "Omgivelserne" and ev.ability and ev.ability ~= "" then what = ev.ability end
             what = ns.L(what)
             if ev.pvp then what = "|cff80b0ff" .. what .. " (PvP)|r" end
+            if ns.Dodstyper then what = what .. ns.Dodstyper.Tag(ev, true) end
             local fr = EventFriend(ev)
             local full = ns.CharFull(fr, ev.name, ev.sur)
             local who = ColorName(fr, ev.class)

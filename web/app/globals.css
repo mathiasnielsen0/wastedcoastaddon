@@ -164,6 +164,9 @@ td.best { color: var(--gold); font-weight: 700; }
 .feed .when { color: var(--muted); font-size: 12px; white-space: nowrap; }
 .feed .sub { grid-column: 1 / -1; color: var(--muted); font-size: 12px; }
 .pvp { font-size: 11px; font-weight: 700; color: var(--bad); border: 1px solid var(--bad); border-radius: 4px; padding: 0 4px; margin-left: 4px; }
+/* v0.43: dødsfald efter type */
+.dtag { font-size: 11px; font-weight: 700; border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; margin-left: 4px; }
+.dtag.raid { color: var(--q4); } .dtag.dungeon { color: var(--q3); } .dtag.env { color: var(--gold); } .dtag.back { color: var(--good); }
 .q2 { color: var(--q2); } .q3 { color: var(--q3); } .q4 { color: var(--q4); } .q5 { color: var(--q5); }
 .how { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
 

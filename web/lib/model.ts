@@ -76,7 +76,18 @@ export type HatStat = {
 export type HatDuel = { to: string; from: string; why: "duel" | "nej"; t: number; zone: string };
 // Én gang i hattens historik: et dødsfald eller en skam-duel
 export type HatEvent = { id: string; t: number; death?: Death; duel?: HatDuel };
-export type Death = { who: string; char: string; level: number | string; killer: string; zone: string; pvp: boolean; time: number };
+export type Death = {
+  who: string; char: string; level: number | string; killer: string; zone: string; pvp: boolean; time: number;
+  // v0.43 (Dodstyper.lua): type og Ankh/Soulstone (kom tilbage på stedet)
+  cat: DeathCat; back: DeathBack | null;
+};
+export type DeathCat = "raid" | "dungeon" | "pvp" | "world" | "env";
+export type DeathBack = "ankh" | "ss";
+export const DEATH_CATS: [DeathCat, string][] = [
+  ["raid", "Raid"], ["dungeon", "Dungeon"], ["pvp", "PvP"], ["world", "Open world"], ["env", "Omgivelser"],
+];
+export const BACK_NAMES: Record<DeathBack, string> = { ankh: "Ankh", ss: "Soulstone" };
+export type DeathCounts = Record<DeathCat | "back", number>;
 export type Loot = { who: string; name: string; quality: number; how: string; zone: string; time: number };
 export type Bar = { id?: string; label: string; v: number };
 export type Rumor = { t: number; text: string };
@@ -149,6 +160,34 @@ export const isBusKnud = (id: string, name: string) => {
 };
 export type RageQuit = { who: string; t: number; dt: number; char: string; level: number | string; killer: string; zone: string };
 export type RageRow = { id: string; total: number; measured: number; bonus: number; fastest: number | null; last: RageQuit | null };
+
+// Dødsfald efter type, som Dodstyper.lua i addonet. Gamle dødsfald uden instanstype (ev.inst)
+// gættes ud fra zonen: kendte raids og dungeons (engelske navne, som spillet bruger).
+const normZone = (z: string) => z.toLowerCase().replace(/[^a-z0-9]/g, "");
+const RAIDS = new Set(["Karazhan", "Gruul's Lair", "Magtheridon's Lair", "Serpentshrine Cavern", "Tempest Keep", "The Eye",
+  "Hyjal Summit", "Black Temple", "Zul'Aman", "Sunwell Plateau", "Molten Core", "Blackwing Lair", "Onyxia's Lair", "Zul'Gurub",
+  "Ruins of Ahn'Qiraj", "Temple of Ahn'Qiraj", "Ahn'Qiraj", "Naxxramas"].map(normZone));
+const DUNGEONS = new Set(["Hellfire Ramparts", "The Blood Furnace", "The Shattered Halls", "The Slave Pens", "The Underbog",
+  "The Steamvault", "Mana-Tombs", "Auchenai Crypts", "Sethekk Halls", "Shadow Labyrinth", "Old Hillsbrad Foothills",
+  "The Black Morass", "The Mechanar", "The Botanica", "The Arcatraz", "Magisters' Terrace", "Ragefire Chasm", "The Deadmines",
+  "Wailing Caverns", "Shadowfang Keep", "Blackfathom Deeps", "Stormwind Stockade", "The Stockade", "Gnomeregan", "Razorfen Kraul",
+  "Razorfen Downs", "Uldaman", "Zul'Farrak", "Maraudon", "The Temple of Atal'Hakkar", "Blackrock Depths", "Blackrock Spire",
+  "Lower Blackrock Spire", "Upper Blackrock Spire", "Dire Maul", "Stratholme", "Scholomance", "Scarlet Monastery"].map(normZone));
+export function deathCat(e: any): DeathCat {
+  const inst = typeof e?.inst === "string" && ["raid", "party", "pvp", "arena"].includes(e.inst) ? e.inst : "";
+  if (e?.pvp === true || inst === "pvp" || inst === "arena") return "pvp";
+  const z = normZone(String(e?.zone || ""));
+  if (inst === "raid" || (!inst && RAIDS.has(z))) return "raid";
+  if (inst === "party" || (!inst && DUNGEONS.has(z))) return "dungeon";
+  if (e?.killer === "Omgivelserne") return "env";
+  return "world";
+}
+export const deathBack = (e: any): DeathBack | null => (e?.back === "ankh" || e?.back === "ss" ? e.back : null);
+export function countDeaths(ds: Death[]): DeathCounts {
+  const c: DeathCounts = { raid: 0, dungeon: 0, pvp: 0, world: 0, env: 0, back: 0 };
+  for (const d of ds) { c[d.cat]++; if (d.back) c.back++; }
+  return c;
+}
 
 // Skam-indekset tæller kun venner med mindst så mange timer spillet (ellers bliver ét dødsfald uendeligt skamfuldt)
 export const HAT_MIN_HOURS = 5;
@@ -242,6 +281,7 @@ export function buildModel(db: any, opts: { now?: number; flavor?: string } = {}
   const deaths: Death[] = events.map((e) => ({
     who: canon(e.friend), char: [e.name, e.sur].filter(Boolean).join(" "), level: e.level ?? "?",
     killer: e.killer && e.killer !== "Ukendt" ? String(e.killer) : "", zone: String(e.zone || ""), pvp: !!e.pvp, time: num(e.time),
+    cat: deathCat(e), back: deathBack(e),
   }));
 
   // Skammens hat: den, der døde sidst. Fra v0.42 kan hatten også skifte hoved ved en skam-duel
@@ -258,9 +298,10 @@ export function buildModel(db: any, opts: { now?: number; flavor?: string } = {}
     }
   }
   hatDuels.sort((a, b) => b.t - a.t);
-  // Alle gange hatten har skiftet (eller fået et nyt dødsfald oven i), nyeste først
+  // Alle gange hatten har skiftet (eller fået et nyt dødsfald oven i), nyeste først.
+  // v0.43: kom vennen tilbage på stedet med Ankh/Soulstone, flytter dødsfaldet ikke hatten.
   const hatEvents: HatEvent[] = [
-    ...deaths.filter((d) => d.who).map((d) => ({ id: d.who, t: d.time, death: d })),
+    ...deaths.filter((d) => d.who && !d.back).map((d) => ({ id: d.who, t: d.time, death: d })),
     ...hatDuels.map((x) => ({ id: x.to, t: x.t, duel: x })),
   ].sort((a, b) => b.t - a.t);
   const hatHist: HatEvent[] = [];
@@ -424,7 +465,7 @@ export function buildModel(db: any, opts: { now?: number; flavor?: string } = {}
   }).filter((m) => m.name).sort((a, b) => b.t - a.t);
 
   return {
-    people, byId, canon, deaths, now, today: dkDay(now), flavor: opts.flavor || "",
+    people, byId, canon, deaths, deathCounts: countDeaths(deaths), now, today: dkDay(now), flavor: opts.flavor || "",
     hatStats, duelWins, duelOther, playedDays,
     loot: loot.map((l): Loot => ({ who: canon(l.friend), name: String(l.name || "?"), quality: num(l.quality), how: String(l.how || ""), zone: String(l.zone || ""), time: num(l.time) })),
     rageQuits, rageBoard,

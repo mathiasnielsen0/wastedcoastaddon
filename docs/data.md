@@ -33,7 +33,7 @@ har skrevet i dag (`Rygte.lua`), så tælleren ikke afslører afsenderen.
 | `group` | Din gruppe: id, kode, admin, `members`, fjernede medlemmer (`Groups.lua`). `members[id].dup` = det ID, en dublet er slået sammen med (kun lokalt, sendes ikke) |
 | `friends[ven]` | `{ chars = { [karakter] = { class, level, gold, zone, seen, xp, surname, hb, prof, gear, rep, honor, played } }, session, ver }` (`ver` = vennens addon-version fra livstegnet, v0.31.3) |
 | `chars[karakter]` | Hvilken ven en karakter tilhører |
-| `events`, `seen` | Dødsfald og ID'er til at fjerne dubletter |
+| `events`, `seen` | Dødsfald og ID'er til at fjerne dubletter. Fra v0.43 (`Dodstyper.lua`): `inst` = instanstype ved døden (`raid`/`party`/`pvp`/`arena`), `back` = `ankh`/`ss`, hvis man kom tilbage på stedet |
 | `loot`, `lootSeen` | Loot wins og ID'er |
 | `runs[ven][instans]` | `{ wipes, clears, boss = { navn = antal }, last }` |
 | `ach[ven][trofæ]` | Tidspunkt trofæet blev låst op. `achInit`, `demoAch` |

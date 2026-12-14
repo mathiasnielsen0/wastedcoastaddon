@@ -175,3 +175,30 @@ test("anonym sladder: nyeste først, uden demo, dubletter og tomme (v0.41)", () 
   assert.deepEqual(m.rumors, [{ t: 300, text: "Nyeste /cffff0000rygte" }, { t: 100, text: "Første rygte" }]);
   assert.equal(JSON.stringify(m.rumors).includes("from"), false);
 });
+
+test("dødsfald efter type, og Ankh/Soulstone flytter ikke hatten (v0.43)", () => {
+  const db = {
+    group: { members: { a: { n: "A" }, b: { n: "B" } } },
+    friends: { a: ven("MAGE", 70, 10 * 3600), b: ven("SHAMAN", 70, 10 * 3600) },
+    events: [
+      { friend: "a", time: 100, zone: "Karazhan", killer: "Moroes" },                       // gammel raid-død (gættet)
+      { friend: "a", time: 200, zone: "Westfall", killer: "Hogger", inst: "party" },        // inst vinder over zonen
+      { friend: "b", time: 300, zone: "Warsong Gulch", killer: "Zugzug", inst: "pvp" },     // BG = PvP
+      { friend: "b", time: 400, zone: "Westfall", killer: "Omgivelserne", ability: "Fald" },
+      { friend: "a", time: 500, zone: "Nagrand", killer: "Clefthoof" },
+      { friend: "b", time: 600, zone: "Black Temple", killer: "Supremus", inst: "raid", back: "ankh" },
+      { friend: "a", time: 700, zone: "Nagrand", killer: "Clefthoof", back: "nonsens" },
+    ],
+  };
+  const m = buildModel(db, { now: 1000 });
+  const cats = Object.fromEntries(m.deaths.map((d) => [d.time, d.cat]));
+  assert.deepEqual(cats, { 100: "raid", 200: "dungeon", 300: "pvp", 400: "env", 500: "world", 600: "raid", 700: "world" });
+  assert.deepEqual(m.deathCounts, { raid: 2, dungeon: 1, pvp: 1, world: 2, env: 1, back: 1 });
+  assert.equal(m.deaths.find((d) => d.time === 600)?.back, "ankh");
+  assert.equal(m.deaths.find((d) => d.time === 700)?.back, null, "ukendt værdi ignoreres");
+  // B's seneste død var med Ankh, så A (død ved 700) har hatten; B's Ankh-død tæller stadig som død
+  assert.equal(m.hat?.id, "a");
+  assert.equal(m.byId.b.deaths, 3);
+  const hb = m.hatStats.find((h) => h.id === "b")!;
+  assert.equal(hb.secs, 200, "B bar hatten fra 300 til 500, ikke efter Ankh-døden ved 600");
+});
