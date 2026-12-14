@@ -21,7 +21,7 @@ Sender flere, vinder den nyeste upload pr. spilversion (`_forever_`, `_anniversa
 |---|---|
 | `app/page.tsx` | Forsiden (`?v=_anniversary_` skifter spilversion) |
 | `app/ven/[id]/page.tsx` | En vens egen side: karakterer, dødsfald, loot, guldgraf, kalender, dueller, næste trofæ |
-| `components/Site.tsx` | Forsidens sektioner (hatten, banden, hall of shame, ranglisten, kalenderen, duel-matrixen, trofæer) |
+| `components/Site.tsx` | Forsidens sektioner (hatten, banden, hall of shame, rage quit-tavlen, ranglisten, kalenderen, duel-matrixen, trofæer) |
 | `components/ui.tsx` | Fælles småting: navne-links, grafer, kalenderfelter |
 | `components/RankTable.tsx`, `components/SortCards.tsx` | Den sorterbare rangliste og sorteringen af vennekortene |
 | `lib/load.ts` | Henter den valgte spilversion og bygger modellen |

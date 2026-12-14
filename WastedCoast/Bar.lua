@@ -236,6 +236,15 @@ function Bar.Items(now, maxItems, maxAge)
         end
     end
 
+    -- v0.38: rage quits (RageQuit.lua)
+    for _, e in ipairs((db.ragequit and db.ragequit.log) or {}) do
+        if C.ROSTER_SET[e.friend] then
+            local k = (e.killer and e.killer ~= "" and e.killer ~= "Ukendt") and W(e.killer) or L("en ukendt fjende")
+            add(e.t, "q" .. tostring(e.id), F("%s rage quittede efter %s", Who(e.friend), k), nil, nil, "ragequit",
+                ns.RageQuit and ns.RageQuit.ICON, { demo = e.demo })
+        end
+    end
+
     -- v0.25: ugens pokaler (én linje pr. uddeling)
     if ns.Weekly then
         for _, it in ipairs(ns.Weekly.NewsItems(now)) do add(it.t, it.key, it.text, nil, nil, "cup", it.icon) end

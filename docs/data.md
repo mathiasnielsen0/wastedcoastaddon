@@ -53,6 +53,7 @@ felter med `db.x = db.x or {}` første gang, det bruger dem.
 | `lugt` (`rows[fra][til]` = antal /fart, hver ven ejer sin egen række; `t[fra]` = sidst ændret; `rows[ven].demo` = demo) | `Lugt.lua` |
 | `gz` | `Gz.lua` |
 | `hjemmesko` (kun `log`; AFK-tilstanden ligger kun i sessionen) | `Hjemmesko.lua` |
+| `ragequit` (`log` = `{ id, friend, t, dt, char, level, killer, zone }`, `pending` = dit eget rage quit fra sidste logout, som sendes ved næste login). Bus Knud-bonussen gemmes ikke, den står i koden (`RageQuit.lua`) og i `web/lib/model.ts` | `RageQuit.lua` |
 | `weekly` | `Weekly.lua` |
 | `playedDay[ven][dag]` (sekunder spillet den dag; dag = dagnummer i dansk tid), `playedDayLast[ven][karakter]` (`{ s, at }`, kun dine egne: spilletid ved sidste måling), `playedDaySince`, `playedDayDemo` (demo, sendes aldrig) | `Spilletid.lua` |
 | `milestones` (`hit["kategori:mål"] = { t, by, s, shown }`, `init`) | `Milestones.lua` |
@@ -65,5 +66,5 @@ Spilletid ligger på karakteren (`friends[ven].chars[karakter].played`, `Played.
 Lokale valg, som aldrig synkes: `toasts`, `lootToasts`, `rareToasts`, `sound`, `announce`,
 `minQuality`, `fallbackSync`, `lang`, `skin`, `pos`, `minimapAngle`, `minimapHide`,
 `surnames`, `bar`, `barFolded` (`Bar.lua`), `emotes`, `obits` (`Drilleri.lua`), `gossip`, `stomi`,
-`haan`, `gz`, `hjemmesko`, `milestones`, `avis`. Standardværdier sættes i `InitDB` eller i modulet. Tjek altid `~= false` for
+`haan`, `gz`, `hjemmesko`, `ragequit`, `milestones`, `avis`. Standardværdier sættes i `InitDB` eller i modulet. Tjek altid `~= false` for
 indstillinger, der er slået til som standard, så gamle installationer uden feltet virker.

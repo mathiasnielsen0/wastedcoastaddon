@@ -467,6 +467,16 @@ local function Collect(since, snapOverride, stOverride, limit)
             add(28, string.format(L("%s needede %d gange og greedede kun %d. Need-politiet kigger med."), Who(ng.f), ng.n, ng.g))
         end
     end
+    -- v0.38: rage quits siden sidst (RageQuit.lua)
+    if ns.RageQuit then
+        local rq = ns.RageQuit.Counts(since, true)
+        local qf, qn = nil, 0
+        for f, n in pairs(rq) do if n > qn then qf, qn = f, n end end
+        if qf then
+            add(35 + math.min(8, qn), string.format(L("%s rage quittede |cffff6060%d %s|r. %s"), Who(qf), qn, qn == 1 and L("gang") or L("gange"),
+                Pick({ L("Tastaturet er sendt til reparation."), L("Kirkegården savner personen allerede."), L("Bus Knud nikker anerkendende.") })))
+        end
+    end
     local ps = top(passSaint, "n")[1]
     if ps then
         add(21, string.format(L("%s passede %d gange. %s"), Who(ps.f), ps.n,

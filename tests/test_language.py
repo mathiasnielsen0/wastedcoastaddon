@@ -80,6 +80,7 @@ for _, c in ipairs({ "testtoast", "testannonce", "test", "testloot", "loot", "lo
                      "angrib", "angrib nick", "sound death", "sound xyz", "reset", "hjælp", "sync", "sladder", "lugt", "gz test", "gz fra", "gz til", "gz nick", "gz",
                      "væk test", "væk fra", "væk til", "væk nick", "væk", "wake", "milepæle", "milepæle test", "milepæle fra", "milepæle til",
                      "avis", "avis fra", "avis til", "avis discord", "timer", "hours",
+                     "ragequit", "ragequit test", "ragequit fra", "ragequit til", "rq",
                      "stomi", "stomi test loot", "stomi test quest", "stomi test summon", "stomi nick loot", "stomitest", "stomitest 5", "stomitest 6", "stomistat" }) do
     pcall(slash, c)
     RunTimers()
@@ -95,6 +96,13 @@ Fire("CHAT_MSG_ADDON", "WCOAST", "D;net-1;Nickchar;WARRIOR;Hogger;Nærkamp;9;12;
 -- v0.28: Nick sover i hjemmeskoene og prikker til dig
 Fire("CHAT_MSG_ADDON", "WCOAST", "XZ;Nick;1;1800;Stormwind City", "GUILD", "Nickchar")
 Fire("CHAT_MSG_ADDON", "WCOAST", "XV;Nick;" .. tostring(db.me) .. ";777777;2;" .. NOW, "GUILD", "Nickchar")
+-- v0.38: Nick rage quitter (popup, chat og nyhed), og din egen velkomst tilbage
+Fire("CHAT_MSG_ADDON", "WCOAST", "XQ;Nick;" .. (NOW - 20) .. ";12;Nickchar;12;Hogger;Elwynn Forest;1", "GUILD", "Nickchar")
+if ns.RageQuit then
+    WastedCoastDB.ragequit.pending = { t = NOW - 60, dt = 30, char = "Me", level = 10, killer = "", zone = "Westfall" }
+    pcall(ns.RageQuit.OnEnterWorld, true, false)
+    pcall(SlashCmdList["WASTEDCOAST"], "ragequit")
+end
 if ns.Bar then pcall(ns.Bar.Refresh) end
 if ns.HjemmeskoWake then pcall(ns.HjemmeskoWake, "Nick") end
 -- v0.29: en gruppe-milepæl fra en ven (fest-popup og nyhed)

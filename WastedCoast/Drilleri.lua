@@ -664,6 +664,9 @@ function ns.HandlePrankMessage(kind, t)
     elseif kind == "XZ" or kind == "XV" then
         -- v0.28: hjemmesko-alarmen (Hjemmesko.lua)
         if ns.HandleHjemmeskoMessage then ns.HandleHjemmeskoMessage(kind, t) end
+    elseif kind == "XQ" then
+        -- v0.38: rage quits (RageQuit.lua)
+        if ns.HandleRageQuitMessage then ns.HandleRageQuitMessage(t) end
     elseif kind == "XM" then
         -- v0.29: gruppe-milepæle (Milestones.lua)
         if ns.HandleMilestoneMessage then ns.HandleMilestoneMessage(t) end
@@ -735,6 +738,7 @@ function ns.SendPrankExtras(light)
     if ns.Haan then ns.Haan.SendLog() end
     if ns.Gz then ns.Gz.SendLog() end
     if ns.Hjemmesko then ns.Hjemmesko.SendLog() end
+    if ns.RageQuit then ns.RageQuit.SendLog() end
     local sent = 0
     for i = #db.needShame, 1, -1 do
         local e = db.needShame[i]
@@ -1079,6 +1083,7 @@ function ns.MakePrankDemo()
     if ns.Lugt then ns.Lugt.MakeDemo() end
     if ns.Gz then ns.Gz.MakeDemo() end
     if ns.Hjemmesko then ns.Hjemmesko.MakeDemo() end
+    if ns.RageQuit then ns.RageQuit.MakeDemo() end
     if ns.Milestones then ns.Milestones.MakeDemo() end
     if ns.PlayedDays then ns.PlayedDays.MakeDemo() end
 end
@@ -1092,6 +1097,7 @@ function ns.ClearPrankDemo()
     if ns.Lugt then ns.Lugt.ClearDemo() end
     if ns.Gz then ns.Gz.ClearDemo() end
     if ns.Hjemmesko then ns.Hjemmesko.ClearDemo() end
+    if ns.RageQuit then ns.RageQuit.ClearDemo() end
     if ns.Milestones then ns.Milestones.ClearDemo() end
     if ns.PlayedDays then ns.PlayedDays.ClearDemo() end
     for friend, e in pairs(db.levelAt) do
@@ -1116,6 +1122,7 @@ function ns.ResetPranks()
     if ns.Lugt then ns.Lugt.Reset() end
     if ns.Gz then ns.Gz.Reset() end
     if ns.Hjemmesko then ns.Hjemmesko.Reset() end
+    if ns.RageQuit then ns.RageQuit.Reset() end
     if ns.Milestones then ns.Milestones.Reset() end
     if ns.PlayedDays then ns.PlayedDays.Reset() end
 end
@@ -1156,6 +1163,7 @@ function ns.PrankSlash(cmd, arg)
     if ns.LugtSlash and ns.LugtSlash(cmd, arg) then return true end
     if ns.GzSlash and ns.GzSlash(cmd, arg) then return true end
     if ns.HjemmeskoSlash and ns.HjemmeskoSlash(cmd, arg) then return true end
+    if ns.RageQuitSlash and ns.RageQuitSlash(cmd, arg) then return true end
     if ns.MilestonesSlash and ns.MilestonesSlash(cmd, arg) then return true end
     if ns.WeeklySlash and ns.WeeklySlash(cmd, arg) then return true end
     if ns.PlayedDaysSlash and ns.PlayedDaysSlash(cmd, arg) then return true end

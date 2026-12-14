@@ -98,6 +98,7 @@ guild, party/raid eller whisper. `/wc4ever status` viser det live.
 | `QV` | ven, `navn=d.l.c,...` | "Hvad har jeg"-resumé efter `Q`: nyeste dødsfald, loot og sidst set pr. ven (base 36). Deles op ved 255 tegn (v0.31.2) | `Videresend.lua` |
 | `CV` | videresender, ven, karakter, klasse, level, guld, zone, sidst set, xp, efternavn | En offline vens karakter, givet videre af en anden. Bruges kun, hvis sidst set er nyere (v0.31.2) | `Videresend.lua` |
 | `XM` | fra, kategori, mål, tid, udløser, stille | Gruppe-milepæl nået (v0.29). Tidligste tid vinder; stille = ingen fest | `Milestones.lua` |
+| `XQ` | ven, tid, sekunder, karakter, level, dræber, zone, live | Rage quit (v0.38): logget ud inden for 2 min. efter et dødsfald. Tid = logout, sekunder = fra døden til logout. Sendes ved næste login med live = 1 (popup hos vennerne, hvis under et døgn gammelt) og ved synk med live = 0. ID = ven-tid | `RageQuit.lua` |
 
 ## Ny beskedtype: tjekliste
 

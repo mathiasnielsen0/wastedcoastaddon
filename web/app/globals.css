@@ -206,6 +206,13 @@ a.brand { text-decoration: none; }
 .sortbar button[aria-pressed="true"] { background: var(--gold); color: #1a1206; border-color: var(--gold); font-weight: 600; }
 .cardslot { display: grid; min-width: 0; }
 
+/* Rage quit-tavlen */
+table.ragequit td.tot { font-weight: 700; color: #ff8e8e; }
+table.ragequit td.bonus { color: var(--gold); font-weight: 700; }
+table.ragequit tr.king { background: rgba(255, 96, 96, .10); }
+table.ragequit .chip.bus { margin-left: 8px; font-size: 12px; }
+.feed.rq { margin-top: 12px; }
+
 /* Hattens hall of shame */
 table.hatshame td.shame { color: #ff8e8e; font-weight: 700; }
 table.hatshame td.clean { color: #66e680; font-weight: 700; }

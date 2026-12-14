@@ -192,6 +192,57 @@ export function HatShame({ m }: { m: Model }) {
   );
 }
 
+// Rage quit-tavlen (RageQuit.lua): logget ud inden for 2 minutter efter et dødsfald
+export function RageQuits({ m }: { m: Model }) {
+  const rows = m.rageBoard.filter((r) => r.total > 0);
+  if (!rows.length) return null;
+  const king = rows[0];
+  return (
+    <section id="ragequit">
+      <h2>Rage quit-tavlen <small>Logget ud inden for 2 minutter efter et dødsfald</small></h2>
+      <div className="tablewrap">
+        <table className="ragequit">
+          <thead>
+            <tr>
+              <th>Ven</th><th>Rage quits</th><th title="Målt af addonet siden v0.38">Målt</th>
+              <th title="Rage quits fra før tælleren fandtes. Kun Bus Knud har dem.">Bus Knud-bonus</th>
+              <th title="Færrest sekunder fra døden til logout">Hurtigste</th><th>Seneste</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r, i) => (
+              <tr key={r.id} className={r === king ? "king" : undefined}>
+                <td><span className="rank">{i + 1}</span><Who m={m} id={r.id} />{r.bonus > 0 && <span className="chip bus" title="Bus Knud">🚌 Bus Knud</span>}</td>
+                <td className="tot">{r.total}</td>
+                <td>{r.measured}</td>
+                <td className={r.bonus ? "bonus" : "none"}>{r.bonus ? `+${r.bonus}` : "–"}</td>
+                <td>{r.fastest !== null ? `${r.fastest} sek.` : "–"}</td>
+                <td>{r.last ? <>{r.last.killer ? `efter ${r.last.killer}` : "efter en ukendt fjende"} · {ago(r.last.t)}</> : "–"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {m.rageQuits.length > 0 && (
+        <ul className="feed rq">
+          {m.rageQuits.slice(0, 5).map((q, i) => (
+            <li key={i}>
+              <span className="what"><Who m={m} id={q.who} /> loggede ud {q.dt} sek. efter at være død{q.killer && ` til ${q.killer}`}</span>
+              <span className="when">{ago(q.t)}</span>
+              <span className="sub">{[q.char && `${q.char}, level ${q.level}`, q.zone].filter(Boolean).join(" · ")}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="note">
+        Et <b>rage quit</b> er at logge ud inden for 2 minutter efter at være død (en /reload tæller ikke). Addonet opdager det selv og
+        fortæller banden det, næste gang synderen logger ind. <b>Bus Knud</b> har rage quittet så mange gange, før tælleren fandtes,
+        at han starter med {m.rageBoard.find((r) => r.bonus)?.bonus ?? 50} i bonus. Vil du have tronen, skal du rage quitte mere end ham.
+      </p>
+    </section>
+  );
+}
+
 // Duel-matrix: rækken er vinderen, kolonnen taberen
 export function DuelMatrix({ m }: { m: Model }) {
   const ids = m.people.map((p) => p.id).filter((id) => m.duelWins[id] || m.people.some((q) => m.duelWins[q.id]?.[id]));
@@ -377,6 +428,7 @@ export default function Site({ m, meta }: { m: Model; meta: Meta }) {
         <SortCards items={cards} />
       </section>
       <HatShame m={m} />
+      <RageQuits m={m} />
       <section id="rangliste">
         <h2>Ranglisten <small>Klik på en kolonne for at sortere</small></h2>
         <RankTable rows={rows} flavor={m.flavor} />
