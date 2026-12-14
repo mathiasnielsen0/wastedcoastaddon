@@ -21,6 +21,9 @@ local L = ns.L
 --     øjebliksbillede, der tages første gang addonet kører på en ny dato.
 --   * v0.36.2: kun én gang om dagen pr. konto. Datoen gemmes i db.avis.shown (WastedCoastDB er fælles
 --     for alle karakterer), så et login på en alt samme dag ikke åbner avisen igen.
+--   * v0.41: "Anonym sladder" (Rygte.lua): dagens rygter, som vennerne selv har skrevet uden navn,
+--     står i en stribe under rubrikkerne, i Discord-teksten og på siden. På en stille dag uden
+--     andre begivenheder bliver det nyeste rygte forsiden.
 --   * Demo-data kommer aldrig i avisen. Daglig sladder (Gossip.lua) popper ikke op, når avisen er slået til.
 --
 -- db.avis = { day = dato (ÅÅÅÅ-MM-DD) for øjebliksbilledet, n = avisens nummer,
@@ -41,6 +44,7 @@ ns.Avis = A
 A.SHOW_DELAY = 30        -- sekunder efter login, så vennernes data er nået frem
 A.PER_SECTION = 4        -- linjer pr. rubrik i vinduet
 A.PLAIN_PER_SECTION = 10 -- linjer pr. rubrik i Discord-teksten
+A.RYGTE_LINES = 3        -- anonyme rygter i vinduet
 A.HIST_DAYS = 14
 
 local PROF_MAX = (C.MAX_LEVEL or 60) >= 70 and 375 or 300
@@ -356,8 +360,14 @@ function A.Collect()
     end
     for _, k in ipairs(A.SECTIONS) do for _, e in ipairs(P.sec[k]) do consider(e) end end
     for _, e in ipairs(P.extra) do consider(e) end
+    -- Anonym sladder (Rygte.lua): dagens rygter, nyeste først
+    P.rygter = (ns.Rygte and ns.Rygte.Since(since, now)) or {}
     P.lead = lead or { sec = "lvl", w = 0, h = L("Stille dag i Wasted Coast"),
                        t = L("Ingen døde, ingen loot og ingen levels endnu i dag.") }
+    if not lead and P.rygter[1] then
+        P.lead = { sec = "rygte", w = 0, h = L("Rygterne svirrer i Wasted Coast"),
+                   t = "»" .. P.rygter[1].text .. "« " .. L("siger en anonym kilde.") }
+    end
     P.stats = { dod = #P.sec.dod, loot = #P.sec.loot, lvl = gained, bed = #P.sec.bed }
     P.count = #P.sec.dod + #P.sec.loot + #P.sec.lvl + #P.sec.bed
 
@@ -428,6 +438,15 @@ function A.PlainText(P)
                 end
                 w("- " .. e.t .. (e.at and (" (" .. Clock(e.at) .. ")") or ""))
             end
+        end
+    end
+    local ry = P.rygter or {}
+    if #ry > 0 then
+        w("")
+        w("__" .. L("Anonym sladder") .. "__ (" .. #ry .. ")")
+        for i, e in ipairs(ry) do
+            if i > A.PLAIN_PER_SECTION then break end
+            w("- \"" .. e.text .. "\" (" .. Clock(e.t) .. ")")
         end
     end
     if #P.race > 0 then
@@ -601,6 +620,19 @@ local function BuildWindow()
     ui.box = {}
     for _, k in ipairs(A.SECTIONS) do ui.box[k] = Section(paper) end
 
+    -- Anonym sladder: en stribe under rubrikkerne
+    ui.rygRule = Rule(paper, 1)
+    ui.rygKick = Ink(paper, 11, BODY_FONT, RED)
+    ui.rygKick:SetWidth(W)
+    ui.rygKick:SetText(L("ANONYM SLADDER"))
+    ui.ryg = {}
+    for i = 1, A.RYGTE_LINES do
+        local row = { t = Ink(paper, 13, BODY_FONT, INK), c = Ink(paper, 11, BODY_FONT, GREY, "RIGHT") }
+        row.t:SetWidth(W - TIME_W - 6)
+        row.c:SetWidth(TIME_W)
+        ui.ryg[i] = row
+    end
+
     -- Level-løbet på én linje
     ui.raceRule1 = Rule(paper, 2)
     ui.raceRule2 = Rule(paper, 1)
@@ -658,6 +690,42 @@ local function Render(P)
         box:Show()
     end
     y = y - tallest - 16
+
+    -- Anonym sladder (kun når der er nogen)
+    local ry = P.rygter or {}
+    local rygShown = #ry > 0
+    for _, o in ipairs({ ui.rygRule, ui.rygKick }) do
+        o:ClearAllPoints()
+        if rygShown then o:Show() else o:Hide() end
+    end
+    if rygShown then
+        ui.rygRule:SetPoint("TOPLEFT", paper, "TOPLEFT", PAD, y)
+        ui.rygKick:SetPoint("TOPLEFT", paper, "TOPLEFT", PAD, y - 14)
+        y = y - 32
+    end
+    for i, row in ipairs(ui.ryg) do
+        local e = ry[i]
+        row.t:ClearAllPoints()
+        row.c:ClearAllPoints()
+        if e then
+            if i == A.RYGTE_LINES and #ry > A.RYGTE_LINES then
+                row.t:SetText(string.format(L("... og %d rygter mere"), #ry - A.RYGTE_LINES + 1))
+                row.c:SetText("")
+            else
+                row.t:SetText("»" .. e.text .. "«")
+                row.c:SetText(Clock(e.t))
+            end
+            row.t:SetPoint("TOPLEFT", paper, "TOPLEFT", PAD, y)
+            row.c:SetPoint("TOPRIGHT", paper, "TOPLEFT", PAD + W, y - 1)
+            row.t:Show()
+            row.c:Show()
+            y = y - Height(row.t) - 8
+        else
+            row.t:Hide()
+            row.c:Hide()
+        end
+    end
+    if rygShown then y = y - 10 end
 
     -- Level-løbet
     local raceShown = #P.race > 0
@@ -734,6 +802,7 @@ end
 -- Side 20: Sjov > Avisen (dagens linjer)
 -- =============================================================================
 local page = {}
+A.page = page
 local function BuildPage(pg)
     local box = C.MakeBox("Frame", pg, C.COL_PANEL, C.COL_BORDER)
     box:SetAllPoints(pg)
@@ -757,16 +826,46 @@ local function BuildPage(pg)
     note:SetPoint("RIGHT", box, "RIGHT", -12, 0)
     note:SetTextColor(0.5, 0.5, 0.56)
     note:SetText(L("Avisen samler dagens dødsfald, loot, levels og bedrifter. Den åbner ved dagens første login (/wc4ever avis fra slår det fra)."))
+
+    -- v0.41: anonym sladder (Rygte.lua) skrives direkte her
+    local lbl = C.Txt(box, "GameFontNormal")
+    lbl:SetPoint("BOTTOMLEFT", box, "BOTTOMLEFT", 14, 40)
+    lbl:SetText(L("Anonym sladder:"))
+    local eb = CreateFrame("EditBox", nil, box, "InputBoxTemplate")
+    eb:SetSize(420, 22)
+    eb:SetAutoFocus(false)
+    if eb.SetMaxLetters and ns.Rygte then eb:SetMaxLetters(ns.Rygte.MAX_CHARS) end
+    eb:SetPoint("LEFT", lbl, "RIGHT", 12, 0)
+    local function send()
+        if ns.Rygte and ns.Rygte.Write(eb:GetText() or "") then eb:SetText("") end
+        eb:ClearFocus()
+    end
+    eb:SetScript("OnEnterPressed", send)
+    eb:SetScript("OnEscapePressed", function(s) s:ClearFocus() end)
+    local sendBtn = C.MakeButton(box, 120, 24, L("Send anonymt"), send)
+    sendBtn:SetPoint("LEFT", eb, "RIGHT", 8, 0)
+    page.rygLeft = C.Txt(box, "GameFontHighlightSmall")
+    page.rygLeft:SetPoint("LEFT", sendBtn, "RIGHT", 10, 0)
+    page.rygLeft:SetTextColor(0.6, 0.6, 0.66)
+    page.rygEdit = eb
 end
 
 local function RefreshPage()
     if not page.list or not WastedCoastDB.me then return end
     local P = A.Collect()
     page.sub:SetText(A.DateLine(P.now) .. " · " .. C.Plural(P.count, L("begivenhed"), L("begivenheder")))
+    if page.rygLeft and ns.Rygte then
+        page.rygLeft:SetText(string.format(L("Ingen kan se, hvem der skrev det. %d tilbage i dag."), ns.Rygte.Left()))
+    end
     local lines = { "|cffffd100" .. P.lead.h .. "|r  " .. P.lead.t }
+    for _, e in ipairs(P.rygter or {}) do
+        if #lines < 5 then
+            lines[#lines + 1] = "|cff9aa0a6" .. L("Sladder") .. ":|r »" .. e.text .. "« |cff9aa0a6" .. Clock(e.t) .. "|r"
+        end
+    end
     for _, k in ipairs(A.SECTIONS) do
         for _, e in ipairs(P.sec[k]) do
-            if #lines < 16 then
+            if #lines < 14 then
                 lines[#lines + 1] = "|cff9aa0a6" .. SEC_NAME[k] .. ":|r " .. e.t .. (e.at and (" |cff9aa0a6" .. Clock(e.at) .. "|r") or "")
             end
         end

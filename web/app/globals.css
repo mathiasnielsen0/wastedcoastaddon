@@ -311,6 +311,9 @@ i.nm { background: repeating-linear-gradient(45deg, var(--panel-2) 0 2px, transp
 /* Lugtemeteret */
 .lugt-top { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px 28px; margin-bottom: 14px; }
 table.farts td:not(:first-child):not(.tot):not(.none):not(.self) { color: #d9f0a8; font-weight: 700; }
+
+/* Anonym sladder */
+.feed.sladder .what { font-style: italic; font-size: 15px; }
 /* Topmenu */
 .nav { display: flex; gap: 14px; font-size: 14px; }
 .nav a { color: var(--muted); text-decoration: none; }

@@ -333,6 +333,24 @@ export function Lugtemeter({ m }: { m: Model }) {
   );
 }
 
+// Anonym sladder: rygter, vennerne selv har skrevet i addonet (/wc4ever rygte). Ingen afsender, heller ikke i data.
+export function Sladder({ m }: { m: Model }) {
+  if (!m.rumors.length) return null;
+  return (
+    <section id="sladder">
+      <h2>Anonym sladder <small>Skrevet af en af jer. Ingen ved hvem. Skriv selv med /wc4ever rygte</small></h2>
+      <ul className="feed sladder">
+        {m.rumors.slice(0, 12).map((r, i) => (
+          <li key={i}>
+            <span className="what">»{r.text}«</span>
+            <span className="when">{ago(r.t)}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 // No-lifer-kalenderen: timer spillet pr. dag, én række pr. ven. Addonet har kun målt spilletid
 // pr. dag siden v0.31, så kalenderen starter ved den første måling, og dage før en vens første
 // måling vises som "ikke målt". Den samlede spilletid (/played) står ved siden af.
@@ -445,6 +463,7 @@ export default function Site({ m, meta }: { m: Model; meta: Meta }) {
       <Columns m={m} />
       <DuelMatrix m={m} />
       <Lugtemeter m={m} />
+      <Sladder m={m} />
       <Trophies m={m} />
       <footer>Data kommer fra WC4ever-addonet og opdateres, når nogen logger ud eller skriver /reload.</footer>
     </div>

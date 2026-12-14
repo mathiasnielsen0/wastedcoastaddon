@@ -7,7 +7,7 @@ levelling-race, dødsstatistik, uheldsrating for rolls, en guldgraf, professions
 gear, reputation og drillerier (dødsannoncer, Skammens hat, Need-politiet,
 emote-angreb og held-rangering). Alt synkroniserer mellem jer.
 
-Version 0.40.0. Virker på både TBC Classic Anniversary (interface 20506) og
+Version 0.41.0. Virker på både TBC Classic Anniversary (interface 20506) og
 WoW Forever (interface 16001). Samme mappe bruges til begge.
 
 Addonet hed før WC4L. Mappen hedder stadig `WastedCoast`, så jeres gemte data,
@@ -51,7 +51,7 @@ med den nye version. Første gang med 0.4 låser addonet de trofæer op, du alle
 fortjent, uden at vise en byge af popups.
 **Alle bør opdatere**, ellers kan nogle ikke se hinandens instans-tal, trofæer
 og popups.
-**Nye filer:** `Sounds.lua`, mappen `sounds`, (fra 0.6) `Drilleri.lua`, (fra 0.7.2) mappen `media`, (fra 0.9) `Dueller.lua`, (fra 0.10) `Groups.lua` (fra 0.11) `Bank.lua` og `Gossip.lua` (fra 0.13) `Played.lua`, (fra 0.16) `Rares.lua`, (fra 0.18) `Locale.lua` og `Locale_en.lua` (fra 0.20) `Bar.lua` (fra 0.22) `Stomi.lua` og `media/stomi.tga` (fra 0.24) `Haan.lua` og `sounds/prut1.ogg`, `prut2.ogg`, `prut3.ogg` (fra 0.25) `Weekly.lua`, (fra 0.27) `Gz.lua`, (fra 0.28) `Hjemmesko.lua`, (fra 0.29) `Milestones.lua`, (fra 0.30) `Avis.lua` (fra 0.31) `Spilletid.lua` (fra 0.31.2) `Videresend.lua` , (fra 0.34) `StomiAngreb.lua`, (fra 0.37) `Lugt.lua`, (fra 0.38) `RageQuit.lua` og (fra 0.40) `Boers.lua`. Kopiér hele
+**Nye filer:** `Sounds.lua`, mappen `sounds`, (fra 0.6) `Drilleri.lua`, (fra 0.7.2) mappen `media`, (fra 0.9) `Dueller.lua`, (fra 0.10) `Groups.lua` (fra 0.11) `Bank.lua` og `Gossip.lua` (fra 0.13) `Played.lua`, (fra 0.16) `Rares.lua`, (fra 0.18) `Locale.lua` og `Locale_en.lua` (fra 0.20) `Bar.lua` (fra 0.22) `Stomi.lua` og `media/stomi.tga` (fra 0.24) `Haan.lua` og `sounds/prut1.ogg`, `prut2.ogg`, `prut3.ogg` (fra 0.25) `Weekly.lua`, (fra 0.27) `Gz.lua`, (fra 0.28) `Hjemmesko.lua`, (fra 0.29) `Milestones.lua`, (fra 0.30) `Avis.lua` (fra 0.31) `Spilletid.lua` (fra 0.31.2) `Videresend.lua` , (fra 0.34) `StomiAngreb.lua`, (fra 0.37) `Lugt.lua`, (fra 0.38) `RageQuit.lua`, (fra 0.40) `Boers.lua` og (fra 0.41) `Rygte.lua`. Kopiér hele
 `WastedCoast`-mappen.
 
 ---
@@ -623,6 +623,22 @@ en ny dato. Demo-data kommer aldrig i avisen.
 Avisen kommer kun af sig selv én gang om dagen for hele kontoen: logger du ind på en alt senere
 samme dag, kommer den ikke igen (`/wc4ever avis` viser den altid).
 
+### Anonym sladder: skriv selv i avisen
+Har du noget, banden bør vide, men ikke vil stå ved? Skriv `/wc4ever rygte Nick græd, da han
+mistede sin epic` eller brug feltet **Anonym sladder** nederst under Sjov > Avisen. Rygtet kommer i
+dagens avis i striben **Anonym sladder** under rubrikkerne, i Discord-teksten og på
+[skammenshat.dk](https://skammenshat.dk). Vennerne får en linje i chatten, når et nyt rygte kommer.
+På en stille dag uden andre begivenheder bliver rygtet forsiden.
+
+- **Ingen navne.** Hverken avisen, hjemmesiden eller nogens gemte data ved, hvem der skrev det.
+  Din egen tæller ligger pr. karakter i en fil, som ikke sendes til hjemmesiden.
+- Rygtet sendes først efter en tilfældig pause (20 sekunder til 2 minutter), og alle venner sender
+  døgnets rygter videre ved synk, så det er svært at se, hvem det kom fra. (Helt usynligt er det
+  ikke: en ven, der læser de rå addon-beskeder, kan se, hvilken karakter der sendte det første gang.)
+- Højst 120 tegn og 3 rygter pr. karakter om dagen, og højst 12 rygter i avisen om dagen i alt.
+- Kan du ikke tåle sladderen, skjuler `/wc4ever rygte fra` den i din avis og chat (`rygte til` viser
+  den igen).
+
 ### Dødsannoncer
 Når en ven dør, får alle en popup med en dødsannonce, fx *"Nick blev overlistet af
 en level 12 Murloc Forager"*. Annoncen afhænger af, hvordan man døde (fald, drukning,
@@ -739,6 +755,7 @@ Uddeles automatisk og vises på kortene og under scoreboardet:
 | `/wc4ever stomistat` | Stomi-statistik: hvem falder, hvem lægger fælder, og hvilken fælde virker bedst |
 | `/wc4ever gz [ven]` | Sig tillykke til en ven, der lige er steget i level (uden navn: den senest). `gz test` viser popuppen, `gz fra`/`til` slår gz-popups fra/til |
 | `/wc4ever væk [ven]` | Væk en ven, der sover AFK i en by (uden navn: den, der har sovet længst). `væk test` viser popuppen, `væk fra`/`til` slår vækkelyden fra/til hos dig (`vaek` og `wake` virker også) |
+| `/wc4ever rygte <tekst>` | Anonym sladder i dagens avis, uden dit navn (højst 3 om dagen). Uden tekst: dagens rygter og hvor mange du har tilbage. `rygte fra`/`til` skjuler/viser rygterne hos dig (`anonym` og `rumor` virker også) |
 | `/wc4ever lugt` | Lugtemeteret: flest prutter givet, flest fået, det værste par og flest hævnprutter |
 | `/wc4ever børs` | Guld-børsen i chatten: tjent, brugt og netto for hver ven (`boers` og `market` virker også) |
 | `/wc4ever ragequit` | Rage quit-tavlen i chatten. `ragequit test` viser popuppen, `ragequit fra`/`til` slår popuppen fra/til hos dig (`rq` virker også) |
@@ -841,6 +858,7 @@ Derudover:
 - **Duel-matrix**: hvem har slået hvem i dueller.
 - **Lugtemeteret**: hvem har pruttet flest gange, hvem er blevet pruttet af flest gange, og
   hvem prutter på hvem (`/fart` på hinanden og hån-knappen), og hvem der har flest hævnprutter.
+- **Anonym sladder**: de seneste rygter fra `/wc4ever rygte`, uden afsender.
 - **Guld-børsen** (skammenshat.dk/boers): bandens samlede guld over tid, en kursliste med
   hver vens guld, ændring over 24 timer, 7 og 30 dage, rekord, største fald fra en top, bedste og
   værste dag, regnskabet (tjent og brugt pr. kategori og guld pr. time, fra addon 0.40), guild
@@ -959,6 +977,8 @@ python3 tests/test_haan.py WastedCoast              # hån-knappen: prut på dø
 python3 tests/test_haan.py WastedCoast forever      # det samme på WoW Forever
 python3 tests/test_lugt.py WastedCoast              # Lugtemeteret: /fart tælles, navne bekræftes, XF-synk, oversigt og demo
 python3 tests/test_lugt.py WastedCoast forever      # det samme på WoW Forever
+python3 tests/test_rygte.py WastedCoast             # anonym sladder: ingen afsender, grænser, XO-synk og videresendelse, avisen og feltet
+python3 tests/test_rygte.py WastedCoast forever     # det samme på WoW Forever
 python3 tests/test_gz.py WastedCoast                # gz-knappen: Gz på level-popuppen, cooldown, spam-værn, slå fra, baren og synk
 python3 tests/test_gz.py WastedCoast forever        # det samme på WoW Forever
 python3 tests/test_hjemmesko.py WastedCoast         # hjemmesko-alarmen: AFK i byen, zZz på baren, prik, cooldown, slå fra og synk

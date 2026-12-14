@@ -9,6 +9,10 @@ hedder efter addonet). Websitet læser den samme fil, se `web/README.md` ved log
 `SCHEMA = 5` (`db.schemaVersion`) er dataformatets version. Hvert modul opretter sine egne
 felter med `db.x = db.x or {}` første gang, det bruger dem.
 
+Undtagelse (v0.41): `WastedCoastPrivat` (`## SavedVariablesPerCharacter`) ligger pr. karakter og
+sendes ikke til hjemmesiden. Den holder kun `rygteDay`/`rygteN`, hvor mange anonyme rygter karakteren
+har skrevet i dag (`Rygte.lua`), så tælleren ikke afslører afsenderen.
+
 ## Regler
 
 - **Spillernes data må aldrig gå tabt.** Nye felter oprettes med `or {}`/`== nil`-tjek, gamle
@@ -58,6 +62,7 @@ felter med `db.x = db.x or {}` første gang, det bruger dem.
 | `boers[ven]` (`{ t, since, n, i = { [kategori] = kobber }, o = { ... }, bi/bo = { v, k, t } = største indtægt/udgift, demo }`), `boersDay[ven][dag]` (`{ i, o }` i kobber, 120 dage) | `Boers.lua` |
 | `playedDay[ven][dag]` (sekunder spillet den dag; dag = dagnummer i dansk tid), `playedDayLast[ven][karakter]` (`{ s, at }`, kun dine egne: spilletid ved sidste måling), `playedDaySince`, `playedDayDemo` (demo, sendes aldrig) | `Spilletid.lua` |
 | `milestones` (`hit["kategori:mål"] = { t, by, s, shown }`, `init`) | `Milestones.lua` |
+| `rygte` (`list` = `{ id, t, text }` de seneste 14 dage, uden afsender; højst 12 pr. dag) | `Rygte.lua` |
 | `avis` (`day`, `n`, `shown` = dato for sidste automatiske avis ved login, `base` = dagens øjebliksbillede, `hist[dato]` = levels de seneste 14 dage; `on`, `peak` og `duo` fra v0.30 bruges ikke længere) | `Avis.lua` |
 
 Spilletid ligger på karakteren (`friends[ven].chars[karakter].played`, `Played.lua`).
@@ -67,5 +72,5 @@ Spilletid ligger på karakteren (`friends[ven].chars[karakter].played`, `Played.
 Lokale valg, som aldrig synkes: `toasts`, `lootToasts`, `rareToasts`, `sound`, `announce`,
 `minQuality`, `fallbackSync`, `lang`, `skin`, `pos`, `minimapAngle`, `minimapHide`,
 `surnames`, `bar`, `barFolded` (`Bar.lua`), `emotes`, `obits` (`Drilleri.lua`), `gossip`, `stomi`,
-`haan`, `gz`, `hjemmesko`, `ragequit`, `milestones`, `avis`. Standardværdier sættes i `InitDB` eller i modulet. Tjek altid `~= false` for
+`haan`, `gz`, `hjemmesko`, `ragequit`, `milestones`, `avis`, `rygte`. Standardværdier sættes i `InitDB` eller i modulet. Tjek altid `~= false` for
 indstillinger, der er slået til som standard, så gamle installationer uden feltet virker.

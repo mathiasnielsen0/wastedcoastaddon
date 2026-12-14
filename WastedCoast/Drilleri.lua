@@ -657,6 +657,9 @@ function ns.HandlePrankMessage(kind, t)
         -- v0.37: Lugtemeteret (Lugt.lua)
         if ns.HandleLugtMessage then ns.HandleLugtMessage(t) end
 
+    elseif kind == "XO" then
+        -- v0.41: anonym sladder til avisen (Rygte.lua)
+        if ns.HandleRygteMessage then ns.HandleRygteMessage(t) end
     elseif kind == "XY" then
         -- v0.39: en prut lige nu, måske en hævnprut (Lugt.lua)
         if ns.HandleLugtFart then ns.HandleLugtFart(t) end
@@ -741,6 +744,8 @@ function ns.SendPrankExtras(light)
     if ns.Lugt then ns.Lugt.SendRow() end
     -- Den lette synk (hvert 10. minut) springer historikken over: den sendes, når den sker
     if light then return end
+    -- v0.41: døgnets anonyme rygter sendes videre (alle venners, så afsenderen ikke skiller sig ud)
+    if ns.Rygte then ns.Rygte.SendRecent() end
     if ns.SendDuels then ns.SendDuels() end
     if ns.Stomi then ns.Stomi.SendLog() end
     if ns.Haan then ns.Haan.SendLog() end
@@ -1130,6 +1135,7 @@ function ns.ResetPranks()
     if ns.Stomi then ns.Stomi.Reset() end
     if ns.Haan then ns.Haan.Reset() end
     if ns.Lugt then ns.Lugt.Reset() end
+    if ns.Rygte then ns.Rygte.Reset() end
     if ns.Gz then ns.Gz.Reset() end
     if ns.Hjemmesko then ns.Hjemmesko.Reset() end
     if ns.RageQuit then ns.RageQuit.Reset() end
@@ -1172,6 +1178,7 @@ function ns.PrankSlash(cmd, arg)
     if ns.StomiSlash and ns.StomiSlash(cmd, arg) then return true end
     if ns.HaanSlash and ns.HaanSlash(cmd, arg) then return true end
     if ns.LugtSlash and ns.LugtSlash(cmd, arg) then return true end
+    if ns.RygteSlash and ns.RygteSlash(cmd, arg) then return true end
     if ns.GzSlash and ns.GzSlash(cmd, arg) then return true end
     if ns.HjemmeskoSlash and ns.HjemmeskoSlash(cmd, arg) then return true end
     if ns.RageQuitSlash and ns.RageQuitSlash(cmd, arg) then return true end

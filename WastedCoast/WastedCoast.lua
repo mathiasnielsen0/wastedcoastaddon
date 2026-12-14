@@ -152,6 +152,8 @@ local addonName, ns = ...
 --             en hævnprut (svar på hævn = modhævn). XY-beskeden sendes ved hver prut; XF har hævn-tallet sidst (!h)
 --   * v0.40.0: Guld-børsen (Boers.lua, Loot > Guld-børs): hver pengebevægelse sorteres efter vindue (vendor, repair,
 --             trainer, fly, AH, post, handel, guild bank, loot, quest). XB = totaler, XC = dage. skammenshat.dk/boers
+--   * v0.41.0: anonym sladder (Rygte.lua): /wc4ever rygte <tekst> eller feltet under Sjov > Avisen. Rygtet står i avisen og
+--             på skammenshat.dk uden afsender (XO;id;tid;tekst, sendt efter en tilfældig pause). Højst 3 pr. karakter pr. dag
 -- =============================================================================
 
 local PREFIX = "WCOAST"   -- addon-besked prefix (max 16 tegn)
@@ -8118,6 +8120,7 @@ SLASH_WASTEDCOAST1 = "/wc4ever"
 SLASH_WASTEDCOAST2 = "/wastedcoast"
 SLASH_WASTEDCOAST3 = "/wc4l"   -- gammelt navn, virker stadig
 SlashCmdList["WASTEDCOAST"] = function(input)
+    ns.slashInput = input   -- v0.41: det, der blev skrevet, med store bogstaver (anonym sladder, Rygte.lua)
     local cmd, arg = strsplit(" ", strtrim((input or ""):lower()), 2)
 
     if cmd == "" or cmd == "show" or cmd == "toggle" then
@@ -8306,6 +8309,7 @@ SlashCmdList["WASTEDCOAST"] = function(input)
         print(ns.L("  /wc4ever stomi <ven>  - sæt en stomi-fælde for en ven  (|cffffd100stomi test|r, |cffffd100stomi fra|r)"))
         print(ns.L("  /wc4ever prut [ven]   - prut af en ven, der lige er død  (|cffffd100prut test|r, |cffffd100prut fra|r, |cffffd100prut tal|r)"))
         print(ns.L("  /wc4ever lugt         - Lugtemeteret: hvem prutter mest, og hvem bliver pruttet mest på"))
+        print(ns.L("  /wc4ever rygte <tekst> - anonym sladder i dagens avis  (|cffffd100rygte fra|r skjuler den)"))
         print(ns.L("  /wc4ever væk [ven]    - væk en ven, der sover AFK i en by  (|cffffd100væk test|r, |cffffd100væk fra|r)"))
         print(ns.L("  /wc4ever annonce      - slå dødsannoncer til/fra"))
         print(ns.L("  /wc4ever emotes       - slå popups for emote-angreb mod dig til/fra"))

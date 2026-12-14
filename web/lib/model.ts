@@ -75,6 +75,7 @@ export type HatStat = {
 export type Death = { who: string; char: string; level: number | string; killer: string; zone: string; pvp: boolean; time: number };
 export type Loot = { who: string; name: string; quality: number; how: string; zone: string; time: number };
 export type Bar = { id?: string; label: string; v: number };
+export type Rumor = { t: number; text: string };
 export type Model = ReturnType<typeof buildModel>;
 
 const list = (x: any): any[] => (Array.isArray(x) ? x : x && typeof x === "object" ? Object.values(x) : []);
@@ -327,6 +328,20 @@ export function buildModel(db: any, opts: { now?: number; flavor?: string } = {}
   }
   const fartsRevenge: Bar[] = Object.entries(hevnMap).map(([id, v]) => ({ id, label: name(id), v })).sort((a, b) => b.v - a.v);
 
+  // Anonym sladder (Rygte.lua, v0.41): rygte.list = [{ id, t, text }], uden afsender. Nyeste først.
+  const seenRumor = new Set<string>();
+  const rumors: Rumor[] = [];
+  for (const r of list(db?.rygte?.list)) {
+    const text = typeof r?.text === "string" ? r.text.replace(/\|/g, "/").trim().slice(0, 240) : "";
+    const t = num(r?.t);
+    if (!text || !(t > 0) || r?.demo) continue;
+    const key = String(r?.id ?? `${t}:${text}`);
+    if (seenRumor.has(key)) continue;
+    seenRumor.add(key);
+    rumors.push({ t, text });
+  }
+  rumors.sort((a, b) => b.t - a.t);
+
   // Timer pr. dag (Spilletid.lua): playedDay[ven][dagnummer] = sekunder
   const playedDays: Record<string, Record<number, number>> = {};
   for (const [id, days] of Object.entries(obj(db?.playedDay))) {
@@ -388,7 +403,7 @@ export function buildModel(db: any, opts: { now?: number; flavor?: string } = {}
     hatStats, duelWins, duelOther, playedDays,
     loot: loot.map((l): Loot => ({ who: canon(l.friend), name: String(l.name || "?"), quality: num(l.quality), how: String(l.how || ""), zone: String(l.zone || ""), time: num(l.time) })),
     rageQuits, rageBoard,
-    hat, weekPlay, fartMatrix, fartsGiven, fartsGot, fartsRevenge, gz: countBy(list(db?.gz?.log), "from"), topKillers, milestones,
+    hat, weekPlay, fartMatrix, fartsGiven, fartsGot, fartsRevenge, rumors: rumors.slice(0, 30), gz: countBy(list(db?.gz?.log), "from"), topKillers, milestones,
     totals: {
       levels: people.reduce((s, p) => s + p.levels, 0),
       deaths: deaths.length,

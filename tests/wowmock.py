@@ -135,7 +135,7 @@ function Fire(event, ...)
 end
 '''
 
-FILES = ["Locale.lua", "Locale_en.lua", "Sounds.lua", "WastedCoast.lua", "Groups.lua", "Drilleri.lua", "Dueller.lua", "Bank.lua", "Played.lua", "Gossip.lua", "Rares.lua", "Stomi.lua", "StomiAngreb.lua", "Haan.lua", "Lugt.lua", "Gz.lua", "Hjemmesko.lua", "RageQuit.lua", "Weekly.lua", "Spilletid.lua", "Boers.lua", "Milestones.lua", "Videresend.lua", "Avis.lua", "Bar.lua"]
+FILES = ["Locale.lua", "Locale_en.lua", "Sounds.lua", "WastedCoast.lua", "Groups.lua", "Drilleri.lua", "Dueller.lua", "Bank.lua", "Played.lua", "Gossip.lua", "Rares.lua", "Stomi.lua", "StomiAngreb.lua", "Haan.lua", "Lugt.lua", "Gz.lua", "Hjemmesko.lua", "RageQuit.lua", "Weekly.lua", "Spilletid.lua", "Boers.lua", "Milestones.lua", "Videresend.lua", "Rygte.lua", "Avis.lua", "Bar.lua"]
 
 
 def load_addon(lua, addon_dir, ns):

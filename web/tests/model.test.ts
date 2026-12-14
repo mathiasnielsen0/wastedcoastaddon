@@ -132,3 +132,21 @@ test("rage quits: ingen data fra ældre versioner", () => {
   assert.equal(m.rageQuits.length, 0);
   assert.equal(m.rageBoard[0].total, 50);
 });
+
+test("anonym sladder: nyeste først, uden demo, dubletter og tomme (v0.41)", () => {
+  const db = {
+    group: { members: { a: { n: "A" } } },
+    friends: { a: ven("MAGE", 20, 0) },
+    rygte: { list: [
+      { id: "aa01", t: 100, text: "Første rygte" },
+      { id: "aa02", t: 300, text: "Nyeste |cffff0000rygte" },
+      { id: "aa02", t: 300, text: "Nyeste |cffff0000rygte" },
+      { id: "aa03", t: 200, text: "Demo", demo: true },
+      { id: "aa04", t: 250, text: "   " },
+      { id: "aa05", text: "uden tid" },
+    ] },
+  };
+  const m = buildModel(db);
+  assert.deepEqual(m.rumors, [{ t: 300, text: "Nyeste /cffff0000rygte" }, { t: 100, text: "Første rygte" }]);
+  assert.equal(JSON.stringify(m.rumors).includes("from"), false);
+});

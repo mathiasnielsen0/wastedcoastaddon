@@ -28,6 +28,7 @@ samme private tabel `ns` (`local _, ns = ...`).
 | `Spilletid.lua` | Timer pr. dag: spilletid pr. ven pr. dag og grafen (side 21) |
 | `Milestones.lua` | Gruppe-milepæle (fælles mål og fest-popup) |
 | `Videresend.lua` | Online venner giver karakterer, dødsfald og loot videre om offline venner (`QV`/`CV`) |
+| `Rygte.lua` | Anonym sladder: rygter, vennerne selv skriver, til avisen og hjemmesiden (uden afsender) |
 | `Avis.lua` | Wasted Coast Tidende: dagens avis ved login (dødsfald, loot, levels og bedrifter med vægt til forsiden) |
 | `Bar.lua` | Bande-baren og nyhedslisten (samler nyheder fra alle moduler) |
 
