@@ -80,8 +80,8 @@ function Duels({ m, p }: { m: Model; p: Person }) {
 
 export default async function VenPage({ params, searchParams }: Props) {
   const [{ id: rawId }, { v }] = await Promise.all([params, searchParams]);
-  const { flavors, meta, m, error } = await load(v);
-  if (!m || !meta) return <div className="wrap"><Header flavors={flavors} /><p className="loading">{error}</p></div>;
+  const { meta, m, error } = await load(v);
+  if (!m || !meta) return <div className="wrap"><Header /><p className="loading">{error}</p></div>;
   const id = decodeURIComponent(rawId);
   const p = m.byId[id];
   if (!p) notFound();
@@ -102,7 +102,7 @@ export default async function VenPage({ params, searchParams }: Props) {
 
   return (
     <div className="wrap">
-      <Header flavors={flavors} current={meta.flavor} meta={meta} path={`/ven/${encodeURIComponent(id)}`} />
+      <Header current={meta.flavor} meta={meta} />
       <p className="back"><Link href={`/?v=${encodeURIComponent(meta.flavor)}`}>← Til banden</Link></p>
 
       <div className={wearing ? "venhead has-hat" : "venhead"}>

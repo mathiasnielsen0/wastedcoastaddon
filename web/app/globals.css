@@ -57,12 +57,6 @@ button { font: inherit; }
 .brand span { font-size: 12px; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; }
 .sync { font-size: 13px; color: var(--muted); text-align: right; }
 .sync b { color: var(--ink); font-weight: 600; }
-.flavors { display: flex; gap: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
-.flavors a {
-  color: var(--muted); padding: 5px 12px; border-radius: 999px; text-decoration: none;
-  font-size: 13px; font-weight: 600;
-}
-.flavors a[aria-current="page"] { background: var(--gold); color: #1a1206; }
 
 /* Hatten */
 .hero {

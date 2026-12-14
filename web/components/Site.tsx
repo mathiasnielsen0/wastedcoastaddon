@@ -3,7 +3,7 @@ import Link from "next/link";
 import RankTable from "./RankTable";
 import SortCards from "./SortCards";
 import { DayCell, HBars, HeatLegend, Sparkline, Who } from "./ui";
-import { CLASS_NAMES, FLAVOR_NAMES, HAT_MIN_HOURS, type Model, type Person } from "@/lib/model";
+import { CLASS_NAMES, HAT_MIN_HOURS, type Model, type Person } from "@/lib/model";
 import type { Meta } from "@/lib/store";
 import { ago, dur, fmt, goldOf, hrs, venHref } from "@/lib/format";
 
@@ -280,26 +280,17 @@ function Trophies({ m }: { m: Model }) {
   );
 }
 
-export function Header({ flavors, current, meta, path = "/" }: { flavors: Meta[]; current?: string; meta?: Meta; path?: string }) {
+export function Header({ current, meta }: { current?: string; meta?: Meta }) {
   return (
     <header className="top">
       <img src="/wc4ever-logo.png" alt="" />
       <Link className="brand" href={current ? `/?v=${encodeURIComponent(current)}` : "/"}><b>Skammens Hat</b><span>Wasted Coast Forever</span></Link>
-      {flavors.length > 1 && (
-        <nav className="flavors" aria-label="Spilversion">
-          {flavors.map((f) => (
-            <Link key={f.flavor} href={`${path}?v=${f.flavor}`} aria-current={f.flavor === current ? "page" : undefined}>
-              {FLAVOR_NAMES[f.flavor] || f.flavor}
-            </Link>
-          ))}
-        </nav>
-      )}
       {meta && <div className="sync">Opdateret <b>{ago(meta.t / 1000)}</b>{meta.navn && ` fra ${meta.navn}`}</div>}
     </header>
   );
 }
 
-export default function Site({ m, flavors, meta }: { m: Model; flavors: Meta[]; meta: Meta }) {
+export default function Site({ m, meta }: { m: Model; meta: Meta }) {
   const snapT = meta.mtime || meta.t / 1000;
   const rows = m.people.map((p) => ({
     id: p.id, name: p.name, color: p.color,
@@ -316,7 +307,7 @@ export default function Site({ m, flavors, meta }: { m: Model; flavors: Meta[]; 
   }));
   return (
     <div className="wrap">
-      <Header flavors={flavors} current={meta.flavor} meta={meta} />
+      <Header current={meta.flavor} meta={meta} />
       <Hero m={m} />
       <Totals m={m} />
       <section>
