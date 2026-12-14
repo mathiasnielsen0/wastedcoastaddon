@@ -1,5 +1,7 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
+import { venHref } from "@/lib/format";
 
 export type RankRow = { id: string; name: string; color: string; values: Record<string, number | undefined> };
 const COLS: { k: string; l: string; pct?: boolean }[] = [
@@ -9,7 +11,7 @@ const COLS: { k: string; l: string; pct?: boolean }[] = [
   { k: "pts", l: "Trofæpoint" }, { k: "hours", l: "Timer" }, { k: "gold", l: "Guld" },
 ];
 
-export default function RankTable({ rows }: { rows: RankRow[] }) {
+export default function RankTable({ rows, flavor }: { rows: RankRow[]; flavor?: string }) {
   const [sort, setSort] = useState({ k: "pts", dir: -1 });
   const best: Record<string, number> = {};
   for (const c of COLS) best[c.k] = Math.max(...rows.map((r) => r.values[c.k] || 0));
@@ -32,7 +34,7 @@ export default function RankTable({ rows }: { rows: RankRow[] }) {
         <tbody>
           {sorted.map((r, i) => (
             <tr key={r.id}>
-              <td><span className="rank">{i + 1}</span><b style={{ color: r.color }}>{r.name}</b></td>
+              <td><span className="rank">{i + 1}</span><Link className="who-link" href={venHref(r.id, flavor)} style={{ color: r.color }}><b>{r.name}</b></Link></td>
               {COLS.map((c) => {
                 const raw = r.values[c.k];
                 if (raw === undefined) return <td key={c.k} className="none">–</td>;

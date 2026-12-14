@@ -192,6 +192,96 @@ td.best { color: var(--gold); font-weight: 700; }
 footer { margin-top: 48px; color: var(--muted); font-size: 12px; text-align: center; }
 .demo-note { margin-top: 10px; font-size: 12px; color: #c9a7f5; text-align: center; }
 
+/* Links til vennesiderne */
+.who-link { text-decoration: none; }
+.who-link:hover b, a.nm:hover { text-decoration: underline; text-underline-offset: 3px; }
+a.nm { text-decoration: none; }
+a.brand { text-decoration: none; }
+.note { color: var(--muted); font-size: 13px; max-width: 90ch; margin: 10px 0 0; }
+.note b { color: var(--ink); }
+.muted { color: var(--muted); }
+
+/* Sortering af banden */
+.sortbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: -4px 0 12px; font-size: 13px; color: var(--muted); }
+.sortbar span { margin-right: 4px; }
+.sortbar button {
+  background: var(--panel); color: var(--muted); border: 1px solid var(--line); border-radius: 999px;
+  padding: 3px 11px; font-size: 13px; cursor: pointer;
+}
+.sortbar button:hover { color: var(--ink); }
+.sortbar button[aria-pressed="true"] { background: var(--gold); color: #1a1206; border-color: var(--gold); font-weight: 600; }
+.cardslot { display: grid; min-width: 0; }
+
+/* Hattens hall of shame */
+table.hatshame td.shame { color: #ff8e8e; font-weight: 700; }
+table.hatshame td.clean { color: #66e680; font-weight: 700; }
+table.hatshame tr.wearing { background: rgba(138, 79, 208, .14); }
+.minihat { width: 18px; height: 18px; image-rendering: pixelated; vertical-align: -3px; margin-left: 6px; }
+
+/* Duel-matrix */
+table.duels th.opp { cursor: default; text-transform: none; letter-spacing: 0; font-size: 13px; text-align: center; }
+table.duels th.opp b { font-weight: 700; }
+table.duels td { text-align: center; }
+table.duels td:first-child { text-align: left; }
+table.duels td.self { background: repeating-linear-gradient(45deg, transparent 0 5px, rgba(255, 255, 255, .03) 5px 10px); }
+table.duels td.win, .when.win { color: #66e680; font-weight: 700; }
+table.duels td.loss, .when.loss { color: #ff8e8e; }
+table.duels td.tie { color: var(--gold); }
+table.duels td.tot { text-align: right; font-weight: 700; border-left: 1px solid var(--line); }
+
+/* No-lifer-kalenderen */
+.strips { display: grid; gap: 6px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; overflow-x: auto; }
+.strip { display: grid; grid-template-columns: 110px 1fr 56px; gap: 10px; align-items: center; font-size: 13px; min-width: 620px; }
+.strip .n { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.strip .v { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+.strip .cells { display: grid; grid-template-columns: repeat(56, 1fr); gap: 2px; }
+.strip .cells i { aspect-ratio: 1; border-radius: 2px; }
+i.h0 { background: var(--panel-2); }
+i.h1 { background: #4a3a16; }
+i.h2 { background: #7a5a17; }
+i.h3 { background: #b9811a; }
+i.h4 { background: var(--gold); }
+i.future { background: transparent; }
+.heatlegend { display: flex; align-items: center; gap: 3px; font-size: 12px; color: var(--muted); margin-top: 8px; flex-wrap: wrap; }
+.heatlegend i { width: 11px; height: 11px; border-radius: 2px; display: inline-block; }
+.heatlegend span { margin-left: 6px; }
+.calendar { display: flex; gap: 3px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; overflow-x: auto; }
+.calendar .wk, .calendar .wd { display: grid; grid-template-rows: repeat(7, 13px); gap: 3px; }
+.calendar .wk i { width: 13px; height: 13px; border-radius: 2px; }
+.calendar .wd { font-size: 10px; color: var(--muted); margin-right: 4px; }
+.calendar .wd i { font-style: normal; line-height: 13px; }
+.facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 12px; font-size: 12px; color: var(--muted); }
+.facts b { display: block; font-size: 20px; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+/* Vennesiden */
+.back { margin: 14px 0 0; font-size: 14px; }
+.back a { text-decoration: none; }
+.venhead { display: flex; gap: 18px; align-items: center; padding-block: 18px 18px; }
+.venhead img { width: 72px; height: 72px; image-rendering: pixelated; animation: bob 4s ease-in-out infinite; filter: drop-shadow(0 0 14px var(--hat-glow)); }
+@media (prefers-reduced-motion: reduce) { .venhead img { animation: none; } }
+.venhead h1 { margin: 0 0 4px; font: 800 clamp(30px, 5vw, 48px)/1.05 var(--font-display); }
+.venhead p { margin: 0; color: var(--muted); }
+.venhead p b { color: var(--ink); }
+.hatnow { color: #c9a7f5; font-weight: 600; }
+.venstats { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
+.venstats div { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; font-size: 12px; color: var(--muted); }
+.venstats b { display: block; font-size: 22px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.venstats .d b { color: #ff8e8e; }
+.vensub { margin-top: 12px; max-width: 420px; }
+.xp { color: var(--muted); font-size: 12px; }
+.feed.scroll { max-height: 520px; overflow-y: auto; padding-right: 4px; }
+.progress { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.progress li { display: grid; grid-template-columns: minmax(0, 1.3fr) 1fr 70px; gap: 12px; align-items: center; font-size: 14px; }
+.progress small { color: var(--muted); }
+.progress .t { height: 10px; background: var(--panel-2); border-radius: 5px; overflow: hidden; }
+.progress .t i { display: block; height: 100%; background: linear-gradient(90deg, var(--hat), #b98cf0); }
+.progress .v { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+.goldchart { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; }
+.goldchart .axis { display: flex; flex-direction: column; justify-content: space-between; font-size: 12px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+.goldchart .plot svg { width: 100%; height: 160px; display: block; overflow: visible; }
+.goldchart .dates { grid-column: 2; display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+.goldchart .dates b { color: var(--gold); }
+
 @media (max-width: 900px) {
   .cols { grid-template-columns: 1fr; }
   .totals { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -203,4 +293,11 @@ footer { margin-top: 48px; color: var(--muted); font-size: 12px; text-align: cen
   .totals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .total:last-child { grid-column: 1 / -1; }
   .sync { text-align: left; width: 100%; }
+  /* Kalenderne viser kun den nyeste halvdel på mobil, så de ikke skal rulles */
+  .strip { min-width: 0; grid-template-columns: 76px 1fr 48px; gap: 8px; }
+  .strip .cells { grid-template-columns: repeat(28, 1fr); gap: 1px; }
+  .strip .cells i { aspect-ratio: auto; height: 14px; }
+  .strip .cells i:nth-child(-n+28), .calendar .wk:nth-child(-n+14) { display: none; }
+  .progress li { grid-template-columns: 1fr 70px; }
+  .progress .t { grid-column: 1 / -1; grid-row: 2; }
 }

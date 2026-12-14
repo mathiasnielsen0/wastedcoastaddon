@@ -1,46 +1,11 @@
 // Hele forsiden, tegnet på serveren ud fra modellen (lib/model.ts).
 import Link from "next/link";
 import RankTable from "./RankTable";
-import { CLASS_NAMES, FLAVOR_NAMES, type Bar, type Model, type Person } from "@/lib/model";
+import SortCards from "./SortCards";
+import { DayCell, HBars, HeatLegend, Sparkline, Who } from "./ui";
+import { CLASS_NAMES, FLAVOR_NAMES, HAT_MIN_HOURS, type Model, type Person } from "@/lib/model";
 import type { Meta } from "@/lib/store";
-import { ago, fmt, goldOf } from "@/lib/format";
-
-function Who({ m, id }: { m: Model; id: string }) {
-  const p = m.byId[id];
-  return <b style={{ color: p?.color || "var(--ink)" }}>{p?.name || id}</b>;
-}
-
-function Sparkline({ hist }: { hist: [number, number][] }) {
-  const pts = hist.slice(-60);
-  const t0 = pts[0][0], t1 = pts[pts.length - 1][0];
-  let lo = Math.min(...pts.map((p) => p[1])), hi = Math.max(...pts.map((p) => p[1]));
-  if (hi === lo) hi = lo + 1;
-  const W = 200, H = 30;
-  const y = (v: number) => H - 2 - ((v - lo) / (hi - lo)) * (H - 4);
-  const d = pts.map((p, i) => `${i ? "L" : "M"}${(((p[0] - t0) / (t1 - t0 || 1)) * W).toFixed(1)} ${y(p[1]).toFixed(1)}`).join(" ");
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label="Guld over tid">
-      <path d={`${d} L${W} ${H} L0 ${H} Z`} fill="rgba(242,182,50,.12)" />
-      <path d={d} fill="none" stroke="var(--gold)" strokeWidth={2} vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
-      <circle cx={W} cy={y(pts[pts.length - 1][1]).toFixed(1)} r={3} fill="var(--gold)" />
-    </svg>
-  );
-}
-
-function HBars({ m, items, unit }: { m?: Model; items: Bar[]; unit: (v: number) => string }) {
-  const max = Math.max(1, ...items.map((x) => x.v));
-  return (
-    <ul className="hbars">
-      {items.map((x) => (
-        <li key={x.id || x.label}>
-          <span className="n">{m && x.id ? <Who m={m} id={x.id} /> : x.label}</span>
-          <span className="t"><i style={{ width: `${((100 * x.v) / max).toFixed(1)}%` }} /></span>
-          <span className="v">{unit(x.v)}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
+import { ago, dur, fmt, goldOf, hrs, venHref } from "@/lib/format";
 
 function Hero({ m }: { m: Model }) {
   if (!m.hat) {
@@ -77,7 +42,7 @@ function Totals({ m }: { m: Model }) {
 }
 
 // De seneste need-rolls som grønne og røde prikker, nyeste til højre
-function NeedRec({ rec, loss }: { rec: string; loss: number | null }) {
+export function NeedRec({ rec, loss }: { rec: string; loss: number | null }) {
   const won = rec.split("").filter((c) => c === "V").length;
   const label = `Seneste ${rec.length} need: ${won} vundet, ${rec.length - won} tabt`;
   return (
@@ -91,7 +56,7 @@ function NeedRec({ rec, loss }: { rec: string; loss: number | null }) {
   );
 }
 
-function Card({ m, p, snapT }: { m: Model; p: Person; snapT: number }) {
+export function Card({ m, p, snapT }: { m: Model; p: Person; snapT: number }) {
   const c = p.main;
   const now = Date.now() / 1000;
   const online = p.seen > 0 && snapT - p.seen < 300 && now - snapT < 1800;
@@ -101,7 +66,7 @@ function Card({ m, p, snapT }: { m: Model; p: Person; snapT: number }) {
     <article className={hat ? "card has-hat" : "card"}>
       <div className="head">
         <span className={online ? "dot on" : "dot"} title={online ? "Online" : "Offline"} />
-        <span className="nm" style={{ color: p.color }}>{p.name}</span>
+        <Link className="nm" href={venHref(p.id, m.flavor)} style={{ color: p.color }}>{p.name}</Link>
         {hat && <img src="/skammens-hat.png" alt="Bærer Skammens hat" title="Bærer Skammens hat" />}
       </div>
       <div className="char">
@@ -187,6 +152,115 @@ function Columns({ m }: { m: Model }) {
   );
 }
 
+// Hattens hall of shame: hvem har båret hatten mest, set i forhold til hvor meget de spiller
+export function HatShame({ m }: { m: Model }) {
+  const rows = m.hatStats.filter((h) => h.times > 0 || h.playShare !== null);
+  if (!m.deaths.length) return null;
+  const pct = (x: number) => `${Math.round(x * 100)}%`;
+  return (
+    <section id="hatten">
+      <h2>Hattens hall of shame <small>Hvem har båret Skammens hat mest</small></h2>
+      <div className="tablewrap">
+        <table className="hatshame">
+          <thead>
+            <tr>
+              <th>Ven</th><th title="Så mange gange har hatten skiftet over til vennen">Gange</th><th>Båret i alt</th><th>Længste stræk</th>
+              <th>Andel af hattetiden</th><th>Andel af spilletiden</th><th title="Andel af hattetiden ÷ andel af spilletiden × 100">Skam-indeks</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((h, i) => (
+              <tr key={h.id} className={m.hat?.id === h.id ? "wearing" : undefined}>
+                <td><span className="rank">{i + 1}</span><Who m={m} id={h.id} />{m.hat?.id === h.id && <img className="minihat" src="/skammens-hat.png" alt="Bærer hatten nu" title="Bærer hatten nu" />}</td>
+                <td>{h.times}</td>
+                <td>{h.secs ? dur(h.secs) : "–"}</td>
+                <td>{h.longest ? dur(h.longest) : "–"}</td>
+                <td>{pct(h.share)}</td>
+                <td className={h.playShare === null ? "none" : undefined}>{h.playShare === null ? "–" : pct(h.playShare)}</td>
+                <td className={h.index === null ? "none" : h.index > 100 ? "shame" : "clean"}>{h.index ?? "–"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="note">
+        <b>Skam-indeks</b> = din andel af hattetiden ÷ din andel af bandens spilletid × 100. Den, der spiller meget, dør også mere,
+        så indekset sammenligner med, hvor meget du er online. 100 betyder, at du har haft hatten præcis så længe, som din spilletid
+        tilsiger. Over 100 er mere skam, end du har spillet dig til. Hatten skifter hoved, når en anden dør, og tæller også, mens du er
+        offline. Venner med under {HAT_MIN_HOURS} timer spillet får intet indeks.
+      </p>
+    </section>
+  );
+}
+
+// Duel-matrix: rækken er vinderen, kolonnen taberen
+export function DuelMatrix({ m }: { m: Model }) {
+  const ids = m.people.map((p) => p.id).filter((id) => m.duelWins[id] || m.people.some((q) => m.duelWins[q.id]?.[id]));
+  if (!ids.length) return null;
+  const w = (a: string, b: string) => m.duelWins[a]?.[b] || 0;
+  const tot = (a: string) => ids.reduce((s, b) => [s[0] + w(a, b), s[1] + w(b, a)], [0, 0]);
+  const order = [...ids].sort((a, b) => tot(b)[0] - tot(b)[1] - (tot(a)[0] - tot(a)[1]) || tot(b)[0] - tot(a)[0]);
+  return (
+    <section id="dueller">
+      <h2>Duel-matrix <small>Rækken mod kolonnen: sejre–nederlag</small></h2>
+      <div className="tablewrap">
+        <table className="duels">
+          <thead>
+            <tr><th>Ven</th>{order.map((b) => <th key={b} className="opp"><Who m={m} id={b} /></th>)}<th>I alt</th></tr>
+          </thead>
+          <tbody>
+            {order.map((a) => {
+              const [tw, tl] = tot(a);
+              return (
+                <tr key={a}>
+                  <td><Who m={m} id={a} /></td>
+                  {order.map((b) => {
+                    if (a === b) return <td key={b} className="self" aria-label="Sig selv" />;
+                    const x = w(a, b), y = w(b, a);
+                    if (!x && !y) return <td key={b} className="none">–</td>;
+                    return <td key={b} className={x > y ? "win" : x < y ? "loss" : "tie"} title={`${m.byId[a]?.name} mod ${m.byId[b]?.name}: ${x} sejre, ${y} nederlag`}>{x}–{y}</td>;
+                  })}
+                  <td className="tot">{tw}–{tl}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
+// No-lifer-kalenderen: timer spillet pr. dag, én række pr. ven
+const STRIP_DAYS = 56;
+export function NoLifer({ m }: { m: Model }) {
+  const ids = m.people.map((p) => p.id).filter((id) => m.playedDays[id] && Object.keys(m.playedDays[id]).length);
+  if (!ids.length) return null;
+  const days = Array.from({ length: STRIP_DAYS }, (_, i) => m.today - STRIP_DAYS + 1 + i);
+  const sum = (id: string) => days.reduce((s, d) => s + (m.playedDays[id][d] || 0), 0);
+  const order = [...ids].sort((a, b) => sum(b) - sum(a));
+  let rec = { id: "", day: 0, sec: 0 };
+  for (const id of ids) for (const [d, sec] of Object.entries(m.playedDays[id])) if (sec > rec.sec) rec = { id, day: Number(d), sec };
+  return (
+    <section id="kalender">
+      <h2>No-lifer-kalenderen <small>Timer spillet pr. dag, de seneste {STRIP_DAYS / 7} uger</small></h2>
+      <div className="strips">
+        {order.map((id) => (
+          <div className="strip" key={id}>
+            <span className="n"><Who m={m} id={id} /></span>
+            <span className="cells">{days.map((d) => <DayCell key={d} day={d} sec={m.playedDays[id][d] || 0} />)}</span>
+            <span className="v">{hrs(sum(id))} t</span>
+          </div>
+        ))}
+      </div>
+      <HeatLegend />
+      {rec.sec > 0 && (
+        <p className="note">Rekorden for én dag: <Who m={m} id={rec.id} /> med <b>{hrs(rec.sec)} timer</b> ({new Date(rec.day * 86400000).toLocaleDateString("da-DK", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })}).</p>
+      )}
+    </section>
+  );
+}
+
 function Trophies({ m }: { m: Model }) {
   const people = [...m.people].sort((a, b) => b.pts - a.pts);
   return (
@@ -206,15 +280,15 @@ function Trophies({ m }: { m: Model }) {
   );
 }
 
-export function Header({ flavors, current, meta }: { flavors: Meta[]; current?: string; meta?: Meta }) {
+export function Header({ flavors, current, meta, path = "/" }: { flavors: Meta[]; current?: string; meta?: Meta; path?: string }) {
   return (
     <header className="top">
-      <img src="/wc4ever-logo.png" alt="WC4ever" />
-      <div className="brand"><b>Skammens Hat</b><span>Wasted Coast Forever</span></div>
+      <img src="/wc4ever-logo.png" alt="" />
+      <Link className="brand" href={current ? `/?v=${encodeURIComponent(current)}` : "/"}><b>Skammens Hat</b><span>Wasted Coast Forever</span></Link>
       {flavors.length > 1 && (
         <nav className="flavors" aria-label="Spilversion">
           {flavors.map((f) => (
-            <Link key={f.flavor} href={`/?v=${f.flavor}`} aria-current={f.flavor === current ? "page" : undefined}>
+            <Link key={f.flavor} href={`${path}?v=${f.flavor}`} aria-current={f.flavor === current ? "page" : undefined}>
               {FLAVOR_NAMES[f.flavor] || f.flavor}
             </Link>
           ))}
@@ -232,20 +306,31 @@ export default function Site({ m, flavors, meta }: { m: Model; flavors: Meta[]; 
     values: { levels: p.levels, deaths: p.deaths, pvp: p.pvp, bosses: p.bosses, clears: p.clears, wipes: p.wipes,
       loot: p.loot, wins: p.wins, needLoss: p.needLoss ?? undefined, pts: p.pts, hours: Math.round(p.played / 3600), gold: goldOf(p.gold) },
   }));
+  const hatIdx = Object.fromEntries(m.hatStats.map((h) => [h.id, h.index]));
+  const cards = m.people.map((p) => ({
+    id: p.id, name: p.name, node: <Card m={m} p={p} snapT={snapT} />,
+    values: Object.fromEntries(Object.entries({
+      level: p.main.level + p.main.xp / 1000, deaths: p.deaths, hours: p.played, gold: p.gold, loot: p.loot, pts: p.pts, seen: p.seen,
+      deathRate: p.played >= 3600 ? p.deaths / p.played : undefined, hat: hatIdx[p.id] ?? undefined,
+    }).filter(([, v]) => v !== undefined)) as Record<string, number>,
+  }));
   return (
     <div className="wrap">
       <Header flavors={flavors} current={meta.flavor} meta={meta} />
       <Hero m={m} />
       <Totals m={m} />
       <section>
-        <h2>Banden <small>{m.people.length} venner, sorteret efter level</small></h2>
-        <div className="cards">{m.people.map((p) => <Card key={p.id} m={m} p={p} snapT={snapT} />)}</div>
+        <h2>Banden <small>{m.people.length} venner · klik på et navn for at se alt om vennen</small></h2>
+        <SortCards items={cards} />
       </section>
+      <HatShame m={m} />
       <section id="rangliste">
         <h2>Ranglisten <small>Klik på en kolonne for at sortere</small></h2>
-        <RankTable rows={rows} />
+        <RankTable rows={rows} flavor={m.flavor} />
       </section>
+      <NoLifer m={m} />
       <Columns m={m} />
+      <DuelMatrix m={m} />
       <Trophies m={m} />
       <footer>Data kommer fra WC4ever-addonet og opdateres, når nogen logger ud eller skriver /reload.</footer>
     </div>

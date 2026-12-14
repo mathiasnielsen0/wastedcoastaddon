@@ -20,7 +20,11 @@ Sender flere, vinder den nyeste upload pr. spilversion (`_forever_`, `_anniversa
 | Fil | Indhold |
 |---|---|
 | `app/page.tsx` | Forsiden (`?v=_anniversary_` skifter spilversion) |
-| `components/Site.tsx` | Alle sektionerne; `RankTable.tsx` er den sorterbare rangliste |
+| `app/ven/[id]/page.tsx` | En vens egen side: karakterer, dødsfald, loot, guldgraf, kalender, dueller, næste trofæ |
+| `components/Site.tsx` | Forsidens sektioner (hatten, banden, hall of shame, ranglisten, kalenderen, duel-matrixen, trofæer) |
+| `components/ui.tsx` | Fælles småting: navne-links, grafer, kalenderfelter |
+| `components/RankTable.tsx`, `components/SortCards.tsx` | Den sorterbare rangliste og sorteringen af vennekortene |
+| `lib/load.ts` | Henter den valgte spilversion og bygger modellen |
 | `app/globals.css` | Designet |
 | `app/api/upload/route.ts` | `POST /api/upload` (nøgle i `Authorization: Bearer ...`, body = gzip af WastedCoast.lua) |
 | `app/api/list/route.ts`, `app/api/data/route.ts` | Hvilke versioner der findes, og den rå fil (gzip) |

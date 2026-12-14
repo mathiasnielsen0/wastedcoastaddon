@@ -64,6 +64,13 @@ export type Person = {
   needLoss: number | null; needRec: string;
   trophies: { id: string; name: string; desc: string; pts: number; t: number }[];
   goldHist: [number, number][];
+  epics: number;
+  // Trofæer, vennen er tættest på (kun dem, der kan tælles ud fra dataene)
+  next: { id: string; name: string; desc: string; cur: number; goal: number }[];
+};
+// Hattens hall of shame: hvor længe og hvor tit hver ven har båret hatten
+export type HatStat = {
+  id: string; times: number; secs: number; longest: number; share: number; playShare: number | null; index: number | null;
 };
 export type Death = { who: string; char: string; level: number | string; killer: string; zone: string; pvp: boolean; time: number };
 export type Loot = { who: string; name: string; quality: number; how: string; zone: string; time: number };
@@ -113,7 +120,26 @@ function goldTotalSeries(byChar: any, charsObj: any, oldHist: any[]): [number, n
   return pts;
 }
 
-export function buildModel(db: any) {
+// Dagnummer i dansk tid (dage siden 1/1-1970), som Spilletid.lua's dagnumre
+const DK_DATE = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Copenhagen", year: "numeric", month: "2-digit", day: "2-digit" });
+export function dkDay(t: number): number {
+  const [y, mo, d] = DK_DATE.format(new Date(t * 1000)).split("-").map(Number);
+  return Math.floor(Date.UTC(y, mo - 1, d) / 86400000);
+}
+
+// Fremskridt mod trofæer, som kan regnes ud fra sidens tal: [trofæ, hvilket tal, mål]
+const PROGRESS: [string, "deaths" | "pvp" | "bosses" | "clears" | "wipes" | "epics" | "alts" | "gold", number][] = [
+  ["first_death", "deaths", 1], ["deaths10", "deaths", 10], ["deaths50", "deaths", 50], ["deaths100", "deaths", 100],
+  ["pvp1", "pvp", 1], ["pvp10", "pvp", 10], ["boss_first", "bosses", 1], ["boss25", "bosses", 25],
+  ["clear_first", "clears", 1], ["clear10", "clears", 10], ["wipe_first", "wipes", 1], ["wipe10", "wipes", 10],
+  ["epic_first", "epics", 1], ["epic10", "epics", 10], ["alts5", "alts", 5], ["gold1000", "gold", 1000],
+];
+
+// Skam-indekset tæller kun venner med mindst så mange timer spillet (ellers bliver ét dødsfald uendeligt skamfuldt)
+export const HAT_MIN_HOURS = 5;
+
+export function buildModel(db: any, opts: { now?: number; flavor?: string } = {}) {
+  const now = opts.now ?? Date.now() / 1000;
   const members = obj(db?.group?.members);
   const kicked = obj(db?.group?.kicked);
   const friends = obj(db?.friends);
@@ -177,6 +203,15 @@ export function buildModel(db: any) {
     const nr = num(rolls.nr), nw = num(rolls.nw);
     const nh = typeof rolls.nh === "string" && /^[VT]{1,10}$/.test(rolls.nh) ? rolls.nh : "";
     const main = chars[0] || { key: "", name: "?", level: 0, xp: 0, seen: 0 };
+    const epics = loot.filter((l) => canon(l.friend) === id && num(l.quality) >= 4).length;
+    const counts = { deaths: mine.length, pvp: mine.filter((e) => e.pvp).length, bosses, clears, wipes, epics,
+      alts: chars.length, gold: Math.floor(gold / 10000) };
+    const next = PROGRESS.filter(([t, k, goal]) => !ach[t] && counts[k] < goal)
+      // Kun det næste trin for hvert tal (fx 50 døde, ikke også 100)
+      .filter(([, k], i, all) => all.findIndex((y) => y[1] === k) === i)
+      .map(([t, k, goal]) => ({ id: t, name: TROPHIES[t][0], desc: TROPHIES[t][1], cur: counts[k], goal }))
+      .filter((x) => x.cur > 0)
+      .sort((a, b) => b.cur / b.goal - a.cur / a.goal || a.goal - b.goal).slice(0, 4);
     return {
       id, name: name(id), color: CLASS_COLORS[main.class || ""] || "var(--ink)", chars, main, seen, gold, played, levels,
       bosses, clears, wipes, deaths: mine.length, pvp: mine.filter((e) => e.pvp).length,
@@ -184,6 +219,7 @@ export function buildModel(db: any) {
       needLoss: nr >= 5 ? Math.round((Math.max(0, nr - nw) / nr) * 100) : null, needRec: nh,
       pts: trophies.reduce((s, t) => s + t.pts, 0), trophies,
       goldHist: goldTotalSeries(obj(db?.goldChar?.[id]), charsObj, list(db?.goldHist?.[id])),
+      epics, next,
     };
   }).sort((a, b) => b.main.level - a.main.level || b.main.xp - a.main.xp);
   const byId: Record<string, Person> = Object.fromEntries(people.map((p) => [p.id, p]));
@@ -197,6 +233,72 @@ export function buildModel(db: any) {
   const hatHist: { id: string; t: number }[] = [];
   for (const d of deaths) if (!hatHist.length || hatHist[hatHist.length - 1].id !== d.who) hatHist.push({ id: d.who, t: d.time });
   const hat = deaths.length ? { id: deaths[0].who, death: deaths[0], count: deaths.filter((d) => d.who === deaths[0].who).length, before: hatHist.slice(1, 6) } : null;
+
+  // Hattens hall of shame. Hatten skifter hoved, når en anden dør; den, der bærer den nu, tæller
+  // til nu. Skam-indeks = andel af hattetiden ÷ andel af bandens spilletid × 100, så den, der spiller
+  // meget (og derfor dør mere), ikke straffes for at være online: 100 = som forventet.
+  const hatAcc: Record<string, { times: number; secs: number; longest: number }> = {};
+  const asc = [...deaths].reverse().filter((d) => byId[d.who] && d.time > 0);
+  for (let i = 0; i < asc.length; ) {
+    const who = asc[i].who, start = asc[i].time;
+    let j = i + 1;
+    while (j < asc.length && asc[j].who === who) j++;
+    const end = j < asc.length ? asc[j].time : Math.max(now, start);
+    const a = (hatAcc[who] ||= { times: 0, secs: 0, longest: 0 });
+    a.times++;
+    a.secs += end - start;
+    a.longest = Math.max(a.longest, end - start);
+    i = j;
+  }
+  const hatTotal = Object.values(hatAcc).reduce((s, a) => s + a.secs, 0);
+  const playTotal = people.filter((p) => p.played >= HAT_MIN_HOURS * 3600).reduce((s, p) => s + p.played, 0);
+  const hatStats: HatStat[] = people.map((p) => {
+    const a = hatAcc[p.id] || { times: 0, secs: 0, longest: 0 };
+    const share = hatTotal ? a.secs / hatTotal : 0;
+    const playShare = p.played >= HAT_MIN_HOURS * 3600 && playTotal ? p.played / playTotal : null;
+    return { id: p.id, ...a, share, playShare, index: playShare ? Math.round((share / playShare) * 100) : null };
+  }).sort((a, b) => (b.index ?? -1) - (a.index ?? -1) || b.secs - a.secs);
+
+  // Dueller mellem vennerne. Hver ven gemmer sine egne dueller, så en duel står hos begge;
+  // for hvert par tælles den side, der har set flest (en ven med en gammel version mangler nogle).
+  const charOwner = obj(db?.chars);
+  const tally: Record<string, Record<string, Record<string, number>>> = {};
+  const duelOther: Record<string, { w: number; l: number }> = {};
+  for (const [owner, rows] of Object.entries(obj(db?.duels))) {
+    const a = canon(owner);
+    if (!byId[a]) continue;
+    for (const d of list(rows)) {
+      if (!d || d.demo) continue;
+      const ofRaw = typeof d.of === "string" ? d.of : typeof charOwner[d.opp] === "string" ? charOwner[d.opp] : "";
+      const b = ofRaw ? canon(ofRaw) : "";
+      if (!b || !byId[b] || b === a) {
+        const o = (duelOther[a] ||= { w: 0, l: 0 });
+        if (d.won) o.w++; else o.l++;
+        continue;
+      }
+      const [w, l] = d.won ? [a, b] : [b, a];
+      const t = ((tally[a] ||= {})[w] ||= {});
+      t[l] = (t[l] || 0) + 1;
+    }
+  }
+  const duelWins: Record<string, Record<string, number>> = {};
+  for (const x of people) for (const y of people) {
+    if (x.id === y.id) continue;
+    const n = Math.max(tally[x.id]?.[x.id]?.[y.id] || 0, tally[y.id]?.[x.id]?.[y.id] || 0);
+    if (n) (duelWins[x.id] ||= {})[y.id] = n;
+  }
+
+  // Timer pr. dag (Spilletid.lua): playedDay[ven][dagnummer] = sekunder
+  const playedDays: Record<string, Record<number, number>> = {};
+  for (const [id, days] of Object.entries(obj(db?.playedDay))) {
+    const k = canon(id);
+    if (!byId[k]) continue;
+    const dst = (playedDays[k] ||= {});
+    for (const [d, s] of Object.entries(obj(days))) {
+      const day = Number(d), sec = Math.min(86400, num(s));
+      if (Number.isInteger(day) && sec > 0) dst[day] = Math.max(dst[day] || 0, sec);
+    }
+  }
 
   // Spilletid i den nyeste uge (Weekly.lua)
   const rep = obj(db?.weekly?.rep);
@@ -224,7 +326,8 @@ export function buildModel(db: any) {
   }).filter((m) => m.name).sort((a, b) => b.t - a.t);
 
   return {
-    people, byId, deaths,
+    people, byId, deaths, now, today: dkDay(now), flavor: opts.flavor || "",
+    hatStats, duelWins, duelOther, playedDays,
     loot: loot.map((l): Loot => ({ who: canon(l.friend), name: String(l.name || "?"), quality: num(l.quality), how: String(l.how || ""), zone: String(l.zone || ""), time: num(l.time) })),
     hat, weekPlay, farts: countBy(list(db?.haan?.log), "from"), gz: countBy(list(db?.gz?.log), "from"), topKillers, milestones,
     totals: {

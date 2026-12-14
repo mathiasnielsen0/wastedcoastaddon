@@ -773,7 +773,16 @@ World of Warcraft\_anniversary_\WTF\Account\<DIT KONTONAVN>\SavedVariables\Waste
 ## Websitet: skammenshat.dk
 
 [skammenshat.dk](https://skammenshat.dk) viser bandens data uden for spillet: hvem der bærer
-Skammens hat, et kort til hver ven, ranglisten, kirkegården, loot, drillerier og trofæskabet.
+Skammens hat, et kort til hver ven (kan sorteres), ranglisten, kirkegården, loot, drillerier og trofæskabet.
+Derudover:
+
+- **Hattens hall of shame**: hvor mange gange og hvor længe hver har båret hatten, og et
+  skam-indeks = andel af hattetiden ÷ andel af bandens spilletid × 100. Så den, der spiller meget,
+  ikke straffes for at være online. 100 er som forventet, over 100 er ekstra skam.
+- **No-lifer-kalenderen**: timer spillet pr. dag for hver ven (fra Rangliste > Timer pr. dag).
+- **Duel-matrix**: hvem har slået hvem i dueller.
+- **En side for hver ven** (klik på navnet): alle karakterer, dødsfald, ærkefjender, loot, stor
+  guldgraf, kalender, dueller og de trofæer, man er tættest på.
 
 Dataene kommer fra filen ovenfor. Det lille program `WC4everSync.exe` (mappen `sync/`) holder
 øje med filen og sender den til websitet, hver gang WoW gemmer den. Det starter selv med
