@@ -146,6 +146,8 @@ local addonName, ns = ...
 --   * v0.36.5: toasts rykker ned under Blizzards popups (fx Release Spirit), så de ikke dækker knapperne
 --   * v0.37.0: Lugtemeteret (Lugt.lua): spillets egen /fart på en vens karakter tælles (XF-beskeden med ens egen
 --             række: til;antal). /wc4ever lugt og skammenshat.dk viser flest givet, flest fået og hvem på hvem
+--   * v0.38.0: hævnprutter (Lugt.lua): prutter man tilbage inden for 2 min. på en ven, der har pruttet på en, er det
+--             en hævnprut (svar på hævn = modhævn). XY-beskeden sendes ved hver prut; XF har hævn-tallet sidst (!h)
 -- =============================================================================
 
 local PREFIX = "WCOAST"   -- addon-besked prefix (max 16 tegn)

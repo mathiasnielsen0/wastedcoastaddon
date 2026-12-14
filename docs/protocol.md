@@ -89,7 +89,8 @@ guild, party/raid eller whisper. `/wc4ever status` viser det live.
 | `XT` | offer, fra, nonce, resultat, tid, lokkemad | Svar på stomi-fælde (lokkemad `loot`/`quest`/`mob`/`mail`/`fsummon` er et angreb; summon-angrebet svarede `summon` i v0.34-v0.35, som også er den klassiske popups summon-lokkemad) | `Stomi.lua` |
 | `XA` | fra, til, nonce, angreb (`loot`/`quest`/`summon`, `mob` fra v0.35, `mail` fra v0.36), karakter, klasse, zone, item-id, kvalitet, item-navn, quests (op til 3, adskilt af `~`) | Stomi-angreb lagt (v0.34); springer senere hos offeret, svaret kommer som `XT` | `StomiAngreb.lua` |
 | `XH` | fra, til, dødsfald-id, nonce, tekst-nr, lyd-nr, tid | Prut (hån-knappen) | `Haan.lua` |
-| `XF` | fra, tid, til, antal, til, antal, ... | Lugtemeteret (v0.37): afsenderens egen række af /fart på vennerne. Største tal vinder pr. ven; kun afsenderen må ændre sin række | `Lugt.lua` |
+| `XF` | fra, tid, til, antal, til, antal, ... | Lugtemeteret (v0.37): afsenderens egen række af /fart på vennerne. Største tal vinder pr. ven; kun afsenderen må ændre sin række. Fra v0.38 til sidst `!h;antal` = afsenderens hævnprutter (ældre versioner springer det over) | `Lugt.lua` |
+| `XY` | fra, til, nonce, tid, hævn (0/1 = hævnprut/2 = modhævn), hævnprutter i alt | En prut lige nu (v0.38), så offeret kan hævne sig inden for 2 min. Popup ved hævn. I alt: største tal vinder | `Lugt.lua` |
 | `XW` | ven, uge-nr, spilletid, levels | Egen spilletid og levels i ugen | `Weekly.lua` |
 | `XP` | ven, `dag=sek,dag=sek,...` | Egen spilletid pr. dag (dagnummer i dansk tid). Største værdi vinder, deles op ved 255 tegn | `Spilletid.lua` |
 | `XG` | fra, til, level, nonce, tekst-nr, tid | Gz (tillykke med levelet) | `Gz.lua` |

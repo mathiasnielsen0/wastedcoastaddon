@@ -309,6 +309,13 @@ export function buildModel(db: any, opts: { now?: number; flavor?: string } = {}
     return Object.entries(c).map(([id, v]) => ({ id, label: name(id), v })).sort((x, y) => y.v - x.v);
   };
   const fartsGiven = fartSum((a) => a), fartsGot = fartSum((_, b) => b);
+  // Hævnprutter (v0.38): lugt.hevn[ven] = antal, hevnDemo[ven] = demo-tal
+  const hevnDemo = obj(db?.lugt?.hevnDemo), hevnMap: Record<string, number> = {};
+  for (const [id, n] of Object.entries(obj(db?.lugt?.hevn))) {
+    const k = canon(id), v = Math.floor(num(n));
+    if (byId[k] && !hevnDemo[id] && v > 0) hevnMap[k] = Math.max(hevnMap[k] || 0, v);
+  }
+  const fartsRevenge: Bar[] = Object.entries(hevnMap).map(([id, v]) => ({ id, label: name(id), v })).sort((a, b) => b.v - a.v);
 
   // Timer pr. dag (Spilletid.lua): playedDay[ven][dagnummer] = sekunder
   const playedDays: Record<string, Record<number, number>> = {};
@@ -351,7 +358,7 @@ export function buildModel(db: any, opts: { now?: number; flavor?: string } = {}
     people, byId, deaths, now, today: dkDay(now), flavor: opts.flavor || "",
     hatStats, duelWins, duelOther, playedDays,
     loot: loot.map((l): Loot => ({ who: canon(l.friend), name: String(l.name || "?"), quality: num(l.quality), how: String(l.how || ""), zone: String(l.zone || ""), time: num(l.time) })),
-    hat, weekPlay, fartMatrix, fartsGiven, fartsGot, gz: countBy(list(db?.gz?.log), "from"), topKillers, milestones,
+    hat, weekPlay, fartMatrix, fartsGiven, fartsGot, fartsRevenge, gz: countBy(list(db?.gz?.log), "from"), topKillers, milestones,
     totals: {
       levels: people.reduce((s, p) => s + p.levels, 0),
       deaths: deaths.length,

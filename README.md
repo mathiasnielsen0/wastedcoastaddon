@@ -7,7 +7,7 @@ levelling-race, dødsstatistik, uheldsrating for rolls, en guldgraf, professions
 gear, reputation og drillerier (dødsannoncer, Skammens hat, Need-politiet,
 emote-angreb og held-rangering). Alt synkroniserer mellem jer.
 
-Version 0.37.0. Virker på både TBC Classic Anniversary (interface 20506) og
+Version 0.38.0. Virker på både TBC Classic Anniversary (interface 20506) og
 WoW Forever (interface 16001). Samme mappe bruges til begge.
 
 Addonet hed før WC4L. Mappen hedder stadig `WastedCoast`, så jeres gemte data,
@@ -455,6 +455,11 @@ prutter. Prutterne fra hån-knappen lægges til, så Lugtemeteret viser alle pru
   matrix over, hvem der prutter på hvem.
 - Kun dine egne prutter tælles hos dig. Tallene synkroniseres til vennerne (og videre til
   websitet). Højst én prut hvert 1,5 sekund tæller.
+- **Hævnprutter** (fra 0.38): har en ven lige pruttet på dig (`/fart` eller prut-knappen),
+  og prutter du tilbage inden for **2 minutter**, er det en hævnprut. Du får en besked, vennen
+  får en **HÆVNPRUT**-popup, og de andre ser det i chatten. Svarer vennen igen på hævnen, er
+  det en **modhævn**. Én prut giver ret til én hævn. Lugtemeteret viser, hvem der har flest
+  hævnprutter.
 
 ### Gz-knappen: sig tillykke med levelet
 Prutternes venlige modstykke. Når en ven stiger i level, har level-popuppen en lille **Gz**-knap.
@@ -697,7 +702,7 @@ Uddeles automatisk og vises på kortene og under scoreboardet:
 | `/wc4ever stomistat` | Stomi-statistik: hvem falder, hvem lægger fælder, og hvilken fælde virker bedst |
 | `/wc4ever gz [ven]` | Sig tillykke til en ven, der lige er steget i level (uden navn: den senest). `gz test` viser popuppen, `gz fra`/`til` slår gz-popups fra/til |
 | `/wc4ever væk [ven]` | Væk en ven, der sover AFK i en by (uden navn: den, der har sovet længst). `væk test` viser popuppen, `væk fra`/`til` slår vækkelyden fra/til hos dig (`vaek` og `wake` virker også) |
-| `/wc4ever lugt` | Lugtemeteret: flest prutter givet, flest fået og det værste par |
+| `/wc4ever lugt` | Lugtemeteret: flest prutter givet, flest fået, det værste par og flest hævnprutter |
 | `/wc4ever prut [ven]` | Prut af en ven, der lige er død (uden navn: den senest døde). `prut test` prøver lyden, `prut fra`/`til` slår prutter mod dig fra/til, `prut tal` viser flest givet og fået |
 | `/wc4ever annonce` | Slå dødsannoncer til/fra |
 | `/wc4ever emotes` | Slå popups for emote-angreb mod dig til/fra |
@@ -796,7 +801,7 @@ Derudover:
 - **No-lifer-kalenderen**: timer spillet pr. dag for hver ven (fra Rangliste > Timer pr. dag).
 - **Duel-matrix**: hvem har slået hvem i dueller.
 - **Lugtemeteret**: hvem har pruttet flest gange, hvem er blevet pruttet af flest gange, og
-  hvem prutter på hvem (`/fart` på hinanden og hån-knappen).
+  hvem prutter på hvem (`/fart` på hinanden og hån-knappen), og hvem der har flest hævnprutter.
 - **En side for hver ven** (klik på navnet): alle karakterer, dødsfald, ærkefjender, loot, stor
   guldgraf, kalender, dueller og de trofæer, man er tættest på.
 

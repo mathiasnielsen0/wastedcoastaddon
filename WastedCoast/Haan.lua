@@ -199,7 +199,11 @@ function Haan.Record(e, quiet)
     h.log[#h.log + 1] = e
     table.sort(h.log, function(a, b) return (a.t or 0) < (b.t or 0) end)
     while #h.log > LOG_MAX do table.remove(h.log, 1) end
-    if not quiet and not e.demo and math.abs(time() - (e.t or 0)) < FRESH then Announce(e) end
+    if not quiet and not e.demo and math.abs(time() - (e.t or 0)) < FRESH then
+        Announce(e)
+        -- v0.38: Lugtemeteret skal vide, at der er pruttet på dig (så du kan hævne dig)
+        if ns.Lugt and e.to == WastedCoastDB.me then ns.Lugt.FartedBy(e.from, 0) end
+    end
     if ns.Bar and ns.Bar.MarkDirty then ns.Bar.MarkDirty() end
     if ns.RefreshUI then ns.RefreshUI() end
     return true
@@ -275,6 +279,8 @@ function ns.HaanSend(friend)
         pcall(DoEmote, "FART", unit)
         if ns.Lugt then ns.Lugt.skip = nil end
     end
+    -- v0.38: en prut tilbage på en, der lige har pruttet på dig, er en hævnprut
+    if ns.Lugt then ns.Lugt.AfterFart(friend) end
     Print("|cffd9a05b" .. string.format(L("Du pruttede af %s."), Name(friend)) .. "|r")
     return true
 end

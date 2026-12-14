@@ -96,11 +96,12 @@ test("lugtemeteret: /fart-rækker og hån-knappen lægges sammen, demo og fremme
       a: { b: 5, c: 1, a: 9, x: 4 },
       b: { a: 2 },
       c: { a: 50, demo: true },
-    } },
+    }, hevn: { a: 3, b: 0, c: 8, x: 2 }, hevnDemo: { c: true } },
     haan: { log: [{ from: "a", to: "b" }, { from: "c", to: "b" }, { from: "c", to: "a", demo: true }] },
   };
   const m = buildModel(db);
   assert.deepEqual(m.fartMatrix, { a: { b: 6, c: 1 }, b: { a: 2 }, c: { b: 1 } });
   assert.deepEqual(m.fartsGiven.map((x) => [x.id, x.v]), [["a", 7], ["b", 2], ["c", 1]]);
   assert.deepEqual(m.fartsGot.map((x) => [x.id, x.v]), [["b", 7], ["a", 2], ["c", 1]]);
+  assert.deepEqual(m.fartsRevenge.map((x) => [x.id, x.v]), [["a", 3]], "hævnprutter uden demo og fremmede");
 });

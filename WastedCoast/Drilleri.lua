@@ -657,6 +657,10 @@ function ns.HandlePrankMessage(kind, t)
         -- v0.37: Lugtemeteret (Lugt.lua)
         if ns.HandleLugtMessage then ns.HandleLugtMessage(t) end
 
+    elseif kind == "XY" then
+        -- v0.38: en prut lige nu, måske en hævnprut (Lugt.lua)
+        if ns.HandleLugtFart then ns.HandleLugtFart(t) end
+
     elseif kind == "XG" then
         -- v0.27: gz (Gz.lua)
         if ns.HandleGzMessage then ns.HandleGzMessage(t) end

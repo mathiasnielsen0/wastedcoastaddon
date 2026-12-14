@@ -105,6 +105,11 @@ Fire("CHAT_MSG_ADDON", "WCOAST", "XP;Nick;" .. ns.PlayedDays.Day() .. "=3600", "
 ns.PlayedDays.ui.mode = 2
 -- v0.37: Lugtemeteret fra en ven, og oversigten i chatten
 Fire("CHAT_MSG_ADDON", "WCOAST", "XF;Nick;" .. NOW .. ";Jeppe;4;Mathias;2", "GUILD", "Nickchar")
+-- v0.38: hævnprut og modhævn på dig, og en andens hævnprut
+Fire("CHAT_MSG_ADDON", "WCOAST", "XY;Nick;" .. tostring(db.me) .. ";5551;" .. NOW .. ";1;3", "GUILD", "Nickchar")
+Fire("CHAT_MSG_ADDON", "WCOAST", "XY;Nick;" .. tostring(db.me) .. ";5552;" .. NOW .. ";2;4", "GUILD", "Nickchar")
+Fire("CHAT_MSG_ADDON", "WCOAST", "XY;Nick;Jeppe;5553;" .. NOW .. ";1;5", "GUILD", "Nickchar")
+if ns.Lugt then ns.Lugt.FartedBy("Nick", 0) pcall(ns.Lugt.AfterFart, "Nick") ns.Lugt.FartedBy("Nick", 1) pcall(ns.Lugt.AfterFart, "Nick") end
 pcall(slash, "lugt")
 RunTimers()
 hoverAll()

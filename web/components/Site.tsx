@@ -247,6 +247,10 @@ export function Lugtemeter({ m }: { m: Model }) {
       <div className="lugt-top">
         <div className="minor first"><h3>Har pruttet flest gange</h3><HBars m={m} items={m.fartsGiven.slice(0, 8)} unit={fmt} /></div>
         <div className="minor first"><h3>Er blevet pruttet af flest gange</h3><HBars m={m} items={m.fartsGot.slice(0, 8)} unit={fmt} /></div>
+        {m.fartsRevenge.length > 0 && (
+          <div className="minor first"><h3 title="Prut tilbage på en, der har pruttet på dig inden for 2 minutter">Flest hævnprutter</h3>
+            <HBars m={m} items={m.fartsRevenge.slice(0, 8)} unit={fmt} /></div>
+        )}
       </div>
       <div className="tablewrap">
         <table className="duels farts">
