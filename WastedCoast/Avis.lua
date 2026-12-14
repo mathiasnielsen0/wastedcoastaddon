@@ -652,8 +652,14 @@ local function BuildWindow()
     open:SetPoint("LEFT", discord, "RIGHT", 6, 0)
     local done = C.MakeButton(p, 100, 26, L("Luk avisen"), function() p:Hide() end)
     done:SetPoint("LEFT", open, "RIGHT", 6, 0)
+    -- v0.42.1: anonym sladder direkte fra avisen (Rygte.lua)
+    local gossip = C.MakeButton(p, 200, 26, L("Insend sladder til avisen"), function() A.ShowRygteBox() end)
+    gossip:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", -14, 12)
+    ui.gossipBtn = gossip
     local hint = C.Txt(p, "GameFontHighlightSmall")
-    hint:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", -16, 19)
+    hint:SetPoint("RIGHT", gossip, "RIGHT", -212, 0)
+    hint:SetWidth(330)
+    hint:SetJustifyH("RIGHT")
     hint:SetTextColor(0.6, 0.58, 0.52)
     hint:SetText(L("Avisen kommer ved dagens første login. /wc4ever avis fra slår det fra."))
 
@@ -762,6 +768,50 @@ function A.Show(auto)
     end
 end
 ns.ShowAvis = A.Show
+
+-- v0.42.1: lille boks til anonym sladder, åbnes med knappen nederst i avisen
+function A.ShowRygteBox()
+    if not ns.Rygte then return end
+    if not ui.rygBox then
+        local box = C.MakeBox("Frame", UIParent, C.COL_BG, C.COL_GOLD, "WastedCoastRygteBox")
+        box:SetSize(480, 132)
+        box:SetPoint("CENTER", UIParent, "CENTER", 0, -40)
+        box:SetFrameStrata("FULLSCREEN_DIALOG")
+        box:EnableMouse(true)
+        table.insert(UISpecialFrames, "WastedCoastRygteBox")
+        local t = C.Txt(box, "GameFontNormal")
+        t:SetPoint("TOPLEFT", box, "TOPLEFT", 14, -12)
+        t:SetText(L("Insend sladder til avisen"))
+        local close = C.MakeCloseButton(box, 22, function() box:Hide() end)
+        close:SetPoint("TOPRIGHT", box, "TOPRIGHT", -6, -6)
+        ui.rygBoxNote = C.Txt(box, "GameFontHighlightSmall")
+        ui.rygBoxNote:SetPoint("TOPLEFT", box, "TOPLEFT", 14, -34)
+        ui.rygBoxNote:SetTextColor(0.6, 0.6, 0.66)
+        local eb = CreateFrame("EditBox", nil, box, "InputBoxTemplate")
+        eb:SetSize(440, 22)
+        eb:SetAutoFocus(false)
+        if eb.SetMaxLetters then eb:SetMaxLetters(ns.Rygte.MAX_CHARS) end
+        eb:SetPoint("TOPLEFT", box, "TOPLEFT", 20, -58)
+        local function send()
+            if ns.Rygte.Write(eb:GetText() or "") then
+                eb:SetText("")
+                box:Hide()
+                -- Avisen viser rygtet med det samme
+                if ui.frame and ui.frame:IsShown() then pcall(Render, A.Collect()) end
+            end
+        end
+        eb:SetScript("OnEnterPressed", send)
+        eb:SetScript("OnEscapePressed", function() eb:ClearFocus() box:Hide() end)
+        local sendBtn = C.MakeButton(box, 130, 24, L("Send anonymt"), send)
+        sendBtn:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", -14, 12)
+        local cancel = C.MakeButton(box, 90, 24, L("Fortryd"), function() box:Hide() end)
+        cancel:SetPoint("RIGHT", sendBtn, "LEFT", -6, 0)
+        ui.rygBox, ui.rygBoxEdit = box, eb
+    end
+    ui.rygBoxNote:SetText(string.format(L("Ingen kan se, hvem der skrev det. %d tilbage i dag."), ns.Rygte.Left()))
+    ui.rygBox:Show()
+    ui.rygBoxEdit:SetFocus()
+end
 
 -- Kopi-boksen: avisen som ren tekst, markeret, så Ctrl+C kopierer den
 function A.ShowCopy()

@@ -1365,6 +1365,9 @@ ns.EN = {
     ["Sladder"] = "Gossip",
     ["Anonym sladder:"] = "Anonymous gossip:",
     ["Send anonymt"] = "Send anonymously",
+    -- v0.42.1: knappen nederst i avisen
+    ["Insend sladder til avisen"] = "Send gossip to the paper",
+    ["Fortryd"] = "Cancel",
     ["Ingen kan se, hvem der skrev det. %d tilbage i dag."] = "Nobody can see who wrote it. %d left today.",
     -- v0.39: hævnprutter (Lugt.lua)
     ["Hævnprut! Du gav {T} lige igen."] = "Revenge fart! You paid {T} back.",

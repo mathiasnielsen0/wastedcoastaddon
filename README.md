@@ -7,7 +7,7 @@ levelling-race, dødsstatistik, uheldsrating for rolls, en guldgraf, professions
 gear, reputation og drillerier (dødsannoncer, Skammens hat, Need-politiet,
 emote-angreb og held-rangering). Alt synkroniserer mellem jer.
 
-Version 0.42.0. Virker på både TBC Classic Anniversary (interface 20506) og
+Version 0.42.1. Virker på både TBC Classic Anniversary (interface 20506) og
 WoW Forever (interface 16001). Samme mappe bruges til begge.
 
 Addonet hed før WC4L. Mappen hedder stadig `WastedCoast`, så jeres gemte data,
@@ -639,7 +639,8 @@ samme dag, kommer den ikke igen (`/wc4ever avis` viser den altid).
 
 ### Anonym sladder: skriv selv i avisen
 Har du noget, banden bør vide, men ikke vil stå ved? Skriv `/wc4ever rygte Nick græd, da han
-mistede sin epic` eller brug feltet **Anonym sladder** nederst under Sjov > Avisen. Rygtet kommer i
+mistede sin epic` eller tryk på **Insend sladder til avisen** nederst i avisen (fra 0.42.1). Feltet **Anonym sladder**
+nederst under Sjov > Avisen virker også. Rygtet kommer i
 dagens avis i striben **Anonym sladder** under rubrikkerne, i Discord-teksten og på
 [skammenshat.dk](https://skammenshat.dk). Vennerne får en linje i chatten, når et nyt rygte kommer.
 På en stille dag uden andre begivenheder bliver rygtet forsiden.

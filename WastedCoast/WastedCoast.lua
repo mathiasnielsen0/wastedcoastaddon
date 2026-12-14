@@ -156,6 +156,7 @@ local addonName, ns = ...
 --             på skammenshat.dk uden afsender (XO;id;tid;tekst, sendt efter en tilfældig pause). Højst 3 pr. karakter pr. dag
 --   * v0.42.0: skam-duellen (Skamduel.lua): hatbæreren udfordrer en ven inden for 2 levels. Taber vennen eller siger
 --             nej, får vennen Skammens hat. XJ-beskeden, db.hatDuels. Hatten følger nu dødsfald og skam-dueller
+--   * v0.42.1: knappen "Insend sladder til avisen" nederst i avisen åbner en lille boks til anonym sladder
 -- =============================================================================
 
 local PREFIX = "WCOAST"   -- addon-besked prefix (max 16 tegn)

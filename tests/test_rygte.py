@@ -188,6 +188,18 @@ A.page.rygEdit.scripts.OnEnterPressed(A.page.rygEdit)
 check(#list() == before + 1 and list()[#list()].text == "Frode har aldrig læst en quest-tekst", "feltet gemmer rygtet")
 check(A.page.rygEdit.text_ == "", "feltet tømmes bagefter")
 
+-- Knappen nederst i avisen åbner en boks, der sender
+NOW = NOW + 86400
+A.Show(false)
+check(A.ui.gossipBtn ~= nil, "knappen findes i avisen")
+A.ShowRygteBox()
+check(A.ui.rygBox.shown and A.ui.rygBoxNote.text_:find("3 tilbage i dag", 1, true), "boksen åbner med antal tilbage: " .. tostring(A.ui.rygBoxNote.text_))
+before = #list()
+A.ui.rygBoxEdit:SetText("Rasmus tror, at Hogger er en raid-boss")
+A.ui.rygBoxEdit.scripts.OnEnterPressed(A.ui.rygBoxEdit)
+check(#list() == before + 1 and not A.ui.rygBox.shown, "boksen gemmer rygtet og lukker")
+check(A.ui.ryg[1].t.text_:find("Hogger", 1, true), "avisen viser rygtet med det samme")
+
 -- Nulstilling
 ns.ResetPranks()
 check(#list() == 0, "nulstillet sammen med de andre drillerier")

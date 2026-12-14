@@ -124,6 +124,7 @@ pcall(slash, "lugt")
 -- v0.41: anonym sladder fra en ven, i avisen og på siden
 Fire("CHAT_MSG_ADDON", "WCOAST", "XO;abcd1234;" .. NOW .. ";Jeppe cried over his repair bill", "GUILD", "Nickchar")
 pcall(ns.Avis.Show, false)
+pcall(ns.Avis.ShowRygteBox)
 RunTimers()
 hoverAll()
 for i = 1, #ns.pages do pcall(ns.ShowTab, i) end
