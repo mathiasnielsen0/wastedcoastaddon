@@ -65,9 +65,11 @@ export function heat(sec: number) {
   return 4;
 }
 
-export function DayCell({ day, sec }: { day: number; sec: number }) {
-  const t = `${dayLabel(day)}: ${sec ? `${hrs(sec)} t` : "ikke spillet"}`;
-  return <i className={`h${heat(sec)}`} title={t} aria-label={t} />;
+// Én dag i kalenderen. unmeasured = dagen ligger før addonet begyndte at måle vennens spilletid
+export function DayCell({ day, sec, unmeasured, className }: { day: number; sec: number; unmeasured?: boolean; className?: string }) {
+  const t = `${dayLabel(day)}: ${unmeasured ? "ikke målt (før addon-version 0.31)" : sec ? `${hrs(sec)} t` : "ikke spillet"}`;
+  const cls = unmeasured ? "nm" : `h${heat(sec)}`;
+  return <i className={className ? `${cls} ${className}` : cls} title={t} aria-label={t} />;
 }
 
 export function HeatLegend() {
@@ -75,6 +77,7 @@ export function HeatLegend() {
     <div className="heatlegend" aria-hidden="true">
       Mindre <i className="h0" /><i className="h1" /><i className="h2" /><i className="h3" /><i className="h4" /> Mere
       <span>(under 1, 1–3, 3–6 og over 6 timer)</span>
+      <i className="nm" style={{ marginLeft: 12 }} /> <span style={{ marginLeft: 0 }}>Ikke målt endnu</span>
     </div>
   );
 }

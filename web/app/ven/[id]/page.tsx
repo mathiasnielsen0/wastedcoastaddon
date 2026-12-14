@@ -27,6 +27,7 @@ function Calendar({ m, p }: { m: Model; p: Person }) {
   const monday = m.today - ((m.today + 3) % 7);
   const first = monday - (WEEKS - 1) * 7;
   const weeks = Array.from({ length: WEEKS }, (_, w) => Array.from({ length: 7 }, (_, d) => first + w * 7 + d));
+  const measuredFrom = Math.min(...Object.keys(days).map(Number));
   const inRange = Object.entries(days).filter(([d]) => Number(d) >= first && Number(d) <= m.today);
   const total = inRange.reduce((s, [, v]) => s + v, 0);
   const played = inRange.filter(([, v]) => v > 0).length;
@@ -44,12 +45,13 @@ function Calendar({ m, p }: { m: Model; p: Person }) {
       <div className="calendar" role="img" aria-label={`Timer spillet pr. dag, de seneste ${WEEKS} uger`}>
         <span className="wd"><i>Man</i><i /><i>Ons</i><i /><i>Fre</i><i /><i>Søn</i></span>
         {weeks.map((w) => (
-          <span className="wk" key={w[0]}>{w.map((d) => (d > m.today ? <i key={d} className="future" /> : <DayCell key={d} day={d} sec={days[d] || 0} />))}</span>
+          <span className="wk" key={w[0]}>{w.map((d) => (d > m.today ? <i key={d} className="future" /> : <DayCell key={d} day={d} sec={days[d] || 0} unmeasured={d < measuredFrom} />))}</span>
         ))}
       </div>
       <HeatLegend />
       <div className="facts">
-        <div><b>{hrs(total)}</b>timer på {WEEKS} uger</div>
+        <div><b>{hrs(total)}</b>timer målt siden {new Date(Math.max(first, measuredFrom) * 86400000).toLocaleDateString("da-DK", { day: "numeric", month: "short", timeZone: "UTC" })}</div>
+        <div><b>{fmt(p.played / 3600)}</b>timer i alt (/played)</div>
         <div><b>{played}</b>dage med spil</div>
         <div><b>{best[1] ? hrs(best[1]) : "0"}</b>timer på den største dag</div>
         <div><b>{longest}</b>dage i træk (rekord)</div>

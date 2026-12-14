@@ -224,11 +224,14 @@ table.duels td.tie { color: var(--gold); }
 table.duels td.tot { text-align: right; font-weight: 700; border-left: 1px solid var(--line); }
 
 /* No-lifer-kalenderen */
-.strips { display: grid; gap: 6px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; overflow-x: auto; }
-.strip { display: grid; grid-template-columns: 110px 1fr 56px; gap: 10px; align-items: center; font-size: 13px; min-width: 620px; }
+.strips { display: grid; grid-template-columns: 110px auto 64px 64px; justify-content: start; gap: 6px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; overflow-x: auto; }
+.strip { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; font-size: 13px; min-width: 620px; }
+.strip.head { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; }
+.strip .cells-h { display: flex; justify-content: space-between; text-transform: none; letter-spacing: 0; }
+.strip .v.all { color: var(--ink); font-weight: 600; }
 .strip .n { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .strip .v { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
-.strip .cells { display: grid; grid-template-columns: repeat(56, 1fr); gap: 2px; }
+.strip .cells { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 14px)); gap: 2px; }
 .strip .cells i { aspect-ratio: 1; border-radius: 2px; }
 i.h0 { background: var(--panel-2); }
 i.h1 { background: #4a3a16; }
@@ -236,6 +239,7 @@ i.h2 { background: #7a5a17; }
 i.h3 { background: #b9811a; }
 i.h4 { background: var(--gold); }
 i.future { background: transparent; }
+i.nm { background: repeating-linear-gradient(45deg, var(--panel-2) 0 2px, transparent 2px 4px); }
 .heatlegend { display: flex; align-items: center; gap: 3px; font-size: 12px; color: var(--muted); margin-top: 8px; flex-wrap: wrap; }
 .heatlegend i { width: 11px; height: 11px; border-radius: 2px; display: inline-block; }
 .heatlegend span { margin-left: 6px; }
@@ -288,10 +292,11 @@ i.future { background: transparent; }
   .total:last-child { grid-column: 1 / -1; }
   .sync { text-align: left; width: 100%; }
   /* Kalenderne viser kun den nyeste halvdel på mobil, så de ikke skal rulles */
-  .strip { min-width: 0; grid-template-columns: 76px 1fr 48px; gap: 8px; }
-  .strip .cells { grid-template-columns: repeat(28, 1fr); gap: 1px; }
+  .strips { grid-template-columns: 70px 1fr 42px 42px; gap: 6px; justify-content: stretch; }
+  .strip { min-width: 0; }
+  .strip .cells { grid-template-columns: repeat(var(--nm), minmax(0, 1fr)); gap: 1px; }
   .strip .cells i { aspect-ratio: auto; height: 14px; }
-  .strip .cells i:nth-child(-n+28), .calendar .wk:nth-child(-n+14) { display: none; }
+  .strip .cells i.old, .calendar .wk:nth-child(-n+14) { display: none; }
   .progress li { grid-template-columns: 1fr 70px; }
   .progress .t { grid-column: 1 / -1; grid-row: 2; }
 }

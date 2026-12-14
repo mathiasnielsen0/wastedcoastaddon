@@ -231,32 +231,47 @@ export function DuelMatrix({ m }: { m: Model }) {
   );
 }
 
-// No-lifer-kalenderen: timer spillet pr. dag, én række pr. ven
+// No-lifer-kalenderen: timer spillet pr. dag, én række pr. ven. Addonet har kun målt spilletid
+// pr. dag siden v0.31, så kalenderen starter ved den første måling, og dage før en vens første
+// måling vises som "ikke målt". Den samlede spilletid (/played) står ved siden af.
 const STRIP_DAYS = 56;
 export function NoLifer({ m }: { m: Model }) {
   const ids = m.people.map((p) => p.id).filter((id) => m.playedDays[id] && Object.keys(m.playedDays[id]).length);
   if (!ids.length) return null;
-  const days = Array.from({ length: STRIP_DAYS }, (_, i) => m.today - STRIP_DAYS + 1 + i);
+  const firstOf = (id: string) => Math.min(...Object.keys(m.playedDays[id]).map(Number));
+  const first = Math.max(m.today - STRIP_DAYS + 1, Math.min(...ids.map(firstOf)));
+  const n = m.today - first + 1;
+  const days = Array.from({ length: n }, (_, i) => first + i);
   const sum = (id: string) => days.reduce((s, d) => s + (m.playedDays[id][d] || 0), 0);
   const order = [...ids].sort((a, b) => sum(b) - sum(a));
   let rec = { id: "", day: 0, sec: 0 };
   for (const id of ids) for (const [d, sec] of Object.entries(m.playedDays[id])) if (sec > rec.sec) rec = { id, day: Number(d), sec };
+  const date = (d: number) => new Date(d * 86400000).toLocaleDateString("da-DK", { day: "numeric", month: "short", timeZone: "UTC" });
   return (
     <section id="kalender">
-      <h2>No-lifer-kalenderen <small>Timer spillet pr. dag, de seneste {STRIP_DAYS / 7} uger</small></h2>
-      <div className="strips">
-        {order.map((id) => (
-          <div className="strip" key={id}>
-            <span className="n"><Who m={m} id={id} /></span>
-            <span className="cells">{days.map((d) => <DayCell key={d} day={d} sec={m.playedDays[id][d] || 0} />)}</span>
-            <span className="v">{hrs(sum(id))} t</span>
-          </div>
-        ))}
+      <h2>No-lifer-kalenderen <small>Timer spillet pr. dag, målt af addonet siden {date(first)}</small></h2>
+      <div className="strips" style={{ ["--n" as string]: n, ["--nm" as string]: Math.min(n, 28) }}>
+        <div className="strip head"><span /><span className="cells-h"><span>{date(first)}</span><span>I dag</span></span><span className="v">Målt</span><span className="v all">I alt</span></div>
+        {order.map((id) => {
+          const f = firstOf(id);
+          return (
+            <div className="strip" key={id}>
+              <span className="n"><Who m={m} id={id} /></span>
+              <span className="cells">
+                {days.map((d, i) => <DayCell key={d} day={d} sec={m.playedDays[id][d] || 0} unmeasured={d < f} className={i < n - 28 ? "old" : undefined} />)}
+              </span>
+              <span className="v">{hrs(sum(id))} t</span>
+              <span className="v all" title="Al spilletid på vennens karakterer (/played), også fra før målingen">{fmt(m.byId[id].played / 3600)} t</span>
+            </div>
+          );
+        })}
       </div>
       <HeatLegend />
-      {rec.sec > 0 && (
-        <p className="note">Rekorden for én dag: <Who m={m} id={rec.id} /> med <b>{hrs(rec.sec)} timer</b> ({new Date(rec.day * 86400000).toLocaleDateString("da-DK", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })}).</p>
-      )}
+      <p className="note">
+        Addonet har kun målt spilletid dag for dag siden version 0.31 (22. november), og først fra den dag, hver ven fik den version.
+        Tiden før det kan ikke fordeles på dage, så den står kun i <b>I alt</b>, som er al spilletid fra spillets /played.
+        {rec.sec > 0 && <> Rekorden for én dag: <Who m={m} id={rec.id} /> med <b>{hrs(rec.sec)} timer</b> ({new Date(rec.day * 86400000).toLocaleDateString("da-DK", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })}).</>}
+      </p>
     </section>
   );
 }
