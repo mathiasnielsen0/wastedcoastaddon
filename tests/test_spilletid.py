@@ -238,6 +238,31 @@ check(any(s.any for s in PD.ui.series.values() if s.name == "Frode"), "demo vise
 G.SlashCmdList["WASTEDCOAST"]("demo slut")
 check(not db.playedDayDemo or not db.playedDayDemo.Frode, "demo slut fjerner demo-dagene")
 
+# ---------- Ny session: tiden mellem sessionerne tæller ikke (v0.43.1) ----------
+# Karakteren er spillet 8 timer et andet sted (anden pc/WoW-mappe) siden sidste måling her,
+# og målingen her stod stille i 2 dage. Kun den nye sessions egen tid må tælle.
+lua.execute('''
+local ns = ...
+ns.OnTimePlayed(200000, 500)
+ns.PlayedDays.Track()
+''', ns)
+G.NOW = G.NOW + 2 * 86400
+G.CLOCK = G.CLOCK + 2 * 86400
+lua.execute('''
+local ns = ...
+ns.PlayedDays.started = nil        -- som et nyt login
+ns.OnTimePlayed(200000 + 8 * 3600, 500)
+ns.PlayedDays.Track()
+''', ns)
+day2 = PD.Day()
+got = (db.playedDay.Mathias[day2] if db.playedDay and db.playedDay.Mathias else None) or 0
+check(got <= PD.SLACK, "8 timer spillet uden addonet lægges ikke på i dag: %s" % got)
+G.NOW = G.NOW + 3600
+G.CLOCK = G.CLOCK + 3600
+lua.execute("local ns = ...; ns.PlayedDays.Track()", ns)
+got = db.playedDay.Mathias[day2]
+check(3600 <= got <= 3600 + PD.SLACK, "men en times spil i den nye session tæller: %s" % got)
+
 # ---------- Nulstilling ----------
 G.SlashCmdList["WASTEDCOAST"]("reset ja")
 check(not db.playedDay or not db.playedDay.Nick, "reset sletter dagene")

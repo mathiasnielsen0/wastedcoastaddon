@@ -11,6 +11,10 @@ local L = ns.L
 --   * Dagen er dansk tid (Weekly.Offset), så alle har samme dagsskifte.
 --   * En tilvækst, der er større end tiden siden sidste måling (fx spillet uden addonet på en
 --     anden pc), tæller kun med op til den tid. En dag kan højst have 24 timer.
+--   * Tiden mellem to sessioner tæller aldrig (v0.43.1): tilvæksten kan højst være tiden siden,
+--     addonet startede i denne session. Før kunne en karakter, der var spillet et andet sted
+--     (en anden pc eller WoW-mappe med sin egen SavedVariables), få dagevis af spilletid lagt
+--     på én dag, når den blev målt igen, fx 9 timer "i dag" hos vennerne for 1 times spil.
 --   * Tallene sendes med XP-beskeden ved synk og hvert kvarter. Tal for en dag vokser kun,
 --     så den største værdi vinder.
 --   * Grafen viser enten timer pr. dag eller den samlede spilletid i perioden (akkumuleret).
@@ -39,6 +43,7 @@ PD.SYNC_DAYS = 30      -- dage, der sendes ved den fulde synk
 PD.SLACK = 120         -- så meget må en tilvækst overstige uret (GetTime og time() går lidt skævt)
 
 local lastSent = {}    -- dag -> sekunder, som vi sidst sendte
+PD.started = nil       -- hvornår målingen startede i denne session (gemmes ikke)
 
 local function DB()
     local db = WastedCoastDB
@@ -88,6 +93,8 @@ function PD.Track(now)
     local info = db.friends and db.friends[me]
     if not info or not info.chars then return end
     if not db.playedDaySince then db.playedDaySince = now end
+    PD.started = PD.started or now
+    local session = math.max(0, now - PD.started)   -- tilvækst ud over det er spillet uden os
     local last = db.playedDayLast[me] or {}
     db.playedDayLast[me] = last
     local add = 0
@@ -102,7 +109,8 @@ function PD.Track(now)
                 else
                     local d = floor(secs - prev.s)
                     if d > 0 then
-                        add = add + math.min(d, math.max(0, now - (prev.at or now)) + PD.SLACK)
+                        local since = math.min(math.max(0, now - (prev.at or now)), session)
+                        add = add + math.min(d, since + PD.SLACK)
                         last[char] = { s = prev.s + d, at = now }
                     else
                         prev.at = now

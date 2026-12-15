@@ -160,6 +160,8 @@ local addonName, ns = ...
 --   * v0.43.0: dødsfald efter type (Dodstyper.lua): Raid, Dungeon, PvP, Open world og Omgivelser, plus Ankh/Soulstone
 --             (kom tilbage på stedet). D-beskeden har fået felt 14 (instanstype) og 15 (ankh/ss), XI-beskeden.
 --             Ankh/Soulstone-dødsfald tæller som dødsfald, men flytter ikke Skammens hat
+--   * v0.43.1: timer pr. dag: tid mellem to sessioner tæller ikke længere. En karakter, der var spillet
+--             et andet sted (anden pc/WoW-mappe), fik før hele forskellen lagt på én dag
 -- =============================================================================
 
 local PREFIX = "WCOAST"   -- addon-besked prefix (max 16 tegn)
