@@ -632,7 +632,7 @@ end
 function Stomi.Test()
     if current then return end
     local db = WastedCoastDB
-    local fake = { "XS", db.me, db.me, "test", "Nickchar", "WARLOCK", "Shattrath City", "28830", "4", "250000", "Dragonspine Trophy" }
+    local fake = { "XS", db.me, db.me, "test", "Nickchar", "WARLOCK", "Ironforge", "12590", "4", "250000", "Felstriker" }
     local trap = { from = db.me, nonce = "test", t = fake, at = GetTime(), test = true }
     trap.bait = Stomi.Bait(Context(fake))
     ShowTrap(trap)

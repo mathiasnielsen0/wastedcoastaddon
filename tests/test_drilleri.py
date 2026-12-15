@@ -1,4 +1,4 @@
-# Test af addonet med en lille WoW-attrap. Kør: pip install lupa && python3 tests/test_drilleri.py WastedCoast [native]
+# Test af addonet med en lille WoW-attrap. Kør: pip install lupa && python3 tests/test_drilleri.py WastedCoast [classic]
 import sys, lupa.lua51 as L
 
 ADDON = sys.argv[1]
@@ -7,11 +7,12 @@ lua = L.LuaRuntime(unpack_returned_tuples=True)
 from wowmock import MOCK, load_addon
 
 lua.execute(MOCK)
-# "native": test spillets egne rammer/faner (som på WoW Forever) i stedet for den klassiske stil
-NATIVE = len(sys.argv) > 2 and sys.argv[2] == "native"
-if NATIVE:
+# Standard er spillets egne rammer/faner ("native"). "classic": addonets egen flade stil i stedet
+CLASSIC = len(sys.argv) > 2 and sys.argv[2] == "classic"
+if CLASSIC:
+    lua.execute('WastedCoastDB = { settings = { skin = "classic" } }')
+else:
     lua.execute('''
-WastedCoastDB = { settings = { skin = "native" } }
 TABSET = {}
 function PanelTemplates_SetTab(f, id) TABSET[#TABSET+1] = id or true end
 function PanelTemplates_SetNumTabs() end
@@ -86,9 +87,12 @@ check(ns.onHead:GetText():find("Online") and ns.offHead:GetText():find("Offline"
 TARGET_NAME, TARGET_LEVEL = "Defias Thug", 45
 CLOCK = CLOCK + 10
 NOW = NOW + 60
-CombatLogGetCurrentEventInfo = function() return 0, "SWING_DAMAGE", nil, nil, "Defias Thug", nil, nil, "guid", PLAYER end
-Fire("COMBAT_LOG_EVENT_UNFILTERED")
+-- Dit target er en fjende, der har dig i target
+UnitCanAttack = function(_, u) return u == "target" end
+UnitIsDead = function() return false end
+UnitIsUnit = function(a, b) return a == "targettarget" and b == "player" end
 Fire("PLAYER_UNGHOST") Fire("PLAYER_DEAD")
+UnitCanAttack, UnitIsDead, UnitIsUnit = nil, nil, nil
 local d = findSent("D;")
 check(d and d:match(";45$"), "killer-level sendes: " .. tostring(d))
 check(ns.HatHolder() == "Mathias", "hatten går videre til Mathias")
@@ -321,12 +325,6 @@ do
   U.target = { guid = "Creature-0-1-2-3-8-0000EEEE", name = "Old Corpse", level = 30, cls = "rare", dead = true, combat = false }
   Fire("PLAYER_TARGET_CHANGED")
   check(#ns.toastsSeen == nR + 2, "normalt mob og fremmed corpse: ingen toast")
-  -- Combat loggen (TBC): et husket rare dør uden at være i target
-  U.target = { guid = "Creature-0-1-2-3-9-0000FFFF", name = "Log Rare", level = 61, cls = "rare", dead = false, combat = true }
-  Fire("PLAYER_TARGET_CHANGED")
-  U.target = nil
-  ns.OnRareDied("Creature-0-1-2-3-9-0000FFFF")
-  check(ns.toastsSeen[#ns.toastsSeen].text:find("Log Rare"), "rare fundet via combat log")
   ns.TestRareToast()
   check(ns.toastsSeen[#ns.toastsSeen].kind == "raremob", "test-toast for rare")
   UnitExists, UnitGUID, UnitName, UnitLevel, UnitAffectingCombat = o[1], o[2], o[3], o[4], o[5]
@@ -579,7 +577,7 @@ if TABSET then
   check(ns.native and ns.frame.chrome ~= nil, "native stil bruger spillets ramme")
   check(#TABSET > 0, "native faner vælges med PanelTemplates_SetTab")
 else
-  check(not ns.native, "klassisk stil uden for Forever")
+  check(not ns.native, "klassisk stil, når den er valgt")
 end
 for i = 1, #ns.pages do ns.ShowTab(i) end
 ns.ShowTab(3)
@@ -745,19 +743,6 @@ do
     check(k == "Grimgor" and pvp == false, "et mob er PvE")
     UnitName, UnitExists, UnitLevel = oldName, oldExists, oldLevel
     UnitCanAttack, UnitIsDead, UnitIsUnit, UnitIsPlayer = nil, nil, nil, nil
-
-    -- Med combat log: kildens flag afgør det (0x100 = styret af en spiller)
-    bit = { band = function(a, b) return (math.floor(a / b) % 2 == 1) and b or 0 end }
-    CLOCK = CLOCK + 60
-    CombatLogGetCurrentEventInfo = function() return 0, "SWING_DAMAGE", nil, "Player-1-01", "Zugzug", 0x548, nil, "guid", PLAYER end
-    Fire("COMBAT_LOG_EVENT_UNFILTERED")
-    k, _, _, pvp = ns.FindKiller()
-    check(k == "Zugzug" and pvp == true, "combat log: spiller er PvP")
-    CombatLogGetCurrentEventInfo = function() return 0, "SPELL_DAMAGE", nil, "Creature-0-1", "Defias Mage", 0xa48, nil, "guid", PLAYER, nil, nil, 133, "Fireball" end
-    Fire("COMBAT_LOG_EVENT_UNFILTERED")
-    k, _, _, pvp = ns.FindKiller()
-    check(k == "Defias Mage" and pvp == false, "combat log: mob er PvE")
-    bit = nil
     CLOCK = CLOCK + 60
 
     -- Fra en ven: felt 13 = "1" (felt 12 tomt uden efternavn); gamle beskeder er PvE
@@ -914,7 +899,7 @@ do
     db.friends.Frode.chars.Frodex = db.friends.Frode.chars.Frodex or {}
     local fc = db.friends.Frode.chars.Frodex
     fc.class, fc.level, fc.seen, fc.demo = "ROGUE", 70, NOW - 1000, nil
-    fc.prof = "Alchemy=370/375,Mining=200/375"
+    fc.prof = "Alchemy=295/300,Mining=200/300"
     fc.rep = { ["Cenarion Expedition"] = "6:100:12000", ["Lower City"] = "5:0:6000" }
     fc.gear = { il = 100, me = "", mg = 0, t = NOW }
     fc.played = { t = 3600, l = 100, at = NOW - 1000 }
@@ -924,11 +909,11 @@ do
     db.friends.Jeppe = db.friends.Jeppe or { chars = {} }
     db.friends.Jeppe.chars.Jeppex = { class = "MAGE", level = 70, seen = NOW - 5000, rep = { ["Lower City"] = "5:0:6000" } }
     local st0 = copy(ns.GossipStats())
-    check(st0.Frode and st0.Frode.prof.Alchemy == 370 and st0.Frode.rep["Cenarion Expedition"] == 6 and st0.Frode.il == 100, "øjebliksbillede af stats")
+    check(st0.Frode and st0.Frode.prof.Alchemy == 295 and st0.Frode.rep["Cenarion Expedition"] == 6 and st0.Frode.il == 100, "øjebliksbillede af stats")
     check(st0.Frode.runs.Karazhan.c == 1 and st0.Frode.runs.Karazhan.b == 1 and st0.Frode.played == 3600, "øjebliksbillede af instanser og spilletid")
     local since = NOW
     NOW = NOW + 7200
-    fc.prof = "Alchemy=375/375,Mining=230/375,Herbalism=1/375"
+    fc.prof = "Alchemy=300/300,Mining=230/300,Herbalism=1/300"
     fc.rep = { ["Cenarion Expedition"] = "8:0:999", ["Lower City"] = "7:0:21000" }
     db.friends.Jeppe.chars.Jeppex.rep = { ["Lower City"] = "5:0:6000", ["Sporeggar"] = "7:0:21000" }
     fc.gear.il = 105.5
@@ -955,7 +940,7 @@ do
     check(txt:find("vandt 3 need%-rolls"), "need-goblin")
     check(txt:find("nedlagde det sjældne mob") and txt:find("Marticar") and not txt:find("Old Gobblegut"), "rare mob siden sidst (ikke ældre)")
     check(txt:find("nedlagde 2 sjældne mobs, senest") and txt:find("Ever%-Core"), "flere rare mobs")
-    check(txt:find("har maxet") and txt:find("Alchemy") and txt:find("375"), "maxet profession")
+    check(txt:find("har maxet") and txt:find("Alchemy") and txt:find("300"), "maxet profession")
     check(txt:find("skillede Mining fra 200 til 230"), "profession-fremgang")
     check(not txt:find("Herbalism"), "ny profession på level 1 er ikke sladder")
     check(txt:find("Exalted") and txt:find("Cenarion Expedition"), "exalted")

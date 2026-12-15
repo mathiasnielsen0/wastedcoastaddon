@@ -1,20 +1,10 @@
 # Sprogtest: med engelsk valgt må der ikke stå dansk nogen steder i vinduer, tooltips,
 # popups eller chatbeskeder. Med standardindstillingen er alt stadig på dansk.
-# Kør: pip install lupa && python3 tests/test_language.py WastedCoast [forever]
+# Kør: pip install lupa && python3 tests/test_language.py WastedCoast
 import sys, re, lupa.lua51 as L
 from wowmock import MOCK, load_addon
 
 ADDON = sys.argv[1]
-FOREVER = len(sys.argv) > 2 and sys.argv[2] == "forever"
-
-FOREVER_MOCK = '''
-function GetBuildInfo() return "1.60.0", "1", "", 16001 end
-C_Item = {
-  GetItemInfo = GetItemInfo, IsEquippableItem = IsEquippableItem, IsEquippedItem = IsEquippedItem,
-  GetItemCount = GetItemCount, GetItemIconByID = GetItemIcon,
-}
-GetItemInfo, IsEquippableItem, IsEquippedItem, GetItemCount, GetItemIcon = nil, nil, nil, nil, nil
-'''
 
 # Fanger alt, hvad addonet viser: tekst i frames, tooltips, popups og chat
 CAPTURE = '''
@@ -143,8 +133,6 @@ return db
 def runtime(preset):
     lua = L.LuaRuntime(unpack_returned_tuples=True)
     lua.execute(MOCK)
-    if FOREVER:
-        lua.execute(FOREVER_MOCK)
     lua.execute(CAPTURE)
     ns = lua.table()
     load_addon(lua, ADDON, ns)
@@ -235,4 +223,4 @@ for fname in ("Gossip.lua", "Avis.lua"):
         missing += [k for k in re.findall(r'"((?:[^"\\]|\\.)*)"', blk) if en[k] is None and DANISH.search(ALLOWED.sub(" ", k))]
     check(not missing, fname + " uden engelsk:\n  " + "\n  ".join(missing))
 
-print("OK,", PASSES, "checks passed", "(forever)" if FOREVER else "")
+print("OK,", PASSES, "checks passed")

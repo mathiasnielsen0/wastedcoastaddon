@@ -74,25 +74,21 @@ undersider. Sidenumrene er historiske: 1-7 er kernens første sider, resten er r
 modul (13 Drilleri, 14 Dueller, 15 Bank, 17 Played, 18 Weekly, 19 Milestones, 20 Avis, 21 Spilletid). En ny side får næste ledige
 nummer og indsættes i `GROUPS`.
 
-Der er to udseender: spillets egne rammer (`ns.native`, standard på Forever) og addonets
-mørke stil (standard på TBC). `ns.UseNativeSkin()` afgør det, og `/wc4ever stil` skifter.
-Test begge (`tests/test_drilleri.py WastedCoast native`).
+Der er to udseender: spillets egne rammer (`ns.native`, standard) og addonets mørke stil
+(`/wc4ever stil`). `ns.UseNativeSkin()` afgør det. Test begge (`tests/test_drilleri.py WastedCoast classic`).
 
 Nyhedspanelet og bande-baren henter nyheder i `Bar.lua`, sladderen i `Gossip.lua` og avisen i `Avis.lua` (hver linje er et `add(rubrik, vægt, ven, overskrift, tekst, tidspunkt)` i `A.Collect`). Et modul,
 der skal give nyheder eller sladder, tilføjes eksplicit der.
 
-## Spilversioner
+## Spilversion
 
-`GAME` (`WastedCoast.lua`) har `isForever`, `isTBC`, `isEra`, `maxLevel` og `toc`.
+Addonet er kun til **WoW Forever** (interface 16001). `GAME` (`WastedCoast.lua`) har `label`,
+`maxLevel` (60), `Plain`, `ItemInfo` og `ItemInfoInstant`.
 
-- **TBC Anniversary** (interface 20506): combat log, `GetItemInfo` og andre globale API'er.
-- **WoW Forever** (interface 16001): ingen combat log (registreringen fejler, så den er pakket
-  i `pcall`), kun `C_Item`, karakterer har efternavn, max level 60, og nogle værdier er
-  "secret values", som skal gennem `GAME.Plain(v)`, før de sammenlignes. Addon-beskeder kan
-  være spærret under bosskampe; køen prøver igen.
-
-Ny kode, der kalder spillets API, skal virke på begge. Brug `pcall` eller nil-tjek for API'er,
-der ikke findes overalt, og kør testene med `forever`.
+Forever kører på den moderne motor: ingen combat log for addons, kun `C_Item`, karakterer har
+efternavn, max level 60, og nogle værdier er "secret values", som skal gennem `GAME.Plain(v)`,
+før de sammenlignes. Addon-beskeder kan være spærret under bosskampe; køen prøver igen.
+Brug `pcall` eller nil-tjek for API'er, Blizzard kan finde på at fjerne eller omdøbe.
 
 ## Sprog
 

@@ -266,7 +266,7 @@ function Skamduel.MakeDemo()
         local a, b = ROSTER[math.random(#ROSTER)], ROSTER[math.random(#ROSTER)]
         if a ~= b and a ~= db.me then
             Add(a, { id = "demo-C-" .. k, from = b, why = (k == 2) and "nej" or "duel", t = now - math.random(600, 400000),
-                     zone = "Shattrath City", demo = true })
+                     zone = "Ironforge", demo = true })
         end
     end
 end

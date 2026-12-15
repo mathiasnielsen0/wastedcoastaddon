@@ -1,30 +1,18 @@
 # Robusthedstest: rettede fejl, skæve beskeder fra netværket og forskelle mellem klienterne.
-# Kør: pip install lupa && python3 tests/test_robust.py WastedCoast [forever]
-#   forever: som WoW Forever (interface 16xxx, ingen combat log og kun C_Item-udgaverne af item-API'et)
+# Kør: pip install lupa && python3 tests/test_robust.py WastedCoast
 import sys, random, lupa.lua51 as L
 from wowmock import MOCK, load_addon
 
 ADDON = sys.argv[1]
-FOREVER = len(sys.argv) > 2 and sys.argv[2] == "forever"
 lua = L.LuaRuntime(unpack_returned_tuples=True)
 lua.execute(MOCK)
-if FOREVER:
-    # Den moderne motor: de gamle globale item-funktioner er væk, kun C_Item findes
-    lua.execute('''
-function GetBuildInfo() return "1.60.0", "1", "", 16001 end
-C_Item = {
-  GetItemInfo = GetItemInfo, IsEquippableItem = IsEquippableItem, IsEquippedItem = IsEquippedItem,
-  GetItemCount = GetItemCount, GetItemIconByID = GetItemIcon,
-}
-GetItemInfo, IsEquippableItem, IsEquippedItem, GetItemCount, GetItemIcon = nil, nil, nil, nil, nil
-''')
 lua.execute('BASE_GLOBALS = {} for k in pairs(_G) do BASE_GLOBALS[k] = true end')
 
 ns = lua.table()
 load_addon(lua, ADDON, ns)
 
 TESTS = r'''
-local ns, FOREVER = ...
+local ns = ...
 local function check(cond, msg) if not cond then error("FAIL: " .. msg, 2) end PASSES = (PASSES or 0) + 1 end
 local function pump() for _, tk in ipairs(TICKERS) do if tk.d == 0.3 then for i = 1, 600 do tk.f() end end end end
 local function findSent(prefix) pump() for i = #SENT, 1, -1 do if SENT[i].msg:sub(1, #prefix) == prefix then return SENT[i].msg end end end
@@ -39,7 +27,7 @@ Fire("PLAYER_LOGIN")
 RunTimers()
 local realToast = ns.Toast
 ns.Toast = function(o) toasts[#toasts + 1] = o return realToast(o) end
-check(ns.core.GAME.isForever == (FOREVER == true), "rigtig spilversion: " .. ns.core.GAME.label)
+check(ns.core.GAME.label == "WoW Forever", "rigtig spilversion: " .. ns.core.GAME.label)
 STARTED_LONG_AGO = true
 CLOCK = CLOCK + 1000   -- forbi "lige logget ind", så toasts vises
 
@@ -133,41 +121,6 @@ do
     NOW = NOW + 60
     msg("H;Andreas;Andychar;ROGUE;33;1;Westfall;5;;100", "GUILD", "Andychar")
     check(#toasts == n + 2, "hop på flere levels (fx efter en pause) giver ingen level-toast")
-end
-
--- -----------------------------------------------------------------------------
--- Dødsfald: miljø i combat loggen, uanset store/små bogstaver (kun hvor combat loggen findes)
--- -----------------------------------------------------------------------------
-check(ns.EnvName("Falling") == "Faldskade" and ns.EnvName("FALLING") == "Faldskade" and ns.EnvName("lava") == "Lava",
-      "miljøtyper genkendes med store og små bogstaver")
-check(ns.EnvName("Weird") == "Weird" and ns.EnvName(nil) == "", "ukendte miljøtyper vises som de er")
-if not FOREVER then
-    SENT = {}
-    CLOCK = CLOCK + 100
-    NOW = NOW + 100
-    CombatLogGetCurrentEventInfo = function() return 0, "ENVIRONMENTAL_DAMAGE", nil, nil, nil, nil, nil, "guid", PLAYER, nil, nil, "FALLING", 500 end
-    Fire("COMBAT_LOG_EVENT_UNFILTERED")
-    Fire("PLAYER_UNGHOST") Fire("PLAYER_DEAD")
-    local ev = db.events[#db.events]
-    check(ev.killer == "Omgivelserne" and ev.ability == "Faldskade" and not ev.pvp, "FALLING fra combat loggen er faldskade: " .. tostring(ev.ability))
-    local d = findSent("D;")
-    check(d and d:find(";Omgivelserne;Faldskade;"), "faldskaden sendes")
-    -- PvP via kildens flag (COMBATLOG_OBJECT_CONTROL_PLAYER), og egen skade er ikke PvP
-    CLOCK = CLOCK + 100
-    NOW = NOW + 100
-    CombatLogGetCurrentEventInfo = function() return 0, "SPELL_DAMAGE", nil, "Player-1-AAA", "Gankeren", 0x548, nil, "guid", PLAYER, nil, nil, 133, "Fireball" end
-    Fire("COMBAT_LOG_EVENT_UNFILTERED")
-    Fire("PLAYER_UNGHOST") Fire("PLAYER_DEAD")
-    ev = db.events[#db.events]
-    check(ev.killer == "Gankeren" and ev.ability == "Fireball" and ev.pvp == true, "spiller med kontrol-flag er PvP")
-    CLOCK = CLOCK + 100
-    NOW = NOW + 100
-    CombatLogGetCurrentEventInfo = function() return 0, "SPELL_PERIODIC_DAMAGE", nil, "guid", PLAYER, 0x511, nil, "guid", PLAYER, nil, nil, 1, "Hellfire" end
-    Fire("COMBAT_LOG_EVENT_UNFILTERED")
-    Fire("PLAYER_UNGHOST") Fire("PLAYER_DEAD")
-    ev = db.events[#db.events]
-    check(ev.killer == PLAYER and not ev.pvp, "egen skade er ikke PvP")
-    CombatLogGetCurrentEventInfo = nil
 end
 
 -- v0.20.1: én død = ét dødsfald, selv når spillet sender PLAYER_DEAD to gange
@@ -802,5 +755,5 @@ end
 
 return PASSES
 '''
-passes = lua.execute(TESTS, ns, FOREVER)
-print("OK,", passes, "checks passed", "(forever)" if FOREVER else "")
+passes = lua.execute(TESTS, ns)
+print("OK,", passes, "checks passed")

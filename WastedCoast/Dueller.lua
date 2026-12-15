@@ -477,7 +477,7 @@ function ns.MakeDuelDemo()
             local stranger = (a == b) or math.random() < 0.3
             local d = { id = "demo-D-" .. k, char = a, opp = stranger and strangers[math.random(#strangers)] or b,
                         of = (not stranger) and b or nil, won = math.random() < 0.5,
-                        fled = math.random() < 0.1 or nil, zone = "Shattrath City", t = now - math.random(60, 600000), demo = true }
+                        fled = math.random() < 0.1 or nil, zone = "Ironforge", t = now - math.random(60, 600000), demo = true }
             AddDuel(a, d)
         end
     end

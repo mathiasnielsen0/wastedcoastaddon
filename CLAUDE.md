@@ -2,8 +2,7 @@
 
 WoW-addon til en vennegruppe: venneoverblik, scoreboard, loot, dødsfald, trofæer, drillerier og
 meget mere, synkroniseret mellem vennerne med usynlige addon-beskeder. Lua 5.1, ingen
-biblioteker. Samme mappe virker på **TBC Classic Anniversary** (interface 20506) og
-**WoW Forever** (interface 16001).
+biblioteker. Kun til **WoW Forever** (interface 16001).
 
 Alt er på dansk: kode-kommentarer, brugertekst, README og commit-beskeder. Skriv også dansk.
 
@@ -29,7 +28,7 @@ pip install lupa
 python tests/run_all.py
 ```
 
-Kører alle testfiler i begge spilversioner (og `native`-stilen). Skal være grøn før commit.
+Kører alle testfiler (og `classic`-stilen). Skal være grøn før commit.
 `python tests/run_all.py haan` kører kun én fil. Ingen build-trin: addonet er filerne.
 
 ## Ny feature: tjekliste
@@ -43,7 +42,7 @@ Følg mønstret fra de seneste features (fx `Haan.lua`, `Weekly.lua`):
 3. Kobl på kernen via hooks (`ns.HandlePrankMessage`, `ns.SendMyExtras`, `ns.PrankSlash`,
    `EXTRA_PAGES`, nyheder i `Bar.lua`, sladder i `Gossip.lua`), se docs/architecture.md.
 4. Engelske tekster i `Locale_en.lua` for alle nye `L("...")`.
-5. Test i `tests/test_x.py`, i begge versioner. Tilføj kommandoerne i `test_language.py`.
+5. Test i `tests/test_x.py`. Tilføj kommandoerne i `test_language.py`.
 6. README: ny sektion under "Hvad kan det?", kommandotabellen, "Nye filer"-linjen og
    test-sektionen. Opdatér docs/protocol.md og docs/data.md, hvis der er nye beskeder eller felter.
 7. Versionsbump (semver: ny feature = minor, rettelse = patch) i `WastedCoast.toc`
@@ -59,8 +58,8 @@ Følg mønstret fra de seneste features (fx `Haan.lua`, `Weekly.lua`):
   hedder `WastedCoast`, prefix er `WCOAST`, og `/wc4l` virker stadig. Ændr ikke på det.
 - **Al brugertekst gennem `ns.L`** (eller tabeller med `ns.LT`), på dansk i koden.
   `test_language.py` fejler, hvis der står dansk i engelsk tilstand.
-- **Begge spilversioner.** Forever har ingen combat log, kun `C_Item`, efternavne og "secret
-  values" (`GAME.Plain`). Brug `GAME.isForever`, `pcall` og nil-tjek på API'er.
+- **Kun WoW Forever.** Ingen combat log, kun `C_Item`, efternavne og "secret values"
+  (`GAME.Plain`). Brug `pcall` og nil-tjek på API'er.
 - **Luas grænse på 200 lokale variabler**: `WastedCoast.lua` er tæt på. Læg nyt i et modul
   eller i en eksisterende tabel, ikke som nye top-level `local` i kernen.
 - Demo-data markeres `demo = true` og sendes aldrig.

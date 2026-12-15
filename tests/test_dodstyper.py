@@ -1,23 +1,13 @@
 # Test af dødsfald efter type (Dodstyper.lua): raid, dungeon, PvP, open world og omgivelser,
 # gæt for gamle dødsfald, Ankh/Soulstone (knappen, reserven, spøgelse, genoplivning fra en anden),
 # XI-beskeden, nye felter i D-beskeden (synk), Skammens hat og visningen.
-# Kør: pip install lupa && python3 tests/test_dodstyper.py WastedCoast [forever]
+# Kør: pip install lupa && python3 tests/test_dodstyper.py WastedCoast
 import sys, lupa.lua51 as L
 from wowmock import MOCK, load_addon
 
 ADDON = sys.argv[1]
-FOREVER = len(sys.argv) > 2 and sys.argv[2] == "forever"
 lua = L.LuaRuntime(unpack_returned_tuples=True)
 lua.execute(MOCK)
-if FOREVER:
-    lua.execute('''
-function GetBuildInfo() return "1.60.0", "1", "", 16001 end
-C_Item = {
-  GetItemInfo = GetItemInfo, IsEquippableItem = IsEquippableItem, IsEquippedItem = IsEquippedItem,
-  GetItemCount = GetItemCount, GetItemIconByID = GetItemIcon,
-}
-GetItemInfo, IsEquippableItem, IsEquippedItem, GetItemCount, GetItemIcon = nil, nil, nil, nil, nil
-''')
 # Døds-API'et: selv-genoplivning, spøgelse, instans og klasse
 lua.execute('''
 INST = { false, "none" }
@@ -83,7 +73,7 @@ check(D.Category({ zone = "Westfall", killer = "Omgivelserne", ability = "Fald" 
 check(D.Category({ zone = "Westfall", killer = "Defias Trapper" }) == "world", "open world mob")
 check(D.Category({ zone = "Westfall", killer = "Ukendt" }) == "world", "ukendt dræber ude i verden")
 -- Gamle dødsfald uden inst: gæt ud fra zonen
-check(D.Category({ zone = "Karazhan", killer = "Moroes" }) == "raid", "gammel raid-død gættes ud fra zonen")
+check(D.Category({ zone = "Molten Core", killer = "Ragnaros" }) == "raid", "gammel raid-død gættes ud fra zonen")
 check(D.Category({ zone = "Molten Core", killer = "Ragnaros" }) == "raid", "klassisk raid gættes")
 check(D.Category({ zone = "The Deadmines", killer = "Edwin VanCleef" }) == "dungeon", "gammel dungeon-død gættes")
 check(D.Category({ zone = "Westfall", inst = "bogus", killer = "Hogger" }) == "world", "ukendt inst ignoreres")
@@ -167,7 +157,7 @@ check(ns.HatHolder() == "Mathias", "almindeligt dødsfald: hatten")
 -- -----------------------------------------------------------------------------
 local t1 = NOW + 10
 NOW = NOW + 100
-msg(table.concat({ "D", "Jepchar-" .. t1, "Jepchar", "SHAMAN", "Moroes", "", 30, "Karazhan", t1, "Jeppe", 73, "", "", "raid" }, ";"))
+msg(table.concat({ "D", "Jepchar-" .. t1, "Jepchar", "SHAMAN", "Ragnaros", "", 30, "Molten Core", t1, "Jeppe", 73, "", "", "raid" }, ";"))
 local jev = lastEv()
 check(jev.id == "Jepchar-" .. t1 and jev.inst == "raid" and jev.back == nil, "D med instanstype modtaget")
 check(ns.HatHolder() == "Jeppe", "Jeppe døde sidst og har hatten")
@@ -243,4 +233,4 @@ return PASSES
 '''
 
 passes = lua.execute(TESTS, ns)
-print("OK,", passes, "checks passed", "(forever)" if FOREVER else "")
+print("OK,", passes, "checks passed")

@@ -1091,8 +1091,8 @@ C.EXTRA_PAGES[13] = { build = BuildPage, refresh = RefreshPage }
 -- Demo, test, nulstilling og slash-kommandoer
 -- =============================================================================
 local DEMO_NEED = {
-    { 28830, "Dragonspine Trophy", 4 }, { 27450, "Wrap of Unity", 3 }, { 28572, "Blade of the Unrequited", 4 },
-    { 29434, "Initiate's Belt of the Sorcerer", 3 }, { 27497, "Doomplate Gauntlets", 3 },
+    { 12590, "Felstriker", 4 }, { 13965, "Blackhand's Breadth", 3 }, { 18832, "Brutality Blade", 4 },
+    { 11815, "Hand of Justice", 3 }, { 13340, "Cape of the Black Baron", 3 },
 }
 
 function ns.MakePrankDemo()
@@ -1190,9 +1190,9 @@ function ns.TestPrankToasts()
                    killer = "Murloc Forager", ability = "Nærkamp", klvl = 12, level = 31, zone = "Westfall", time = time() }
     ns.Toast({ kind = "obit", head = L("DØDSANNONCE"), title = Name(me) .. " (level 31)", text = ns.Obituary(fake, me),
                icon = OBIT_ICON, class = class, dur = 7, force = true })
-    local e = { friend = me, item = "item:28830", name = "Dragonspine Trophy", quality = 4 }
+    local e = { friend = me, item = "item:12590", name = "Felstriker", quality = 4 }
     ns.Toast({ kind = "police", head = L("NEED-POLITIET"), title = Name(me) .. L(" needede ") .. ItemLink(e), text = SHAME_TEXT.gone,
-               icon = ItemIcon(28830), dur = 7, force = true })
+               icon = ItemIcon(12590), dur = 7, force = true })
     local idx = math.random(#ATTACKS)
     ns.Toast({ kind = "emote", head = L("EMOTE-ANGREB"), title = L("Nick angriber dig!"), text = AttackText(idx, "Nick", L("dig")),
                icon = EMOTE_ICON, force = true })

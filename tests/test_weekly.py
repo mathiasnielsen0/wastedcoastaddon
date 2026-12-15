@@ -1,11 +1,10 @@
 # Test af ugens pokaler (Weekly.lua): dansk uge-tid, pokalerne, lige stilling, spilletid og levels
 # via XW, uddelingen, kort, tooltips, nyheder, siden, låsning og at alle får de samme vindere.
-# Kør: pip install lupa && python3 tests/test_weekly.py WastedCoast [forever]
+# Kør: pip install lupa && python3 tests/test_weekly.py WastedCoast
 import sys, calendar, lupa.lua51 as L
 from wowmock import MOCK, load_addon
 
 ADDON = sys.argv[1]
-FOREVER = len(sys.argv) > 2 and sys.argv[2] == "forever"
 
 def utc(y, mo, d, h=0, mi=0):
     return calendar.timegm((y, mo, d, h, mi, 0))
@@ -17,15 +16,6 @@ START46 = END46 - 7 * 86400
 def runtime():
     lua = L.LuaRuntime(unpack_returned_tuples=True)
     lua.execute(MOCK)
-    if FOREVER:
-        lua.execute('''
-function GetBuildInfo() return "1.60.0", "1", "", 16001 end
-C_Item = {
-  GetItemInfo = GetItemInfo, IsEquippableItem = IsEquippableItem, IsEquippedItem = IsEquippedItem,
-  GetItemCount = GetItemCount, GetItemIconByID = GetItemIcon,
-}
-GetItemInfo, IsEquippableItem, IsEquippedItem, GetItemCount, GetItemIcon = nil, nil, nil, nil, nil
-''')
     lua.execute('''
 TT = {}
 GameTooltip.AddLine = function(_, s) TT[#TT+1] = s end
@@ -320,4 +310,4 @@ check(len(ns.Weekly.Won("Nick")[0]) == 0, "efter næste uddeling er Nicks pokale
 G.SlashCmdList["WASTEDCOAST"]("reset ja")
 check(not lua.eval("next")(ns.Weekly.Winners(n46)) and not G.WastedCoastDB.weekly.rep[n46], "reset sletter pokalskabet")
 
-print("OK,", PASSES, "checks passed", "(forever)" if FOREVER else "")
+print("OK,", PASSES, "checks passed")

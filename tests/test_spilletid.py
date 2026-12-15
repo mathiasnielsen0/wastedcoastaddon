@@ -1,27 +1,17 @@
 # Test af spilletid pr. dag (Spilletid.lua): måling fra /played, udgangspunkt for nye karakterer,
 # dagsskifte i dansk tid, loft over tilvæksten, XP-beskeden (send, modtag, ødelagte), siden med
 # grafen, tooltips, demo, /wc4ever timer og nulstilling.
-# Kør: pip install lupa && python3 tests/test_spilletid.py WastedCoast [forever]
+# Kør: pip install lupa && python3 tests/test_spilletid.py WastedCoast
 import sys, calendar, lupa.lua51 as L
 from wowmock import MOCK, load_addon
 
 ADDON = sys.argv[1]
-FOREVER = len(sys.argv) > 2 and sys.argv[2] == "forever"
 
 def utc(y, mo, d, h=0, mi=0):
     return calendar.timegm((y, mo, d, h, mi, 0))
 
 lua = L.LuaRuntime(unpack_returned_tuples=True)
 lua.execute(MOCK)
-if FOREVER:
-    lua.execute('''
-function GetBuildInfo() return "1.60.0", "1", "", 16001 end
-C_Item = {
-  GetItemInfo = GetItemInfo, IsEquippableItem = IsEquippableItem, IsEquippedItem = IsEquippedItem,
-  GetItemCount = GetItemCount, GetItemIconByID = GetItemIcon,
-}
-GetItemInfo, IsEquippableItem, IsEquippedItem, GetItemCount, GetItemIcon = nil, nil, nil, nil, nil
-''')
 lua.execute('''
 TT = {}
 GameTooltip.AddLine = function(_, s) TT[#TT+1] = tostring(s) end
@@ -267,4 +257,4 @@ check(3600 <= got <= 3600 + PD.SLACK, "men en times spil i den nye session tæll
 G.SlashCmdList["WASTEDCOAST"]("reset ja")
 check(not db.playedDay or not db.playedDay.Nick, "reset sletter dagene")
 
-print("OK,", PASSES, "checks passed", "(forever)" if FOREVER else "")
+print("OK,", PASSES, "checks passed")

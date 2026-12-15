@@ -31,7 +31,7 @@ local PER_FRIEND = 3           -- så mange linjer om samme ven, før de andre f
 local GOLD_MIN = 50 * 10000    -- guldændringer under 50g er ikke sladder værd
 local MISSING_DAYS = 4         -- ikke set i så mange dage = savnet
 
-local PROF_MAX = (C.MAX_LEVEL or 60) >= 70 and 375 or 300
+local PROF_MAX = 300
 local STANDING = { [5] = "Friendly", [6] = "Honored", [7] = "Revered", [8] = "Exalted" }
 
 local session = { since = nil, snap = nil, st = nil }
@@ -436,7 +436,7 @@ local function Collect(since, snapOverride, stOverride, limit)
     local g1 = top(gearUp, "d")[1]
     if g1 then
         add(37, string.format(L("%s steg |cffa335ee%.1f item levels|r (nu %.1f). %s"), Who(g1.f), g1.d, g1.il,
-            Pick({ L("Nogen har været i bossernes lommer."), L("Det skinner helt ud til Shattrath."), L("Gammelt gear til salg, spørg i guilden.") })))
+            Pick({ L("Nogen har været i bossernes lommer."), L("Det skinner helt ud til Ironforge."), L("Gammelt gear til salg, spørg i guilden.") })))
     end
     local p1 = top(playUp, "d")[1]
     if p1 then

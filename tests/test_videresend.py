@@ -1,23 +1,13 @@
 # Test af videresendelse (Videresend.lua): QV-resuméet ved synk, CV for offline venners karakterer,
 # D og L videresendt (nyere end spørgerens, ældste først, med loft), ingen gentagelse af det, der lige er set,
 # aldrig online venner, spørgeren selv, demo eller testdata, og ødelagte beskeder.
-# Kør: pip install lupa && python3 tests/test_videresend.py WastedCoast [forever]
+# Kør: pip install lupa && python3 tests/test_videresend.py WastedCoast
 import sys, lupa.lua51 as L
 from wowmock import MOCK, load_addon
 
 ADDON = sys.argv[1]
-FOREVER = len(sys.argv) > 2 and sys.argv[2] == "forever"
 lua = L.LuaRuntime(unpack_returned_tuples=True)
 lua.execute(MOCK)
-if FOREVER:
-    lua.execute('''
-function GetBuildInfo() return "1.60.0", "1", "", 16001 end
-C_Item = {
-  GetItemInfo = GetItemInfo, IsEquippableItem = IsEquippableItem, IsEquippedItem = IsEquippedItem,
-  GetItemCount = GetItemCount, GetItemIconByID = GetItemIcon,
-}
-GetItemInfo, IsEquippableItem, IsEquippedItem, GetItemCount, GetItemIcon = nil, nil, nil, nil, nil
-''')
 lua.execute('function GetAddOnMetadata(name, field) if field == "Version" then return "0.31.3" end end')
 ns = lua.table()
 load_addon(lua, ADDON, ns)
@@ -271,4 +261,4 @@ return PASSES
 '''
 
 passes = lua.execute(TESTS, ns)
-print("OK,", passes, "checks passed", "(forever)" if FOREVER else "")
+print("OK,", passes, "checks passed")

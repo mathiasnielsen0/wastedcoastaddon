@@ -1,23 +1,13 @@
 # Test af Lugtemeteret (Lugt.lua): /fart på en vens karakter tælles, /fart med et navn tælles
 # først, når spillets emote-linje kommer, hån-knappens prut tælles ikke to gange, XF-beskeden
 # sendes og modtages (største tal vinder), ødelagte beskeder, oversigten, demo og nulstilling.
-# Kør: pip install lupa && python3 tests/test_lugt.py WastedCoast [forever]
+# Kør: pip install lupa && python3 tests/test_lugt.py WastedCoast
 import sys, lupa.lua51 as L
 from wowmock import MOCK, load_addon
 
 ADDON = sys.argv[1]
-FOREVER = len(sys.argv) > 2 and sys.argv[2] == "forever"
 lua = L.LuaRuntime(unpack_returned_tuples=True)
 lua.execute(MOCK)
-if FOREVER:
-    lua.execute('''
-function GetBuildInfo() return "1.60.0", "1", "", 16001 end
-C_Item = {
-  GetItemInfo = GetItemInfo, IsEquippableItem = IsEquippableItem, IsEquippedItem = IsEquippedItem,
-  GetItemCount = GetItemCount, GetItemIconByID = GetItemIcon,
-}
-GetItemInfo, IsEquippableItem, IsEquippedItem, GetItemCount, GetItemIcon = nil, nil, nil, nil, nil
-''')
 ns = lua.table()
 load_addon(lua, ADDON, ns)
 
@@ -275,4 +265,4 @@ check(printed("Lugtemeteret står på nul"), "tom oversigt")
 return PASSES
 '''
 passes = lua.execute(TESTS, ns)
-print("OK,", passes, "checks passed" + (" (forever)" if FOREVER else ""))
+print("OK,", passes, "checks passed")

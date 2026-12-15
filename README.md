@@ -7,8 +7,7 @@ levelling-race, dødsstatistik, uheldsrating for rolls, en guldgraf, professions
 gear, reputation og drillerier (dødsannoncer, Skammens hat, Need-politiet,
 emote-angreb og held-rangering). Alt synkroniserer mellem jer.
 
-Version 0.43.1. Virker på både TBC Classic Anniversary (interface 20506) og
-WoW Forever (interface 16001). Samme mappe bruges til begge.
+Version 0.44.0. Kun til WoW Forever (interface 16001).
 
 Addonet hed før WC4L. Mappen hedder stadig `WastedCoast`, så jeres gemte data,
 indstillinger og synk med venner på en ældre version virker uændret, og
@@ -22,22 +21,19 @@ indstillinger og synk med venner på en ældre version virker uændret, og
 
 1. Pak zip-filen ud (hele den, ikke kun én fil).
 2. Dobbeltklik på `install.bat`.
-3. Vælg version (3 = Anniversary, 4 = WoW Forever) og følg anvisningerne.
+3. Følg anvisningerne. Installeren lægger addonet i WoW Forevers AddOns-mappe.
 4. Start WoW, eller skriv `/reload` hvis spillet allerede kører.
 
 ### Manuelt (Windows og Mac)
 
-Kopiér mappen `WastedCoast` ind i den rigtige AddOns-mappe:
+Kopiér mappen `WastedCoast` ind i WoW Forevers AddOns-mappe:
 
-| Version | Windows | Mac |
+| | Windows | Mac |
 |---|---|---|
-| Classic Era | `World of Warcraft\_classic_era_\Interface\AddOns\` | `/Applications/World of Warcraft/_classic_era_/Interface/AddOns/` |
-| Classic | `World of Warcraft\_classic_\Interface\AddOns\` | `/Applications/World of Warcraft/_classic_/Interface/AddOns/` |
-| TBC Classic Anniversary | `World of Warcraft\_anniversary_\Interface\AddOns\` | `/Applications/World of Warcraft/_anniversary_/Interface/AddOns/` |
-| WoW Forever (beta) | `World of Warcraft\_classic_beta_\Interface\AddOns\` | `/Applications/World of Warcraft/_classic_beta_/Interface/AddOns/` |
+| WoW Forever | `World of Warcraft\_forever_\Interface\AddOns\` | `/Applications/World of Warcraft/_forever_/Interface/AddOns/` |
 
-Det endelige mappenavn for WoW Forever kendes først ved launch (4. november 2026).
-Installeren prøver `_forever_` og derefter `_classic_beta_`.
+Spillede du betaen, kan mappen hedde `_classic_beta_` i stedet. Installeren prøver
+`_forever_` og derefter `_classic_beta_`.
 
 Til sidst skal du have: `...\AddOns\WastedCoast\WastedCoast.toc`
 (altså `.toc`-filen direkte i mappen, ikke i en undermappe).
@@ -81,10 +77,10 @@ viser itemets ikon), og tiden står i sin egen kolonne. Knapperne øverst filtre
 Scroll med musehjulet. Musen over en loot-linje viser itemets tooltip, og shift-klik linker
 itemet i chatten.
 
-På WoW Forever bruger vinduet spillets egne rammer, faner og knapper, så det ligner resten
-af Forevers UI: titellinje med logoet som portræt, fanerne hængende under vinduet og røde
-knapper forneden. På TBC Anniversary bruger det addonets egen mørke stil. Skift med
-`/wc4ever stil` og skriv `/reload` bagefter.
+Vinduet bruger spillets egne rammer, faner og knapper, så det ligner resten af Forevers
+UI: titellinje med logoet som portræt, fanerne hængende under vinduet og røde knapper
+forneden. Vil du hellere have addonets egen mørke stil, så skift med `/wc4ever stil` og
+skriv `/reload` bagefter.
 
 ---
 
@@ -268,7 +264,7 @@ dem (hold musen over), og du kan skifte mellem venner. Rul med musehjulet.
 ### Race
 En bar pr. ven, der viser, hvem der er længst fremme (vennens karakter med
 højest level, inkl. XP-procent). Den forreste har guldkant, og barren bliver
-guld ved max level (70 på TBC, 60 på WoW Forever).
+guld ved max level (60).
 
 ### Spilletid (Rangliste > Spilletid)
 Spilletiden (`/played`) for hver ven og hele gruppen tilsammen, og **deaths/hr**:
@@ -359,10 +355,8 @@ off-hand-våben eller skjold; ringe tæller ikke) og tomme gem-sockets. Gear må
 når du logger ind og når du skifter udstyr. Filtrér på ven og rul med musehjulet.
 
 ### Reputation
-For hver ven: hvor langt de er med de fem fraktioner, der giver heroic-nøgler
-(Honor Hold/Thrallmar, Cenarion Expedition, Lower City, The Sha'tar og Keepers of
-Time). Grøn betyder Revered, så nøglen kan købes. Sidste kolonne er, hvor mange
-fraktioner vennen er exalted med. Hold musen over et felt for at se hver karakter.
+For hver ven: hvor mange fraktioner vennen er exalted med på mindst én karakter. Hold
+musen over et felt for at se hvilke, og med hvilke karakterer.
 
 ### Dueller (Rangliste > Dueller)
 Alle dueller, du er med i, bliver talt: vundet, tabt, og om nogen flygtede. Ranglisten
@@ -879,10 +873,8 @@ Uddeles automatisk og vises på kortene og under scoreboardet:
 Når du logger ud eller skriver `/reload`, gemmer WoW dem her:
 
 ```
-World of Warcraft\_anniversary_\WTF\Account\<DIT KONTONAVN>\SavedVariables\WastedCoast.lua
+World of Warcraft\_forever_\WTF\Account\<DIT KONTONAVN>\SavedVariables\WastedCoast.lua
 ```
-
-(Eller `_classic_` / `_classic_era_` / `_forever_` afhængigt af version.)
 
 ## Websitet: skammenshat.dk
 
@@ -959,9 +951,8 @@ have lagt filen der. `/wc4ever sound death` fortæller, hvad der gik galt.
 Skriv `/dump GetInstanceInfo()` inde i instancen og send mig det første navn, så
 kan jeg rette stavningen i addonet. Spillet skal køre på engelsk for bossnavnene.
 
-**WoW Forever: hvad er anderledes?**
-Addonet kan selv se, hvilken version det kører på (det står i chatten, når det
-indlæses). Forever kører på Blizzards nye motor, og det betyder:
+**WoW Forever: hvad skal man vide?**
+Forever kører på Blizzards nye motor, og det betyder:
 - Max level er 60, så race og trofæer går til 60.
 - Bosser og clears i Forevers dungeons og raids (også de nye, fx Barrow Deeps og
   Forevers egen Hyjal Summit) hentes fra spillets Encounter Journal.
@@ -977,14 +968,13 @@ indlæses). Forever kører på Blizzards nye motor, og det betyder:
   dødsbeskeder, dødsannoncer, på kortene og under Karakterer.
 - Under bosskampe kan spillet blokere addon-beskeder. De bliver sendt, når det er
   muligt igen.
-- Nøgle-fraktionerne til TBC-heroics vises ikke på reputation-fanen.
 - Hver vens **legacy points** (fra Legacy Challenges) vises på vennekortet, i
   kortets tooltip og på vennens side. De gælder hele Battle.net-kontoen, så det er
   ét tal pr. ven, og det opdateres, når nogen klarer en challenge.
 
 **Honor**
 Vennekortet viser hver vens honor points (lagt sammen på tværs af karakterer), og
-tooltippet viser også honorable kills. Det virker på både TBC og WoW Forever.
+tooltippet viser også honorable kills.
 
 **Lua-fejl**
 Skriv `/console scriptErrors 1` og `/reload`, og send fejlteksten videre.
@@ -995,7 +985,7 @@ Slet mappen `VennerneForever` fra AddOns.
 ## Tests
 
 Testene kører addonet mod en lille attrap af WoW's API (kræver Python og `pip install lupa`).
-Kør dem alle, i begge spilversioner, med:
+Alt testes som WoW Forever (ingen combat log, kun `C_Item`). Kør dem alle med:
 
 ```
 python tests/run_all.py
@@ -1004,47 +994,28 @@ python tests/run_all.py
 Eller én ad gangen:
 
 ```
-python3 tests/test_drilleri.py WastedCoast          # hele addonet, klassisk stil
-python3 tests/test_drilleri.py WastedCoast native   # med spillets egne rammer (som på Forever)
-python3 tests/test_robust.py WastedCoast            # fejlrettelser, synk og ødelagte beskeder (TBC)
-python3 tests/test_robust.py WastedCoast forever    # det samme som WoW Forever (ingen combat log, kun C_Item)
+python3 tests/test_drilleri.py WastedCoast          # hele addonet med spillets egne rammer
+python3 tests/test_drilleri.py WastedCoast classic  # det samme i addonets egen mørke stil
+python3 tests/test_robust.py WastedCoast            # fejlrettelser, synk og ødelagte beskeder
 python3 tests/test_language.py WastedCoast          # engelsk: ingen dansk tekst nogen steder; dansk er standard
-python3 tests/test_language.py WastedCoast forever  # det samme på WoW Forever
 python3 tests/test_bar.py WastedCoast               # bande-baren: ikoner, XP-ring, tooltip, nyheder, hat, flyt og lås
-python3 tests/test_bar.py WastedCoast forever       # det samme på WoW Forever
 python3 tests/test_rolls.py WastedCoast             # need/greed/disenchant/pass i rolls, need tabt og track record, synk, Rolls-siden og sladder
 python3 tests/test_news.py WastedCoast              # nyhedspanelet i hovedvinduet og "[Loot]"-rettelsen
-python3 tests/test_news.py WastedCoast forever      # det samme på WoW Forever
 python3 tests/test_haan.py WastedCoast              # hån-knappen: prut på dødsannoncen, cooldown, spam-værn, slå fra, nyheder og synk
-python3 tests/test_haan.py WastedCoast forever      # det samme på WoW Forever
 python3 tests/test_lugt.py WastedCoast              # Lugtemeteret: /fart tælles, navne bekræftes, XF-synk, oversigt og demo
-python3 tests/test_lugt.py WastedCoast forever      # det samme på WoW Forever
 python3 tests/test_rygte.py WastedCoast             # anonym sladder: ingen afsender, grænser, XO-synk og videresendelse, avisen og feltet
-python3 tests/test_rygte.py WastedCoast forever     # det samme på WoW Forever
 python3 tests/test_gz.py WastedCoast                # gz-knappen: Gz på level-popuppen, cooldown, spam-værn, slå fra, baren og synk
-python3 tests/test_gz.py WastedCoast forever        # det samme på WoW Forever
 python3 tests/test_hjemmesko.py WastedCoast         # hjemmesko-alarmen: AFK i byen, zZz på baren, prik, cooldown, slå fra og synk
-python3 tests/test_hjemmesko.py WastedCoast forever # det samme på WoW Forever
 python3 tests/test_ragequit.py WastedCoast          # rage quits: død + logout inden for 2 min., /reload, besked ved login, Bus Knud-bonus og synk
-python3 tests/test_ragequit.py WastedCoast forever  # det samme på WoW Forever
 python3 tests/test_boers.py WastedCoast             # guld-børsen: vinduer -> kategorier, dage, XB/XC, siden, demo og /wc4ever børs
-python3 tests/test_boers.py WastedCoast forever     # det samme på WoW Forever
 python3 tests/test_skamduel.py WastedCoast          # skam-duellen: nej og tab giver hatten, sejr gør ikke, 2 levels, XJ-synk, nyheder og demo
-python3 tests/test_skamduel.py WastedCoast forever  # det samme på WoW Forever
 python3 tests/test_dodstyper.py WastedCoast         # dødsfald efter type: raid/dungeon/PvP/verden/omgivelser, gæt ud fra zonen, Ankh/Soulstone, XI, synk og hatten
-python3 tests/test_dodstyper.py WastedCoast forever # det samme på WoW Forever
 python3 tests/test_milestones.py WastedCoast        # gruppe-milepæle: tal, stille første gang, fest, XM, dubletter, synk, demo og side
-python3 tests/test_milestones.py WastedCoast forever # det samme på WoW Forever
 python3 tests/test_avis.py WastedCoast              # avisen: øjebliksbillede, de fire rubrikker, tal, forside, level-løb, tomme rubrikker og størrelse, login, Discord og side
-python3 tests/test_avis.py WastedCoast forever      # det samme på WoW Forever
 python3 tests/test_stomiangreb.py WastedCoast       # stomi-angreb: menu, lagt fælde, fake loot-roll, quest, summon, stomipose i loot-vinduet, falsk mail, statistik, stomitest og slå fra
-python3 tests/test_stomiangreb.py WastedCoast forever # det samme på WoW Forever
 python3 tests/test_weekly.py WastedCoast            # ugens pokaler: dansk uge-tid, vindere, XW, uddeling, kort og side
-python3 tests/test_weekly.py WastedCoast forever    # det samme på WoW Forever
 python3 tests/test_spilletid.py WastedCoast         # timer pr. dag: måling, dansk dagsskifte, loft, XP, graf, tooltips, demo og timer
-python3 tests/test_spilletid.py WastedCoast forever # det samme på WoW Forever
 python3 tests/test_videresend.py WastedCoast        # videresendelse: QV-resumé, CV, D/L nyere end spørgerens, loft, ingen gentagelse, ødelagte beskeder og versioner
-python3 tests/test_videresend.py WastedCoast forever # det samme på WoW Forever
 ```
 
 ---
@@ -1053,8 +1024,8 @@ python3 tests/test_videresend.py WastedCoast forever # det samme på WoW Forever
 
 Når `## Version:` i `WastedCoast/WastedCoast.toc` ændres og lander på `main`, pakker
 GitHub Actions addonet med BigWigs-packageren, laver et tag (fx `v0.26.2`) og uploader
-zip-filen til CurseForge-projektet. Den bliver markeret til både Anniversary (20506) og
-WoW Forever (16001) ud fra `## Interface`-linjen. Er versionen allerede udgivet, sker der
+zip-filen til CurseForge-projektet. Den bliver markeret til WoW Forever (16001) ud fra
+`## Interface`-linjen. Er versionen allerede udgivet, sker der
 ingenting. Selve upload'en sker i en ekstra kørsel, som push-kørslen starter, fordi
 packageren ikke pakker ved et push til en branch med et tag på HEAD. Under Actions er der
 derfor to kørsler pr. version. Workflowet kan også køres manuelt under fanen Actions. Det

@@ -1,22 +1,12 @@
 # Test af need/greed/disenchant/pass i rolls (v0.21): optælling, synk med nye og gamle versioner,
 # Rolls-siden, tickeren og sladderen. v0.33: tabt-procent kun over need og need-track record.
-# Kør: pip install lupa && python3 tests/test_rolls.py WastedCoast [forever]
+# Kør: pip install lupa && python3 tests/test_rolls.py WastedCoast
 import sys, lupa.lua51 as L
 from wowmock import MOCK, load_addon
 
 ADDON = sys.argv[1]
-FOREVER = len(sys.argv) > 2 and sys.argv[2] == "forever"
 lua = L.LuaRuntime(unpack_returned_tuples=True)
 lua.execute(MOCK)
-if FOREVER:
-    lua.execute('''
-function GetBuildInfo() return "1.60.0", "1", "", 16001 end
-C_Item = {
-  GetItemInfo = GetItemInfo, IsEquippableItem = IsEquippableItem, IsEquippedItem = IsEquippedItem,
-  GetItemCount = GetItemCount, GetItemIconByID = GetItemIcon,
-}
-GetItemInfo, IsEquippableItem, IsEquippedItem, GetItemCount, GetItemIcon = nil, nil, nil, nil, nil
-''')
 # Spillets roll-tekster (engelsk klient)
 lua.execute('''
 LOOT_ROLL_GREED_SELF = "You have selected Greed for: %s"
@@ -257,4 +247,4 @@ for _, rr in pairs(db.rolls) do check(rr.nh == nil or ns.ValidNeedHist(rr.nh), "
 return PASSES
 '''
 passes = lua.execute(TESTS, ns)
-print("OK,", passes, "checks passed", "(forever)" if FOREVER else "")
+print("OK,", passes, "checks passed")

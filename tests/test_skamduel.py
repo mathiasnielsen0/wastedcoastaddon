@@ -1,23 +1,13 @@
 # Test af skam-duellen (Skamduel.lua): hatbæreren udfordrer en ven. Taber vennen eller siger nej,
 # får vennen Skammens hat; vinder vennen, bliver hatten. Kun inden for 2 levels. XJ-beskeden sendes
 # og modtages, ødelagte beskeder afvises, hattens tid og nyheder tæller duellen med, demo og nulstilling.
-# Kør: pip install lupa && python3 tests/test_skamduel.py WastedCoast [forever]
+# Kør: pip install lupa && python3 tests/test_skamduel.py WastedCoast
 import sys, lupa.lua51 as L
 from wowmock import MOCK, load_addon
 
 ADDON = sys.argv[1]
-FOREVER = len(sys.argv) > 2 and sys.argv[2] == "forever"
 lua = L.LuaRuntime(unpack_returned_tuples=True)
 lua.execute(MOCK)
-if FOREVER:
-    lua.execute('''
-function GetBuildInfo() return "1.60.0", "1", "", 16001 end
-C_Item = {
-  GetItemInfo = GetItemInfo, IsEquippableItem = IsEquippableItem, IsEquippedItem = IsEquippedItem,
-  GetItemCount = GetItemCount, GetItemIconByID = GetItemIcon,
-}
-GetItemInfo, IsEquippableItem, IsEquippedItem, GetItemCount, GetItemIcon = nil, nil, nil, nil, nil
-''')
 # Spillets duel-funktioner (addonet hooker dem ved login)
 lua.execute('''
 DUELS = {}
@@ -213,4 +203,4 @@ check(ns.HatHolder() == "Frode", "uden skam-dueller: den, der døde sidst")
 return PASSES
 '''
 passes = lua.execute(TESTS, ns)
-print("OK,", passes, "checks passed" + (" (forever)" if FOREVER else ""))
+print("OK,", passes, "checks passed")

@@ -44,9 +44,7 @@ D.BACK_COLOR = "ff70e070"
 
 -- Raids (engelske navne, som spillet bruger). Andre kendte instanser (ns.IsInstanceZone) er dungeons.
 local RAIDS = {}
-for _, n in ipairs({ "Karazhan", "Gruul's Lair", "Magtheridon's Lair", "Serpentshrine Cavern", "Tempest Keep",
-    "The Eye", "Hyjal Summit", "Black Temple", "Zul'Aman", "Sunwell Plateau", "Molten Core", "Blackwing Lair",
-    "Onyxia's Lair", "Zul'Gurub", "Ruins of Ahn'Qiraj", "Temple of Ahn'Qiraj", "Ahn'Qiraj", "Naxxramas" }) do
+for _, n in ipairs({ "Hyjal Summit", "Molten Core", "Blackwing Lair", "Onyxia's Lair", "Zul'Gurub", "Ruins of Ahn'Qiraj", "Temple of Ahn'Qiraj", "Ahn'Qiraj", "Naxxramas" }) do
     RAIDS[(n:lower():gsub("[^%w]", ""))] = true
 end
 local function IsRaidZone(zone)

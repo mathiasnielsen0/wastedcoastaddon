@@ -402,10 +402,8 @@ ns.EN = {
 
     -- Reputation
     [": exalted med"] = ": exalted with",
-    [") kræver Revered"] = ") requires Revered",
-    ["Ingen karakterer har denne rep endnu"] = "No characters have this rep yet",
     ["Antal fraktioner, vennen er exalted med på mindst én karakter"] = "Number of factions the friend is exalted with on at least one character",
-    ["Grøn = Revered eller bedre, så heroic-nøglen kan købes. Vennens bedste karakter vises. Hold musen over et felt for detaljer."] = "Green = Revered or better, so the heroic key can be bought. The friend's best character is shown. Hover over a cell for details.",
+    ["Antal fraktioner, vennen er exalted med på mindst én karakter. Hold musen over et felt for detaljer."] = "Number of factions the friend is exalted with on at least one character. Hover a cell for details.",
 
     -- Indstillinger
     ["Alt kan også styres med /wc4ever. Ændringer gælder med det samme."] = "Everything can also be controlled with /wc4ever. Changes take effect immediately.",
@@ -754,7 +752,7 @@ ns.EN = {
     ["%s nåede %s med %s."] = "%s reached %s with %s.",
     ["%s steg |cffa335ee%.1f item levels|r (nu %.1f). %s"] = "%s went up |cffa335ee%.1f item levels|r (now %.1f). %s",
     ["Nogen har været i bossernes lommer."] = "Someone has been going through the bosses' pockets.",
-    ["Det skinner helt ud til Shattrath."] = "You can see the shine all the way from Shattrath.",
+    ["Det skinner helt ud til Ironforge."] = "You can see the shine all the way from Ironforge.",
     ["Gammelt gear til salg, spørg i guilden."] = "Old gear for sale, ask in guild.",
     ["%s har spillet |cffffd100%s|r siden sidst. %s"] = "%s has played |cffffd100%s|r since last time. %s",
     ["Har personen et job?"] = "Does this person have a job?",

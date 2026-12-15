@@ -3,23 +3,13 @@
 # rubrikkerne, level-løbet på én linje, demo og gamle data, vinduet ved login (ikke ved /reload eller
 # zone-skift) og dets højde, tomme rubrikker, sladderen, der viger, kommandoer, Discord-teksten,
 # siden og en ny dag.
-# Kør: pip install lupa && python3 tests/test_avis.py WastedCoast [forever]
+# Kør: pip install lupa && python3 tests/test_avis.py WastedCoast
 import sys, lupa.lua51 as L
 from wowmock import MOCK, load_addon
 
 ADDON = sys.argv[1]
-FOREVER = len(sys.argv) > 2 and sys.argv[2] == "forever"
 lua = L.LuaRuntime(unpack_returned_tuples=True)
 lua.execute(MOCK)
-if FOREVER:
-    lua.execute('''
-function GetBuildInfo() return "1.60.0", "1", "", 16001 end
-C_Item = {
-  GetItemInfo = GetItemInfo, IsEquippableItem = IsEquippableItem, IsEquippedItem = IsEquippedItem,
-  GetItemCount = GetItemCount, GetItemIconByID = GetItemIcon,
-}
-GetItemInfo, IsEquippableItem, IsEquippedItem, GetItemCount, GetItemIcon = nil, nil, nil, nil, nil
-''')
 ns = lua.table()
 load_addon(lua, ADDON, ns)
 
@@ -56,7 +46,7 @@ C.UpdateChar("Søren", "Sorchar", { class = "ROGUE", level = 19, gold = 0, zone 
 table.insert(db.events, { id = "old-1", name = "Nickchar", friend = "Nick", class = "HUNTER", killer = "Hogger", klvl = 11, level = 20, zone = "Elwynn Forest", time = since - 3600 })
 -- Instanser ved dagens start (sladderens målinger)
 local realStats = ns.GossipStats
-local PM = C.MAX_LEVEL >= 70 and 375 or 300
+local PM = 300
 local runs = { Nick = { runs = { Gnomeregan = { c = 0, w = 0, b = 0 } }, rep = { Stormwind = 6 }, prof = { Mining = PM - 10 } } }
 ns.GossipStats = function() return runs end
 A.EnsureDay()
@@ -282,4 +272,4 @@ _loader = lua.eval("function(code, name) local f, err = loadstring(code, name) i
 _avis_code = open(f"{ADDON}/Avis.lua", encoding="utf-8").read()
 lua.globals().LoadAvisAgain = lambda: _loader(_avis_code, "@Avis.lua")("WastedCoast", ns)
 passes = lua.execute(TESTS, ns)
-print("OK,", passes, "checks passed", "(forever)" if FOREVER else "")
+print("OK,", passes, "checks passed")

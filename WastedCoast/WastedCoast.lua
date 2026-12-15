@@ -162,6 +162,8 @@ local addonName, ns = ...
 --             Ankh/Soulstone-dødsfald tæller som dødsfald, men flytter ikke Skammens hat
 --   * v0.43.1: timer pr. dag: tid mellem to sessioner tæller ikke længere. En karakter, der var spillet
 --             et andet sted (anden pc/WoW-mappe), fik før hele forskellen lagt på én dag
+--   * v0.44.0: kun WoW Forever. TBC Anniversary og Classic Era er fjernet: combat log, TBC-instanser,
+--             heroic-nøglerne på reputation-siden og TBC-demodata. Spillets egne rammer er standard
 -- =============================================================================
 
 local PREFIX = "WCOAST"   -- addon-besked prefix (max 16 tegn)
@@ -216,31 +218,15 @@ local ENV_NAMES = {
 }
 
 -- =============================================================================
--- Spilversion: TBC Anniversary (2.5.x), Classic Era (1.15.x) eller WoW Forever (1.60.x).
--- Forever kører på den moderne (Midnight) motor: ingen combat log for addons,
--- "secret values" og C_-udgaver af mange gamle API-funktioner.
+-- Spilversion: kun WoW Forever (1.60.x, interface 16xxx). Forever kører på den moderne
+-- (Midnight) motor: ingen combat log for addons, "secret values" og C_-udgaver af mange
+-- gamle API-funktioner.
 -- =============================================================================
--- Combat loggens miljøtype ("Falling", eller "FALLING" i nogle klienter) som dansk tekst
-function ns.EnvName(kind)
-    local s = tostring(kind or "")
-    local key = s:sub(1, 1):upper() .. s:sub(2):lower()
-    return ENV_NAMES[key] or ENV_NAMES[s] or s
-end
 
 local GAME = {}
 do
-    local toc = select(4, GetBuildInfo()) or 0
-    GAME.toc = toc
-    -- WOW_PROJECT_CAMELOT er Forevers interne navn; Blizzard har sagt, at det kan blive omdøbt,
-    -- så interface-nummeret (16xxx) er reserven.
-    local pid = WOW_PROJECT_ID
-    GAME.isForever = (pid ~= nil and ((WOW_PROJECT_CAMELOT and pid == WOW_PROJECT_CAMELOT)
-        or (WOW_PROJECT_FOREVER and pid == WOW_PROJECT_FOREVER))) or (toc >= 16000 and toc < 20000) or false
-    GAME.isTBC = not GAME.isForever and toc >= 20000 and toc < 30000
-    GAME.isEra = not GAME.isForever and toc < 16000
-    GAME.label = GAME.isForever and "WoW Forever" or GAME.isTBC and "TBC Anniversary" or GAME.isEra and "Classic Era" or "WoW"
-    GAME.maxLevel = (GAME.isForever or GAME.isEra) and 60 or GAME.isTBC and 70
-        or (GetMaxPlayerLevel and GetMaxPlayerLevel()) or 70
+    GAME.label = "WoW Forever"
+    GAME.maxLevel = 60
 
     -- Secret values (Forever/Midnight) kan ikke sammenlignes eller testes; dem behandler vi som "ukendt"
     local isSecret = issecretvalue or function() return false end
@@ -287,34 +273,6 @@ end
 -- v0.20: er zonen en kendt dungeon eller raid? (bande-baren viser "i en dungeon")
 function ns.IsInstanceZone(zone) return zone ~= nil and zone ~= "" and BOSS_BY_NORM[Norm(zone)] ~= nil end
 
--- TBC-instanser. Forever har sin egen "Hyjal Summit" (en anden raid), så de må ikke blandes.
-if not GAME.isForever then
-    Inst("Hellfire Ramparts", "Nazan|Vazruden the Herald", "Watchkeeper Gargolmar", "Omor the Unscarred", "Vazruden the Herald", "Nazan")
-    Inst("The Blood Furnace", "Keli'dan the Breaker", "The Maker", "Broggok", "Keli'dan the Breaker")
-    Inst("The Shattered Halls", "Warchief Kargath Bladefist", "Grand Warlock Nethekurse", "Blood Guard Porung", "Warbringer O'mrogg", "Warchief Kargath Bladefist")
-    Inst("The Slave Pens", "Quagmirran", "Mennu the Betrayer", "Rokmar the Crackler", "Quagmirran")
-    Inst("The Underbog", "The Black Stalker", "Hungarfen", "Ghaz'an", "Swamplord Musel'ek", "The Black Stalker")
-    Inst("The Steamvault", "Warlord Kalithresh", "Hydromancer Thespia", "Mekgineer Steamrigger", "Warlord Kalithresh")
-    Inst("Mana-Tombs", "Nexus-Prince Shaffar", "Pandemonius", "Tavarok", "Nexus-Prince Shaffar")
-    Inst("Auchenai Crypts", "Exarch Maladaar", "Shirrak the Dead Watcher", "Exarch Maladaar")
-    Inst("Sethekk Halls", "Talon King Ikiss", "Darkweaver Syth", "Talon King Ikiss")
-    Inst("Shadow Labyrinth", "Murmur", "Ambassador Hellmaw", "Blackheart the Inciter", "Grandmaster Vorpil", "Murmur")
-    Inst("Old Hillsbrad Foothills", "Epoch Hunter", "Lieutenant Drake", "Captain Skarloc", "Epoch Hunter")
-    Inst("The Black Morass", "Aeonus", "Chrono Lord Deja", "Temporus", "Aeonus")
-    Inst("The Mechanar", "Pathaleon the Calculator", "Mechano-Lord Capacitus", "Nethermancer Sepethrea", "Pathaleon the Calculator")
-    Inst("The Botanica", "Warp Splinter", "Commander Sarannis", "High Botanist Freywinn", "Thorngrin the Tender", "Laj", "Warp Splinter")
-    Inst("The Arcatraz", "Harbinger Skyriss", "Zereketh the Unbound", "Dalliah the Doomsayer", "Wrath-Scryer Soccothrates", "Harbinger Skyriss")
-    Inst("Magisters' Terrace", "Kael'thas Sunstrider", "Selin Fireheart", "Vexallus", "Priestess Delrissa", "Kael'thas Sunstrider")
-    Inst("Karazhan", "Prince Malchezaar", "Attumen the Huntsman", "Moroes", "Maiden of Virtue", "The Curator", "Terestian Illhoof", "Shade of Aran", "Netherspite", "Nightbane", "Prince Malchezaar")
-    Inst("Gruul's Lair", "Gruul the Dragonkiller", "High King Maulgar", "Gruul the Dragonkiller")
-    Inst("Magtheridon's Lair", "Magtheridon")
-    Inst("Serpentshrine Cavern", "Lady Vashj", "Hydross the Unstable", "The Lurker Below", "Leotheras the Blind", "Fathom-Lord Karathress", "Morogrim Tidewalker", "Lady Vashj")
-    Inst("Tempest Keep", "Kael'thas Sunstrider", "Al'ar", "High Astromancer Solarian", "Void Reaver", "Kael'thas Sunstrider")
-    Inst("Hyjal Summit", "Archimonde", "Rage Winterchill", "Anetheron", "Kaz'rogal", "Azgalor", "Archimonde")
-    Inst("Black Temple", "Illidan Stormrage", "High Warlord Naj'entus", "Supremus", "Shade of Akama", "Teron Gorefiend", "Gurtogg Bloodboil", "Reliquary of Souls", "Mother Shahraz", "The Illidari Council", "Illidan Stormrage")
-    Inst("Zul'Aman", "Zul'jin", "Nalorakk", "Akil'zon", "Jan'alai", "Halazzi", "Hex Lord Malacrass", "Zul'jin")
-    Inst("Sunwell Plateau", "Kil'jaeden", "Kalecgos", "Brutallus", "Felmyst", "Lady Sacrolash", "Grand Warlock Alythess", "M'uru", "Kil'jaeden")
-end
 -- Klassiske instanser: kun slutbossen er kendt
 Inst("Ragefire Chasm", "Bazzalan")
 Inst("The Deadmines", "Edwin VanCleef")
@@ -396,18 +354,13 @@ end
 
 local function BossInfo(inst)
     if not inst then return nil end
-    if GAME.isForever then
-        local info = JournalBosses(inst)
-        if info then return info end
-    end
-    return BOSS_BY_NORM[Norm(inst)]
+    return JournalBosses(inst) or BOSS_BY_NORM[Norm(inst)]
 end
 
 local SendMsg = (C_ChatInfo and C_ChatInfo.SendAddonMessage) or SendAddonMessage
 local RegisterPrefix = (C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix) or RegisterAddonMessagePrefix
 
 local db            -- sættes i InitDB (= WastedCoastDB)
-local lastDamage    -- { t = GetTime(), source = "...", ability = "..." }
 
 -- =============================================================================
 -- Hjælpefunktioner
@@ -693,7 +646,6 @@ local SURNAME_FN = {
 }
 
 local function DetectSurname(first)
-    if not GAME.isForever then return nil end
     local function try(fn, ...)
         if type(fn) ~= "function" then return nil end
         local ok, a, b = pcall(fn, ...)
@@ -1824,34 +1776,8 @@ local function AddDeath(ev)
     return true
 end
 
-local function OnCombatLog()
-    local _, sub, _, sourceGUID, sourceName, sourceFlags, _, destGUID, destName, _, _, a12, a13 = CombatLogGetCurrentEventInfo()
-    if sub == "UNIT_DIED" or sub == "PARTY_KILL" then
-        if sub == "UNIT_DIED" and ns.CheckBossDeath then ns.CheckBossDeath(destName) end
-        if ns.OnRareDied then ns.OnRareDied(destGUID) end   -- v0.16: sjældne mobs (Rares.lua)
-        return
-    end
-    if destGUID ~= UnitGUID("player") then return end
-
-    -- v0.15: styres kilden af en spiller (spilleren selv eller dennes pet)? Så er det PvP
-    local pvp
-    if type(sourceFlags) == "number" and bit and bit.band then
-        pvp = bit.band(sourceFlags, 0x100) ~= 0   -- COMBATLOG_OBJECT_CONTROL_PLAYER
-    else
-        pvp = type(sourceGUID) == "string" and sourceGUID:find("^Player%-") ~= nil
-    end
-    if sourceGUID and sourceGUID == destGUID then pvp = false end   -- egen skade er ikke PvP
-    if sub == "SWING_DAMAGE" then
-        lastDamage = { t = GetTime(), source = sourceName or "Ukendt", ability = "Nærkamp", pvp = pvp }
-    elseif sub == "SPELL_DAMAGE" or sub == "RANGE_DAMAGE" or sub == "SPELL_PERIODIC_DAMAGE" then
-        lastDamage = { t = GetTime(), source = sourceName or "Ukendt", ability = a13 or "", pvp = pvp }
-    elseif sub == "ENVIRONMENTAL_DAMAGE" then
-        lastDamage = { t = GetTime(), source = "Omgivelserne", ability = ns.EnvName(a12) }
-    end
-end
-
 -- -----------------------------------------------------------------------------
--- Hvem slog dig ihjel, når der ikke er nogen combat log (WoW Forever)?
+-- Hvem slog dig ihjel? WoW Forever har ingen combat log for addons, så:
 -- Mens du er i kamp, kigger vi to gange i sekundet efter fjender, der har dig i target
 -- (dit target, focus, mouseover og alle nameplates), og husker den seneste. Vi holder også
 -- øje med fald og med åndedræts-/udmattelsesbjælken. Ved døden vælges den bedste kilde.
@@ -1974,9 +1900,6 @@ end
 -- Returnerer dræber, evne, evt. dræberens level og om dræberen var en spiller (PvP)
 local function FindKiller()
     local now = GetTime()
-    if lastDamage and (now - lastDamage.t) < 15 then
-        return lastDamage.source, lastDamage.ability, nil, lastDamage.pvp == true
-    end
     local env = MirrorDeath()
     if env then return "Omgivelserne", env, nil end
 
@@ -2003,7 +1926,7 @@ function OnPlayerDead()
     if deadSince and (now - deadSince) < 900 then return end   -- samme død igen
     deadSince = now
     local killer, ability, klvl, pvp = FindKiller()
-    lastDamage, lastHostile, hardLanding = nil, nil, nil
+    lastHostile, hardLanding = nil, nil
 
     local name = UnitName("player")
     local _, class = UnitClass("player")
@@ -2412,13 +2335,6 @@ local function RecordBossKill(raw)
     end
     ns.AfterEvent()
     if ns.RefreshUI then ns.RefreshUI() end
-end
-
-local function CheckBossDeath(destName)
-    if not destName or destName == "" then return end
-    local inst = InstanceNow()
-    local info = BossInfo(inst)
-    if info and info.byNorm[Norm(destName)] then RecordBossKill(destName) end
 end
 
 -- Wipe: alle (tilkoblede) i gruppen er døde eller spøgelser
@@ -2931,20 +2847,6 @@ do
     -- Reputation: c.rep = { [fraktion] = "standing:fremskridt:max" }
     -- Vi gemmer kun Friendly og bedre, plus nøgle-fraktionerne.
     -- =============================================================================
-    local KEY_FACTIONS = {
-        { key = "hfp", label = "Hellfire", names = { "Honor Hold", "Thrallmar" }, item = "Flamewrought Key", what = "Hellfire Citadel heroic" },
-        { key = "ce",  label = "Cenarion", names = { "Cenarion Expedition" }, item = "Reservoir Key", what = "Coilfang Reservoir heroic" },
-        { key = "lc",  label = "Lower City", names = { "Lower City" }, item = "Auchenai Key", what = "Auchindoun heroic" },
-        { key = "sha", label = "Sha'tar", names = { "The Sha'tar" }, item = "Warpforged Key", what = "Tempest Keep heroic" },
-        { key = "kot", label = "Keepers", names = { "Keepers of Time" }, item = "Key of Time", what = "Caverns of Time heroic" },
-    }
-    -- Nøglerne til heroics findes kun i TBC
-    if not GAME.isTBC then KEY_FACTIONS = {} end
-    local KEY_FACTION_NAME = {}
-    for _, k in ipairs(KEY_FACTIONS) do
-        for _, n in ipairs(k.names) do KEY_FACTION_NAME[n] = true end
-    end
-    local KEY_STANDING = 7   -- Revered
 
     local function RepName(name)
         return (tostring(name or ""):gsub("[,;=:]", " "):sub(1, 40))
@@ -2984,7 +2886,7 @@ do
         local res = {}
         for i = 1, NumFactions() do
             local name, _, standing, barMin, barMax, barValue, _, _, isHeader, _, hasRep = FactionInfo(i)
-            if name and standing and (not isHeader or hasRep) and (standing >= 5 or KEY_FACTION_NAME[name]) then
+            if name and standing and (not isHeader or hasRep) and standing >= 5 then
                 res[RepName(name)] = string.format("%d:%d:%d", standing, (barValue or 0) - (barMin or 0), (barMax or 0) - (barMin or 0))
             end
         end
@@ -3070,8 +2972,6 @@ do
     ns.SendProf = SendProf
     ns.SLOT_NAME = SLOT_NAME
     ns.SendGear = SendGear
-    ns.KEY_FACTIONS = KEY_FACTIONS
-    ns.KEY_STANDING = KEY_STANDING
     ns.ParseRep = ParseRep
     ns.SendRep = SendRep
 end
@@ -3128,21 +3028,14 @@ local ACH = ns.LT({
     { id = "need5", name = "Need before greed", desc = "Vind 5 items med Need.", icon = IC("INV_Misc_Bag_08"), pts = 10,
       test = function(S) return S.need >= 5 end },
     -- Rejsen
-    { id = "lvl60", name = MAX_LEVEL > 60 and "Klar til Outland" or "Max level", desc = "Nå level 60.",
-      icon = IC("INV_Misc_Note_01"), pts = MAX_LEVEL > 60 and 10 or 25,
+    { id = "lvl60", name = "Max level", desc = "Nå level 60.", icon = IC("INV_Misc_Note_01"), pts = 25,
       test = function(S) return S.maxLevel >= 60 end },
-    { id = "lvl70", name = "Max level", desc = "Nå level 70.", icon = IC("INV_Misc_Note_01"), pts = 25, minMax = 70,
-      test = function(S) return S.maxLevel >= 70 end },
     { id = "alts5", name = "Alt-junkie", desc = "Spil med 5 forskellige karakterer.", icon = IC("INV_Misc_Bag_08"), pts = 15,
       test = function(S) return S.chars >= 5 end },
     { id = "gold1000", name = "Rigmanden", desc = "Eje 1000 guld på tværs af dine karakterer.", icon = IC("INV_Misc_Coin_01"), pts = 15,
       test = function(S) return S.gold >= 1000 * 10000 end },
     { id = "night", name = "Nattergalen", desc = "Log ind mellem klokken 02 og 05 om natten.", icon = IC("INV_Misc_PocketWatch_01"), pts = 10 },
 })
--- Trofæer over max level (fx level 70 på Forever) giver ingen mening i denne spilversion
-for i = #ACH, 1, -1 do
-    if ACH[i].minMax and MAX_LEVEL < ACH[i].minMax then table.remove(ACH, i) end
-end
 local ACH_BY_ID = {}
 for _, a in ipairs(ACH) do ACH_BY_ID[a.id] = a end
 
@@ -3333,7 +3226,7 @@ do
     local LEGACY_CURRENCY = 4225
 
     local function ScanLegacy()
-        if not GAME.isForever or not (GetCategoryList and GetCategoryNumAchievements and GetAchievementInfo) then
+        if not (GetCategoryList and GetCategoryNumAchievements and GetAchievementInfo) then
             return nil
         end
         local forAch = C_Traits and C_Traits.GetTraitCurrencyForAchievement
@@ -3390,9 +3283,8 @@ do
         if ns.RefreshUI then ns.RefreshUI() end
     end
 
-    -- Teksten til kort og venneside, eller nil når den ikke skal vises (TBC, eller intet kendt)
+    -- Teksten til kort og venneside, eller nil når intet er kendt
     function ns.LegacyText(friend)
-        if not GAME.isForever then return nil end
         local e = db.legacy[friend]
         if not e then return nil end
         return string.format("%d legacy points", e.p or 0), e
@@ -3657,7 +3549,6 @@ function ns.SendMyExtras(light)
     if ns.SendBoers then ns.SendBoers(light) end   -- v0.40: guld-børsen (Boers.lua)
 end
 
-ns.CheckBossDeath = CheckBossDeath
 
 -- =============================================================================
 -- Indkommende beskeder
@@ -5767,7 +5658,7 @@ end
 local RACE_TRACK_X, RACE_TRACK_W = 166, 350
 
 local function BuildRacePage(page)
-    -- Skala over baren: 10, 20, ... 70
+    -- Skala over baren: 10, 20, ... 60
     for lvl = 10, MAX_LEVEL, 10 do
         local fs = Txt(page, "GameFontHighlightSmall")
         fs:SetPoint("TOPLEFT", page, "TOPLEFT", RACE_TRACK_X + 1 + math.floor((RACE_TRACK_W - 2) * lvl / MAX_LEVEL) - 12, 0)
@@ -6728,26 +6619,6 @@ do
         return 0.8, 0.8, 0.8
     end
 
-    -- Vennens karakterer for en nøgle-fraktion: { { char, class, s, p, m, faction } }, bedste først
-    local function RepFor(friend, names)
-        local list = {}
-        for char, c in pairs((db.friends[friend] and db.friends[friend].chars) or {}) do
-            for _, fname in ipairs(names) do
-                local v = c.rep and c.rep[fname]
-                if v then
-                    local s, p, m = ns.ParseRep(v)
-                    list[#list + 1] = { char = char, class = c.class, s = s, p = p, m = m, faction = fname }
-                end
-            end
-        end
-        table.sort(list, function(a, b)
-            if a.s ~= b.s then return a.s > b.s end
-            if a.p ~= b.p then return a.p > b.p end
-            return a.char < b.char
-        end)
-        return list
-    end
-
     -- Alle fraktioner, vennen er exalted med: { [fraktion] = { karakter, ... } }
     local function ExaltedFor(friend)
         local res, n = {}, 0
@@ -6762,33 +6633,19 @@ do
         return res, n
     end
 
-    local REP_X, REP_W = 154, 98
+    local REP_X = 154
 
     local function RepCellTooltip(self)
         local d = self.data
         if not d then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        if d.exalted then
-            GameTooltip:AddLine(Name(d.friend) .. ns.L(": exalted med"), 1, 0.82, 0.2)
-            local names = {}
-            for fname in pairs(d.exalted) do names[#names + 1] = fname end
-            table.sort(names)
-            if #names == 0 then GameTooltip:AddLine(ns.L("Ingen endnu"), 0.6, 0.6, 0.66) end
-            for _, fname in ipairs(names) do
-                GameTooltip:AddDoubleLine(fname, table.concat(d.exalted[fname], ", "), 0.9, 0.9, 0.9, 0.6, 0.6, 0.66)
-            end
-        else
-            local k = d.key
-            GameTooltip:AddLine(Name(d.friend) .. " - " .. table.concat(k.names, " / "), 1, 0.82, 0.2)
-            GameTooltip:AddLine(k.item .. " (" .. k.what .. ns.L(") kræver Revered"), 0.6, 0.6, 0.66, true)
-            GameTooltip:AddLine(" ")
-            if #d.list == 0 then GameTooltip:AddLine(ns.L("Ingen karakterer har denne rep endnu"), 0.6, 0.6, 0.66) end
-            for _, e in ipairs(d.list) do
-                local r, g, b = ClassColor(e.class)
-                local sr, sg, sb = StandingColor(e.s)
-                local txt = StandingLabel(e.s) .. (e.s < 8 and e.m > 0 and string.format(" %d/%d", e.p, e.m) or "")
-                GameTooltip:AddDoubleLine(e.char, txt, r, g, b, sr, sg, sb)
-            end
+        GameTooltip:AddLine(Name(d.friend) .. ns.L(": exalted med"), 1, 0.82, 0.2)
+        local names = {}
+        for fname in pairs(d.exalted) do names[#names + 1] = fname end
+        table.sort(names)
+        if #names == 0 then GameTooltip:AddLine(ns.L("Ingen endnu"), 0.6, 0.6, 0.66) end
+        for _, fname in ipairs(names) do
+            GameTooltip:AddDoubleLine(fname, table.concat(d.exalted[fname], ", "), 0.9, 0.9, 0.9, 0.6, 0.6, 0.66)
         end
         GameTooltip:Show()
     end
@@ -6814,12 +6671,7 @@ do
             end
         end
         head(ns.L("Ven"), 0, 150)
-        for k, kf in ipairs(ns.KEY_FACTIONS) do
-            head(kf.label, REP_X + (k - 1) * (REP_W + 2), REP_W,
-                table.concat(kf.names, " / ") .. ": " .. kf.item .. ns.L(" til ") .. kf.what .. " (Revered)")
-        end
-        local exX = REP_X + #ns.KEY_FACTIONS * (REP_W + 2)
-        head("Exalted", exX, 732 - exX, ns.L("Antal fraktioner, vennen er exalted med på mindst én karakter"))
+        head("Exalted", REP_X, 732 - REP_X, ns.L("Antal fraktioner, vennen er exalted med på mindst én karakter"))
 
         ns.repRows = {}
         for i = 1, ns.MAX_MEMBERS do
@@ -6831,9 +6683,9 @@ do
             row.icon:SetPoint("LEFT", row, "LEFT", 6, 0)
             row.name = Field(row, 34, 116, "LEFT", "GameFontNormal")
             row.cells = {}
-            for k = 1, #ns.KEY_FACTIONS + 1 do
-                local x = REP_X + (k - 1) * (REP_W + 2)
-                local w = (k <= #ns.KEY_FACTIONS) and REP_W or (732 - x - 4)
+            do
+                local x = REP_X
+                local w = 732 - x - 4
                 local cell = MakeBox("Button", row, COL_BTN, COL_BORDER)
                 cell:SetSize(w, 28)
                 cell:SetPoint("LEFT", row, "LEFT", x, 0)
@@ -6850,7 +6702,7 @@ do
                     self:SetBackdropBorderColor(COL_BORDER[1], COL_BORDER[2], COL_BORDER[3], 1)
                     GameTooltip:Hide()
                 end)
-                row.cells[k] = cell
+                row.cells[1] = cell
             end
             ns.repRows[i] = row
         end
@@ -6859,7 +6711,7 @@ do
         ns.repNote:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -(24 + ns.MAX_MEMBERS * 38 + 2))
         ns.repNote:SetWidth(732)
         ns.repNote:SetTextColor(0.5, 0.5, 0.56)
-        ns.repNote:SetText(ns.L("Grøn = Revered eller bedre, så heroic-nøglen kan købes. Vennens bedste karakter vises. Hold musen over et felt for detaljer."))
+        ns.repNote:SetText(ns.L("Antal fraktioner, vennen er exalted med på mindst én karakter. Hold musen over et felt for detaljer."))
     end
 
     local function RefreshRepPage()
@@ -6873,29 +6725,8 @@ do
             SetClassIcon(row.icon, s.class)
             row.name:SetText(Name(friend) .. (friend == db.me and ns.L(" (dig)") or ""))
             row.name:SetTextColor(r, g, b)
-            for k, kf in ipairs(ns.KEY_FACTIONS) do
-                local cell = row.cells[k]
-                local list = RepFor(friend, kf.names)
-                cell.data = { friend = friend, key = kf, list = list }
-                local best = list[1]
-                if best then
-                    local sr, sg, sb = StandingColor(best.s)
-                    local pct = (best.s < 8 and best.m > 0) and string.format(" %d%%", math.floor(best.p / best.m * 100)) or ""
-                    cell.text:SetText(StandingLabel(best.s) .. pct)
-                    cell.text:SetTextColor(sr, sg, sb)
-                    if best.s >= ns.KEY_STANDING then
-                        cell:SetBackdropColor(0.08, 0.22, 0.10, 1)
-                    else
-                        cell:SetBackdropColor(COL_BTN[1], COL_BTN[2], COL_BTN[3], 1)
-                    end
-                else
-                    cell.text:SetText("-")
-                    cell.text:SetTextColor(0.4, 0.4, 0.45)
-                    cell:SetBackdropColor(COL_BTN[1], COL_BTN[2], COL_BTN[3], 1)
-                end
-            end
             local ex, n = ExaltedFor(friend)
-            local cell = row.cells[#ns.KEY_FACTIONS + 1]
+            local cell = row.cells[1]
             cell.data = { friend = friend, exalted = ex }
             cell.text:SetText(n > 0 and tostring(n) or "-")
             if n > 0 then cell.text:SetTextColor(1, 0.82, 0.2) else cell.text:SetTextColor(0.4, 0.4, 0.45) end
@@ -7305,12 +7136,10 @@ function ns.BuildMinimapButton()
 end
 
 -- Udseende: "native" bruger spillets egne rammer, faner og knapper (som resten af WoW Forevers UI),
--- "classic" er addonets egen flade stil. Standard: native på Forever, classic ellers.
+-- "classic" er addonets egen flade stil. Standard: native.
 function ns.UseNativeSkin()
     local skin = db and db.settings.skin
-    if skin == "native" then return true end
-    if skin == "classic" then return false end
-    return GAME.isForever and true or false
+    return skin ~= "classic"
 end
 
 local function BuildUI()
@@ -7533,7 +7362,7 @@ local function BuildUI()
             if gi == 1 then
                 tb:SetPoint("TOPLEFT", f, "BOTTOMLEFT", 11, 2)
             else
-                tb:SetPoint("LEFT", ns.tabs[gi - 1], "RIGHT", GAME.isForever and 3 or -15, 0)
+                tb:SetPoint("LEFT", ns.tabs[gi - 1], "RIGHT", 3, 0)
             end
             function tb:SetActive(on)
                 self.active = on
@@ -7673,37 +7502,27 @@ end
 do
     local DEMO_CLASSES = { "WARRIOR", "MAGE", "PRIEST", "ROGUE", "HUNTER", "WARLOCK", "PALADIN", "SHAMAN", "DRUID" }
     local DEMO_SUFFIX = { "", "tank", "heal", "pvp", "alt" }
-    local DEMO_ZONES = { "Hellfire Peninsula", "Zangarmarsh", "Terokkar Forest", "Nagrand", "Blade's Edge Mountains" }
+    local DEMO_ZONES = { "Westfall", "Stranglethorn Vale", "Tanaris", "Mount Hyjal", "Eastern Plaguelands" }
     local DEMO_PLACES = {
-        dungeon = { "The Slave Pens", "Shadow Labyrinth", "The Mechanar", "The Botanica" },
-        raid    = { "Karazhan", "Gruul's Lair", "Magtheridon's Lair" },
-        world   = { "Nagrand", "Hellfire Peninsula", "Netherstorm" },
+        dungeon = { "The Deadmines", "Shadowfang Keep", "Blackrock Depths", "Stratholme" },
+        raid    = { "Onyxia's Lair", "Hyjal Summit" },
+        world   = { "Westfall", "Mount Hyjal", "Stranglethorn Vale" },
         bg      = { "Warsong Gulch", "Arathi Basin" },
     }
-    local DEMO_INST = { "The Slave Pens", "Shadow Labyrinth", "The Mechanar", "Karazhan", "The Botanica", "Gruul's Lair" }
-    if not GAME.isTBC then
-        DEMO_ZONES = { "Westfall", "Stranglethorn Vale", "Tanaris", "Mount Hyjal", "Eastern Plaguelands" }
-        DEMO_PLACES = {
-            dungeon = { "The Deadmines", "Shadowfang Keep", "Blackrock Depths", "Stratholme" },
-            raid    = { "Onyxia's Lair", "Hyjal Summit" },
-            world   = { "Westfall", "Mount Hyjal", "Stranglethorn Vale" },
-            bg      = { "Warsong Gulch", "Arathi Basin" },
-        }
-        DEMO_INST = { "The Deadmines", "Shadowfang Keep", "Blackrock Depths", "Stratholme", "Onyxia's Lair" }
-    end
+    local DEMO_INST = { "The Deadmines", "Shadowfang Keep", "Blackrock Depths", "Stratholme", "Onyxia's Lair" }
     local DEMO_CTX = { "dungeon", "dungeon", "dungeon", "raid", "raid", "world", "bg" }
     local DEMO_HOW = { "need", "need", "greed", "de", "drop", "drop", "roll" }
     local DEMO_ITEMS = {
-        { 28830, "Dragonspine Trophy", 4 }, { 28789, "Eye of Magtheridon", 4 },
-        { 29370, "Icon of the Silver Crescent", 4 }, { 28034, "Hourglass of the Unraveller", 4 },
-        { 32837, "Warglaive of Azzinoth", 4 }, { 19019, "Thunderfury, Blessed Blade of the Windseeker", 5 },
+        { 12590, "Felstriker", 4 }, { 18832, "Brutality Blade", 4 },
+        { 17076, "Bonereaver's Edge", 4 }, { 18814, "Choker of the Fire Lord", 4 },
+        { 13965, "Blackhand's Breadth", 3 }, { 19019, "Thunderfury, Blessed Blade of the Windseeker", 5 },
     }
     local DEMO_KILLERS = {
-        { "Bonechewer Ravager", "Nærkamp" }, { "Fel Reaver", "Stomp" }, { "Faldskade", "" },
-        { "Omgivelserne", "Lava" }, { "En meget vred kylling", "Næbhug" }, { "Marsh Lurker", "Nærkamp" },
+        { "Defias Pillager", "Fireball" }, { "Hogger", "Nærkamp" }, { "Faldskade", "" },
+        { "Omgivelserne", "Lava" }, { "En meget vred kylling", "Næbhug" }, { "Stranglethorn Tiger", "Nærkamp" },
         { "Omgivelserne", "Faldskade" }, { "Grimgor", "Mortal Strike", true }, { "Zugzug", "", true },
     }
-    local DEMO_EXALTED = { "Stormwind", "Darnassus", "Timbermaw Hold", "Argent Dawn", "The Aldor", "The Consortium", "Sporeggar" }
+    local DEMO_EXALTED = { "Stormwind", "Darnassus", "Timbermaw Hold", "Argent Dawn", "Cenarion Circle", "Thorium Brotherhood", "Bloodsail Buccaneers" }
 
     -- Professions, gear og reputation til en demo-karakter
     local function DemoCharExtras(c)
@@ -7729,13 +7548,6 @@ do
                    mg = math.random(0, 3) == 0 and math.random(1, 4) or 0, t = time() - math.random(60, 300000) }
 
         c.rep = {}
-        for _, kf in ipairs(ns.KEY_FACTIONS) do
-            if math.random() < 0.8 then
-                local s = math.random(4, 8)
-                local m = ({ [4] = 3000, [5] = 6000, [6] = 12000, [7] = 21000, [8] = 999 })[s]
-                c.rep[kf.names[1]] = string.format("%d:%d:%d", s, s == 8 and 0 or math.random(0, m - 1), m)
-            end
-        end
         for _ = 1, math.random(0, 3) do
             c.rep[DEMO_EXALTED[math.random(#DEMO_EXALTED)]] = "8:0:999"
         end
@@ -8004,10 +7816,6 @@ pcall(events.RegisterEvent, events, "PLAYER_UNGHOST")
 events:RegisterEvent("PLAYER_LEVEL_UP")
 events:RegisterEvent("CHAT_MSG_ADDON")
 events:RegisterEvent("CHAT_MSG_LOOT")
--- Forever (og Midnight) giver ikke addons adgang til combat log; der fejler registreringen
-if not GAME.isForever then
-    pcall(events.RegisterEvent, events, "COMBAT_LOG_EVENT_UNFILTERED")
-end
 events:RegisterEvent("PLAYER_ENTERING_WORLD")
 events:RegisterEvent("ZONE_CHANGED_NEW_AREA")
 events:RegisterEvent("PLAYER_REGEN_DISABLED")
@@ -8025,7 +7833,7 @@ pcall(events.RegisterEvent, events, "PLAYER_LOGOUT")
 pcall(events.RegisterEvent, events, "SKILL_LINES_CHANGED")
 pcall(events.RegisterEvent, events, "PLAYER_EQUIPMENT_CHANGED")
 pcall(events.RegisterEvent, events, "UPDATE_FACTION")
-if GAME.isForever then pcall(events.RegisterEvent, events, "ACHIEVEMENT_EARNED") end
+pcall(events.RegisterEvent, events, "ACHIEVEMENT_EARNED")
 pcall(events.RegisterEvent, events, "PLAYER_PVP_KILLS_CHANGED")
 pcall(events.RegisterEvent, events, "HONOR_CURRENCY_UPDATE")
 pcall(events.RegisterEvent, events, "CURRENCY_DISPLAY_UPDATE")
@@ -8060,7 +7868,7 @@ events:SetScript("OnEvent", function(_, event, ...)
                 RequestSync()
                 ns.InitAchievements()
                 ns.AfterIdentity()
-                if GAME.isForever and not ns.MySurname() then
+                if not ns.MySurname() then
                     Print(ns.L("Dit efternavn kunne ikke findes automatisk. Skriv |cffffd100/wc4ever efternavn Ditefternavn|r, ") ..
                         ns.L("så vennerne ser dit fulde navn."))
                 end
@@ -8119,9 +7927,6 @@ events:SetScript("OnEvent", function(_, event, ...)
     elseif event == "PLAYER_LEVEL_UP" then
         PlayEventSound("levelup", db and db.me)
         C_Timer.After(2, SendHeartbeat)
-
-    elseif event == "COMBAT_LOG_EVENT_UNFILTERED" then
-        OnCombatLog()
 
     elseif event == "PLAYER_DEAD" then
         OnPlayerDead()
@@ -8218,15 +8023,15 @@ SlashCmdList["WASTEDCOAST"] = function(input)
     elseif cmd == "testtoast" then
         -- Viser eksempler på alle popups, uden at gemme eller sende noget
         local _, class = UnitClass("player")
-        ns.Toast({ kind = "online", title = ns.L("Mikkel er online"), text = "Mikkeltank (level 62) - Hellfire Peninsula",
+        ns.Toast({ kind = "online", title = ns.L("Mikkel er online"), text = "Mikkeltank (level 58) - Eastern Plaguelands",
                    class = class, force = true })
-        ns.ShowWipeToast("Nick", "Shadow Labyrinth", time() + math.random(1, 9999) * 100)
+        ns.ShowWipeToast("Nick", "Blackrock Depths", time() + math.random(1, 9999) * 100)
         local a = ACH[math.random(#ACH)]
         ns.Toast({ kind = "achievement", head = ns.L("TROFÆ LÅST OP"), title = a.name, text = a.desc, icon = a.icon,
                    pts = a.pts, sound = "achievement", friend = db.me, force = true })
         if ns.TestPrankToasts then ns.TestPrankToasts() end
-        ns.LootToast({ char = UnitName("player"), class = class, item = "item:28830", name = "Dragonspine Trophy",
-                       quality = 4, how = "need", zone = "Gruul's Lair" }, db.me)
+        ns.LootToast({ char = UnitName("player"), class = class, item = "item:12590", name = "Felstriker",
+                       quality = 4, how = "need", zone = "Molten Core" }, db.me)
         if ns.TestRareToast then ns.TestRareToast() end
     elseif cmd == "efternavn" or cmd == "surname" then
         local raw = strtrim(input or ""):match("^%S+%s+(.+)$")
@@ -8293,7 +8098,7 @@ SlashCmdList["WASTEDCOAST"] = function(input)
         AddLoot({
             id = "test-L-" .. time() .. "-" .. math.random(1000, 9999),
             friend = db.me, char = UnitName("player"), class = select(2, UnitClass("player")),
-            item = "item:28830", name = "Dragonspine Trophy", quality = 4, how = "need",
+            item = "item:12590", name = "Felstriker", quality = 4, how = "need",
             ctx = ctx, zone = Clean(place), time = time(),
         })
     elseif cmd == "reset" then

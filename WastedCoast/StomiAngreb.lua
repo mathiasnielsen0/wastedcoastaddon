@@ -1289,8 +1289,7 @@ function Stomi.TestAttack(kind)
                 if n and q and q >= 2 and (not best or q > best.q) then best = { id = id, name = n, q = q } end
             end
         end
-        item = best or (C.GAME.isForever and { id = 12590, name = "Felstriker", q = 4 }
-            or { id = 28830, name = "Dragonspine Trophy", q = 4 })
+        item = best or { id = 12590, name = "Felstriker", q = 4 }
     end
     local myZone = GetZoneText and Plain(GetZoneText()) or ""
     local quests = MyQuests()

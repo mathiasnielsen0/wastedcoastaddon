@@ -1,4 +1,4 @@
-# Fælles WoW-attrap til testene (en lille udgave af spillets API, nok til at addonet kan køre)
+# Fælles WoW-attrap til testene (en lille udgave af WoW Forevers API, nok til at addonet kan køre)
 MOCK = r'''
 -- Som i spillet: C-locale. Python sætter ellers LC_CTYPE til systemets tegnsæt (cp1252 på
 -- Windows), og så laver string.lower om på bytes i UTF-8-tegn som "å" ("bar lås").
@@ -14,7 +14,7 @@ EMOTES = {}
 function time() return NOW end
 date = os.date
 function GetTime() return CLOCK end
-function GetBuildInfo() return "2.5.5", "1", "", 20506 end
+function GetBuildInfo() return "1.60.0", "1", "", 16001 end
 local real_print = print
 function print(...) local t = {} for i = 1, select("#", ...) do t[#t+1] = tostring((select(i, ...))) end PRINTS[#PRINTS+1] = table.concat(t, " ") end
 PLAYER = "Mathiasx"
@@ -133,6 +133,12 @@ function Fire(event, ...)
     if f.events[event] and f.scripts.OnEvent then f.scripts.OnEvent(f, event, ...) end
   end
 end
+-- WoW Forever (den moderne motor): de gamle globale item-funktioner er væk, kun C_Item findes
+C_Item = {
+  GetItemInfo = GetItemInfo, IsEquippableItem = IsEquippableItem, IsEquippedItem = IsEquippedItem,
+  GetItemCount = GetItemCount, GetItemIconByID = GetItemIcon,
+}
+GetItemInfo, IsEquippableItem, IsEquippedItem, GetItemCount, GetItemIcon = nil, nil, nil, nil, nil
 '''
 
 FILES = ["Locale.lua", "Locale_en.lua", "Sounds.lua", "WastedCoast.lua", "Groups.lua", "Drilleri.lua", "Dueller.lua", "Skamduel.lua", "Dodstyper.lua", "Bank.lua", "Played.lua", "Gossip.lua", "Rares.lua", "Stomi.lua", "StomiAngreb.lua", "Haan.lua", "Lugt.lua", "Gz.lua", "Hjemmesko.lua", "RageQuit.lua", "Weekly.lua", "Spilletid.lua", "Boers.lua", "Milestones.lua", "Videresend.lua", "Rygte.lua", "Avis.lua", "Bar.lua"]

@@ -7,9 +7,9 @@ from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 ADDON = os.path.join(os.path.dirname(HERE), "WastedCoast")
 
-# Varianter pr. testfil. Standard: TBC og WoW Forever. test_drilleri kender "native" i stedet.
-VARIANTS = {"test_drilleri.py": [None, "native"]}
-DEFAULT = [None, "forever"]
+# Varianter pr. testfil (alt kører som WoW Forever). test_drilleri prøver også den klassiske stil.
+VARIANTS = {"test_drilleri.py": [None, "classic"]}
+DEFAULT = [None]
 
 
 def check_file_list():

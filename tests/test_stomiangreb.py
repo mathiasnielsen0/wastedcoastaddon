@@ -1,24 +1,13 @@
 # Test af stomi-angrebene (StomiAngreb.lua): menuen, en lagt fælde (XA), fake loot-roll med
 # stomiposen bagefter, delt quest, summon, at intet rigtigt sker i spillet, og at alt kan slås fra.
-# Kør: pip install lupa && python3 tests/test_stomiangreb.py WastedCoast [forever]
+# Kør: pip install lupa && python3 tests/test_stomiangreb.py WastedCoast
 import sys, lupa.lua51 as L
 from wowmock import MOCK, load_addon
 
 ADDON = sys.argv[1]
-FOREVER = len(sys.argv) > 2 and sys.argv[2] == "forever"
 lua = L.LuaRuntime(unpack_returned_tuples=True)
 lua.execute(MOCK)
-if FOREVER:
-    lua.execute('''
-function GetBuildInfo() return "1.60.0", "1", "", 16001 end
-C_Item = {
-  GetItemInfo = GetItemInfo, IsEquippableItem = IsEquippableItem, IsEquippedItem = IsEquippedItem,
-  GetItemCount = GetItemCount, GetItemIconByID = GetItemIcon,
-}
-GetItemInfo, IsEquippableItem, IsEquippedItem, GetItemCount, GetItemIcon = nil, nil, nil, nil, nil
-GetNumQuestLogEntries, GetQuestLogTitle = nil, nil
-IS_FOREVER = true
-''')
+lua.execute('GetNumQuestLogEntries, GetQuestLogTitle = nil, nil')   # Forever: kun C_QuestLog
 lua.execute('''
 TT = {}
 GameTooltip.AddLine = function(_, s) TT[#TT+1] = s end
@@ -40,10 +29,6 @@ PARTY = { party1 = { "Nickchar", "MAGE" }, party2 = { "Jepchar", "WARLOCK" } }
 function UnitName(u) if u == "player" then return PLAYER end if PARTY[u] then return PARTY[u][1] end end
 function UnitClass(u) if PARTY[u] then return "X", PARTY[u][2] end return "Warrior", "WARRIOR" end
 QUESTS = { "The Defias Brotherhood", "Red Leather Bandanas" }
-if not IS_FOREVER then
-    function GetNumQuestLogEntries() return #QUESTS end
-    function GetQuestLogTitle(i) return QUESTS[i], 10, nil, false end
-end
 C_QuestLog = C_QuestLog or {}
 C_QuestLog.GetNumQuestLogEntries = function() return #QUESTS end
 C_QuestLog.GetInfo = function(i) return { title = QUESTS[i], isHeader = false } end
@@ -577,4 +562,4 @@ return PASSES
 '''
 
 passes = lua.execute(TESTS, ns)
-print("OK,", passes, "checks passed", "(forever)" if FOREVER else "")
+print("OK,", passes, "checks passed")

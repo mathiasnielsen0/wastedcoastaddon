@@ -1,24 +1,14 @@
 # Test af Guld-børsen (Boers.lua): pengebevægelser sorteres efter vindue (vendor, repair, trainer,
 # fly, AH, post, handel, guild bank, loot, quest), dage, største indtægt/udgift, XB/XC-beskederne
 # (send, modtag, ødelagte og gamle), siden med tooltips, demo, /wc4ever børs og nulstilling.
-# Kør: pip install lupa && python3 tests/test_boers.py WastedCoast [forever]
+# Kør: pip install lupa && python3 tests/test_boers.py WastedCoast
 import sys, lupa.lua51 as L
 from wowmock import MOCK, load_addon
 
 ADDON = sys.argv[1]
-FOREVER = len(sys.argv) > 2 and sys.argv[2] == "forever"
 
 lua = L.LuaRuntime(unpack_returned_tuples=True)
 lua.execute(MOCK)
-if FOREVER:
-    lua.execute('''
-function GetBuildInfo() return "1.60.0", "1", "", 16001 end
-C_Item = {
-  GetItemInfo = GetItemInfo, IsEquippableItem = IsEquippableItem, IsEquippedItem = IsEquippedItem,
-  GetItemCount = GetItemCount, GetItemIconByID = GetItemIcon,
-}
-GetItemInfo, IsEquippableItem, IsEquippedItem, GetItemCount, GetItemIcon = nil, nil, nil, nil, nil
-''')
 lua.execute('''
 TT = {}
 GameTooltip.AddLine = function(_, s) TT[#TT+1] = tostring(s) end
@@ -213,4 +203,4 @@ check(db.boers["Nick"].i.loot == 500, "rigtige tal bliver")
 ns.ResetPranks()
 check(len(list(db.boers.keys())) == 0 and len(list(db.boersDay.keys())) == 0, "nulstilling")
 
-print("OK,", PASSES, "checks passed", "(forever)" if FOREVER else "")
+print("OK,", PASSES, "checks passed")

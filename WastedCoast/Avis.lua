@@ -47,7 +47,7 @@ A.PLAIN_PER_SECTION = 10 -- linjer pr. rubrik i Discord-teksten
 A.RYGTE_LINES = 3        -- anonyme rygter i vinduet
 A.HIST_DAYS = 14
 
-local PROF_MAX = (C.MAX_LEVEL or 60) >= 70 and 375 or 300
+local PROF_MAX = 300
 local STANDING = { [7] = "Revered", [8] = "Exalted" }
 
 local function DB()

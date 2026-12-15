@@ -4,8 +4,8 @@ local L = ns.L
 -- =============================================================================
 -- Sjældne mobs (v0.16): når en ven dræber et rare eller rare elite mob, får alle en toast.
 -- Vi holder øje med dit target, focus, mouseover, gruppens targets og (i kamp) nameplates.
--- Et rare mob, du/din gruppe har tagget og er i kamp med, huskes. Når det er dødt (corpset
--- ses, eller combat loggen melder UNIT_DIED/PARTY_KILL, hvor den findes), sendes en besked.
+-- Et rare mob, du/din gruppe har tagget og er i kamp med, huskes. Når corpset ses, sendes en
+-- besked (Forever har ingen combat log for addons).
 -- Er flere venner med til drabet, vises toasten kun én gang (mobbets GUID er nøglen).
 -- Alt læses gennem GAME.Plain, så "secret values" (Forever) bare tæller som "ved ikke".
 --
@@ -130,13 +130,6 @@ local function Scan()
 end
 ns.ScanRares = Scan
 
--- Combat loggen (hvor den findes): et husket rare mob døde
-function ns.OnRareDied(guid)
-    guid = P(guid)
-    local info = type(guid) == "string" and tracked[guid]
-    if info then Killed(guid, info) end
-end
-
 -- En vens drab
 function ns.OnRareMessage(t)
     local db = DB()
@@ -159,7 +152,7 @@ end
 function ns.TestRareToast()
     local db = DB()
     local _, class = UnitClass("player")
-    ShowRareToast(db and db.me, P(UnitName("player")), class, "Rak'shiri", 64, "rareelite", "Nagrand")
+    ShowRareToast(db and db.me, P(UnitName("player")), class, "Mor'Ladim", 35, "rareelite", "Duskwood")
 end
 
 -- =============================================================================
