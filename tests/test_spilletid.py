@@ -120,9 +120,9 @@ check(("%d=%d" % (today, before)) in xp[0] and ("%d=" % (today + 1)) in xp[0], "
 # Mange dage deles op i beskeder på højst 255 tegn
 lua.execute('''
 local ns = ...
-local r = WastedCoastDB.playedDay.Mathias
+local r, a = WastedCoastDB.playedDaySrc.Mathias, WastedCoastDB.playedDay.Mathias
 local t = ns.PlayedDays.Day()
-for d = t - 29, t - 2 do r[d] = 80000 + d % 1000 end
+for d = t - 29, t - 2 do r[d] = 80000 + d % 1000; a[d] = r[d] end
 ''', ns)
 G.SENT = lua.table()
 ns.SendMyExtras(False)
@@ -203,6 +203,28 @@ check(pts[30] == 12600 and pts[29] == 3600, "samlet: Nicks tal lægges sammen: %
 check(not series["Frode"].any, "Frode uden målinger har ingen linje")
 ui.modeBtns[1].scripts.OnClick(ui.modeBtns[1])
 ui.rangeBtns[1].scripts.OnClick(ui.rangeBtns[1])
+
+# ---------- Flere computere: en vens ID'er lægges sammen (v0.44.1) ----------
+lua.execute('local ns = ...; ns.memberAlias.uNICK2 = "Nick"; ns.memberAlias.uMATH2 = "Mathias"', ns)
+msg("XP;uNICK2;%d=1800" % (t2 - 1))
+check(db.playedDay.Nick[t2 - 1] == 3600 + 1800, "Nicks anden pc lægges til: %s" % db.playedDay.Nick[t2 - 1])
+msg("XP;uNICK2;%d=600" % (t2 - 1))
+msg("XP;Nick;%d=3600" % (t2 - 1))
+check(db.playedDay.Nick[t2 - 1] == 5400, "gentagne beskeder tælles ikke dobbelt: %s" % db.playedDay.Nick[t2 - 1])
+msg("XP;uNICK2;%d=2000" % (t2 - 1))
+check(db.playedDay.Nick[t2 - 1] == 5600, "den anden pc vokser: %s" % db.playedDay.Nick[t2 - 1])
+mine = db.playedDay.Mathias[t2] or 0
+own = db.playedDaySrc.Mathias[t2] or 0
+msg("XP;uMATH2;%d=500" % t2)
+check(db.playedDay.Mathias[t2] == own + 500, "din anden pc tæller med hos dig: %s" % db.playedDay.Mathias[t2])
+check(db.playedDaySrc.Mathias[t2] == own, "men din egen måling er uændret")
+G.SENT = lua.table()
+ns.SendMyExtras(False)
+pump()
+check(any(("%d=%d" % (t2, own)) in m for m in sent("XP;Mathias;")), "du sender kun din egen måling: %s" % sent("XP;Mathias;"))
+msg("XP;uUKENDT;%d=100" % t2)
+check(not db.playedDaySrc["uUKENDT"], "et ukendt ID ignoreres")
+lua.execute('local ns = ...; ns.memberAlias.uNICK2 = nil; ns.memberAlias.uMATH2 = nil', ns)
 
 # Aksen
 check(PD.NiceMax(0) == 3600 and PD.NiceMax(3 * 3600) == 5 * 3600 and PD.NiceMax(30 * 3600) == 50 * 3600, "pæne trin på aksen")

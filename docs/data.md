@@ -61,7 +61,7 @@ har skrevet i dag (`Rygte.lua`), så tælleren ikke afslører afsenderen.
 | `ragequit` (`log` = `{ id, friend, t, dt, char, level, killer, zone }`, `pending` = dit eget rage quit fra sidste logout, som sendes ved næste login). Bus Knud-bonussen gemmes ikke, den står i koden (`RageQuit.lua`) og i `web/lib/model.ts` | `RageQuit.lua` |
 | `weekly` | `Weekly.lua` |
 | `boers[ven]` (`{ t, since, n, i = { [kategori] = kobber }, o = { ... }, bi/bo = { v, k, t } = største indtægt/udgift, demo }`), `boersDay[ven][dag]` (`{ i, o }` i kobber, 120 dage) | `Boers.lua` |
-| `playedDay[ven][dag]` (sekunder spillet den dag; dag = dagnummer i dansk tid), `playedDayLast[ven][karakter]` (`{ s, at }`, kun dine egne: spilletid ved sidste måling), `playedDaySince`, `playedDayDemo` (demo, sendes aldrig) | `Spilletid.lua` |
+| `playedDay[ven][dag]` (sekunder spillet den dag; dag = dagnummer i dansk tid), `playedDayLast[ven][karakter]` (`{ s, at }`, kun dine egne: spilletid ved sidste måling), `playedDaySince`, `playedDayDemo` (demo, sendes aldrig), `playedDaySrc[id][dag]` (v0.44.1: hvert ID's egen måling; en ven på flere pc'er har flere ID'er, og `playedDay` er summen) | `Spilletid.lua` |
 | `milestones` (`hit["kategori:mål"] = { t, by, s, shown }`, `init`) | `Milestones.lua` |
 | `rygte` (`list` = `{ id, t, text }` de seneste 14 dage, uden afsender; højst 12 pr. dag) | `Rygte.lua` |
 | `avis` (`day`, `n`, `shown` = dato for sidste automatiske avis ved login, `base` = dagens øjebliksbillede, `hist[dato]` = levels de seneste 14 dage; `on`, `peak` og `duo` fra v0.30 bruges ikke længere) | `Avis.lua` |

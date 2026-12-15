@@ -17,11 +17,16 @@ local L = ns.L
 --     på én dag, når den blev målt igen, fx 9 timer "i dag" hos vennerne for 1 times spil.
 --   * Tallene sendes med XP-beskeden ved synk og hvert kvarter. Tal for en dag vokser kun,
 --     så den største værdi vinder.
+--   * Flere computere (v0.44.1): spiller en ven fra to pc'er/WoW-mapper, har hver sin
+--     SavedVariables og sit eget ID (gruppen viser dem som én ven, se Groups.lua's dubletter).
+--     Hver måler kun sin egen tid, så tallene gemmes pr. ID i db.playedDaySrc, og vennens dag
+--     er summen af hans ID'er. Du ser også dine andre pc'ers tal. Kun din egen måling sendes.
 --   * Grafen viser enten timer pr. dag eller den samlede spilletid i perioden (akkumuleret).
 --     Hold musen over en dag for at se alle vennernes tal den dag.
 --
 -- Besked: XP;ven;dag=sek,dag=sek,...   (dag = dagnummer siden 1/1-1970 i dansk tid, højst 255 tegn)
--- db.playedDay[ven][dag] = sekunder spillet den dag (også dine egne)
+-- db.playedDay[ven][dag] = sekunder spillet den dag (også dine egne), summen af vennens ID'er
+-- db.playedDaySrc[id][dag] = sekunder målt af netop det ID (én pc/WoW-mappe), også dit eget
 -- db.playedDayLast[ven][karakter] = { s = spilletid ved sidste måling, at = tid } (kun dine egne)
 -- db.playedDaySince = tidspunktet, målingen begyndte hos dig
 -- db.playedDayDemo[ven][dag] = demo-tal (/wc4ever demo), sendes aldrig
@@ -50,7 +55,40 @@ local function DB()
     db.playedDay = db.playedDay or {}
     db.playedDayLast = db.playedDayLast or {}
     db.playedDayDemo = db.playedDayDemo or {}
+    if not db.playedDaySrc then
+        -- v0.44.1: din egen måling flyttes til sin egen tabel (resten kommer med næste synk)
+        db.playedDaySrc = {}
+        local mine = db.me and db.playedDay[db.me]
+        if mine then
+            local t = {}
+            for d, s in pairs(mine) do t[d] = s end
+            db.playedDaySrc[db.me] = t
+        end
+    end
     return db
+end
+
+-- Det ID, en (måske skjult dublet-)ID vises som
+local function Resolve(id)
+    return (ns.memberAlias and ns.memberAlias[id]) or id
+end
+
+-- Vennens dag = summen af hans ID'ers målinger (aldrig mindre end det, vi allerede har)
+local function Combine(db, friend, d)
+    local sum = 0
+    for id, days in pairs(db.playedDaySrc) do
+        if type(days) == "table" and Resolve(id) == friend and type(days[d]) == "number" then
+            sum = sum + days[d]
+        end
+    end
+    sum = math.min(PD.DAY, sum)
+    local r = db.playedDay[friend] or {}
+    db.playedDay[friend] = r
+    if sum > (r[d] or 0) then
+        r[d] = sum
+        return true
+    end
+    return false
 end
 
 -- =============================================================================
@@ -121,9 +159,10 @@ function PD.Track(now)
     end
     if add > 0 then
         local day = PD.Day(now)
-        local r = db.playedDay[me] or {}
-        db.playedDay[me] = r
+        local r = db.playedDaySrc[me] or {}
+        db.playedDaySrc[me] = r
         r[day] = math.min(PD.DAY, (r[day] or 0) + add)
+        Combine(db, me, day)
     end
 end
 
@@ -131,11 +170,15 @@ end
 function PD.Trim(now)
     local db = DB()
     local oldest = PD.Day(now or time()) - PD.KEEP
-    for friend, days in pairs(db.playedDay) do
-        for d in pairs(days) do
-            if type(d) ~= "number" or d < oldest then days[d] = nil end
+    for _, t in ipairs({ db.playedDay, db.playedDaySrc }) do
+        for friend, days in pairs(t) do
+            if type(days) == "table" then
+                for d in pairs(days) do
+                    if type(d) ~= "number" or d < oldest then days[d] = nil end
+                end
+            end
+            if type(days) ~= "table" or not next(days) then t[friend] = nil end
         end
-        if not next(days) then db.playedDay[friend] = nil end
     end
 end
 
@@ -147,7 +190,7 @@ local function SendDays(fromDay, onlyChanged)
     local db = DB()
     local me = db.me
     if not me or not ROSTER_SET[me] then return end
-    local r = db.playedDay[me]
+    local r = db.playedDaySrc[me]   -- kun din egen måling (ikke dine andre pc'ers)
     if not r then return end
     local days = {}
     for d, s in pairs(r) do
@@ -187,19 +230,20 @@ ns.SendPlayedDays = PD.Send
 
 function ns.HandlePlayedDaysMessage(t)
     local db = DB()
-    local friend, list = t[2], t[3]
-    if not ROSTER_SET[friend] or friend == db.me or type(list) ~= "string" then return end
+    local src, list = t[2], t[3]
+    if type(src) ~= "string" or src == "" or src == db.me or type(list) ~= "string" then return end
+    -- Afsenderen kan være et skjult dublet-ID (vennen på en anden pc, eller dig selv)
+    local friend = Resolve(src)
+    if not ROSTER_SET[friend] then return end
     local today = PD.Day()
     local changed = false
     for ds, ss in list:gmatch("(%d+)=(%d+)") do
         local d, s = tonumber(ds), tonumber(ss)
         if d and s and d <= today + 1 and d >= today - PD.KEEP and s >= 0 and s <= PD.DAY then
-            local r = db.playedDay[friend] or {}
-            db.playedDay[friend] = r
-            if s > (r[d] or 0) then
-                r[d] = s
-                changed = true
-            end
+            local r = db.playedDaySrc[src] or {}
+            db.playedDaySrc[src] = r
+            if s > (r[d] or 0) then r[d] = s end
+            if Combine(db, friend, d) then changed = true end
         end
     end
     if changed and ns.RefreshUI then ns.RefreshUI() end
@@ -273,7 +317,7 @@ end
 function PD.Reset()
     local db = WastedCoastDB
     if not db then return end
-    db.playedDay, db.playedDayLast, db.playedDayDemo = nil, nil, nil
+    db.playedDay, db.playedDayLast, db.playedDayDemo, db.playedDaySrc = nil, nil, nil, nil
     db.playedDaySince = time()
     wipe(lastSent)
 end
