@@ -164,6 +164,8 @@ local addonName, ns = ...
 --             et andet sted (anden pc/WoW-mappe), fik før hele forskellen lagt på én dag
 --   * v0.44.0: kun WoW Forever. TBC Anniversary og Classic Era er fjernet: combat log, TBC-instanser,
 --             heroic-nøglerne på reputation-siden og TBC-demodata. Spillets egne rammer er standard
+--   * v0.44.1: timer pr. dag fra flere computere: hvert ID's måling gemmes for sig (playedDaySrc), og en vens
+--             dag er summen af hans ID'er, så spil på to pc'er samme dag tæller begge
 -- =============================================================================
 
 local PREFIX = "WCOAST"   -- addon-besked prefix (max 16 tegn)

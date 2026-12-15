@@ -92,7 +92,7 @@ guild, party/raid eller whisper. `/wc4ever status` viser det live.
 | `XF` | fra, tid, til, antal, til, antal, ... | Lugtemeteret (v0.37): afsenderens egen række af /fart på vennerne. Største tal vinder pr. ven; kun afsenderen må ændre sin række. Fra v0.39 til sidst `!h;antal` = afsenderens hævnprutter (ældre versioner springer det over) | `Lugt.lua` |
 | `XY` | fra, til, nonce, tid, hævn (0/1 = hævnprut/2 = modhævn), hævnprutter i alt | En prut lige nu (v0.39), så offeret kan hævne sig inden for 2 min. Popup ved hævn. I alt: største tal vinder | `Lugt.lua` |
 | `XW` | ven, uge-nr, spilletid, levels | Egen spilletid og levels i ugen | `Weekly.lua` |
-| `XP` | ven, `dag=sek,dag=sek,...` | Egen spilletid pr. dag (dagnummer i dansk tid). Største værdi vinder, deles op ved 255 tegn | `Spilletid.lua` |
+| `XP` | ven, `dag=sek,dag=sek,...` | Egen spilletid pr. dag (dagnummer i dansk tid). Største værdi vinder pr. afsender-ID, deles op ved 255 tegn. Fra v0.44.1 kan afsenderen være et skjult dublet-ID (samme ven på en anden pc); modtageren gemmer pr. ID og lægger vennens ID'er sammen | `Spilletid.lua` |
 | `XG` | fra, til, level, nonce, tekst-nr, tid | Gz (tillykke med levelet) | `Gz.lua` |
 | `XZ` | ven, 1/0, sekunder AFK, zone | AFK i en by (1, ved start og hvert 5. min.) eller vågen (0) | `Hjemmesko.lua` |
 | `XV` | fra, til, nonce, tekst-nr, tid | Prik til en sovende ven (vækkelyd) | `Hjemmesko.lua` |
