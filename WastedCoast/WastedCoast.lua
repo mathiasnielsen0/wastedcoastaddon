@@ -166,6 +166,8 @@ local addonName, ns = ...
 --             heroic-nøglerne på reputation-siden og TBC-demodata. Spillets egne rammer er standard
 --   * v0.44.1: timer pr. dag fra flere computere: hvert ID's måling gemmes for sig (playedDaySrc), og en vens
 --             dag er summen af hans ID'er, så spil på to pc'er samme dag tæller begge
+--   * v0.44.2: synk-svaret sender de små status-beskeder (timer pr. dag, spilletid, ugen, bank, børs) og
+--             trofæer før historikken. Køen rummer 500, og det, der stod sidst, blev smidt væk ved login
 -- =============================================================================
 
 local PREFIX = "WCOAST"   -- addon-besked prefix (max 16 tegn)
@@ -1637,6 +1639,9 @@ local function RespondToSync(light)
     ns.SendGroupInfo()
     SendHeartbeat()
 
+    -- v0.44.2: de små status-beskeder før historikken, så de ikke smides væk, hvis køen bliver fuld
+    if ns.SendMySummaries then ns.SendMySummaries(light) end
+
     local info = db.friends[db.me]
     if info and info.chars then
         for name, c in pairs(info.chars) do
@@ -1666,7 +1671,7 @@ local function RespondToSync(light)
         end
     end
 
-    if ns.SendMyExtras then ns.SendMyExtras(light) end
+    if ns.SendMyExtras then ns.SendMyExtras(light, true) end
 end
 
 -- =============================================================================
@@ -3507,30 +3512,16 @@ local function HandleExtraMessage(kind, t)
     end
 end
 
--- Ved sync: send MINE instans-tal og trofæer
-function ns.SendMyExtras(light)
+-- Ved sync: send MINE instans-tal og trofæer (og status-beskederne først, medmindre de er sendt)
+function ns.SendMyExtras(light, summariesSent)
     if not db.me then return end
-    local n = 0
-    -- Instans-tal og trofæer sendes, når de ændrer sig. Den lette synk springer dem over.
-    for inst, e in pairs(light and {} or db.runs[db.me] or {}) do
-        if not e.demo then
-            Send(string.format("S;%s;%s;%d;%d;%d", db.me, inst, e.wipes or 0, e.clears or 0, e.last or 0))
-            n = n + 1
-            for boss, cnt in pairs(e.boss or {}) do
-                if n < 120 then
-                    Send(string.format("B;%s;%s;%s;%d", db.me, inst, boss, cnt))
-                    n = n + 1
-                end
-            end
-            if n >= 120 then break end
-        end
-    end
+    if not summariesSent then ns.SendMySummaries(light) end
+    -- Trofæer (den lette synk springer dem over)
     for id, at in pairs(light and {} or db.ach[db.me] or {}) do
         if ACH_BY_ID[id] and not (db.demoAch[db.me] and db.demoAch[db.me][id]) then
             Send(string.format("A;%s;%s;%d", db.me, id, at))
         end
     end
-
     -- v0.5: rolls, guld, professions, gear og reputation
     ns.SendRollSummary()
     ns.SendGoldHistory(light and 5 or 30)
@@ -3544,10 +3535,34 @@ function ns.SendMyExtras(light)
         end
     end
     if ns.SendPrankExtras then ns.SendPrankExtras(light) end
-    if ns.SendBank then ns.SendBank() end   -- én lille besked, også ved den lette synk
+
+    -- v0.44.2: instans-tallene sidst: de er mange, og de bliver sendt igen ved næste synk
+    local n = 0
+    -- Instans-tal sendes, når de ændrer sig. Den lette synk springer dem over.
+    for inst, e in pairs(light and {} or db.runs[db.me] or {}) do
+        if not e.demo then
+            Send(string.format("S;%s;%s;%d;%d;%d", db.me, inst, e.wipes or 0, e.clears or 0, e.last or 0))
+            n = n + 1
+            for boss, cnt in pairs(e.boss or {}) do
+                if n < 120 then
+                    Send(string.format("B;%s;%s;%s;%d", db.me, inst, boss, cnt))
+                    n = n + 1
+                end
+            end
+            if n >= 120 then break end
+        end
+    end
+end
+
+-- v0.44.2: de små "status lige nu"-beskeder (spilletid, timer pr. dag, ugen, bank og børs). De sendes
+-- FØR historikken i et synk-svar: køen rummer 500 beskeder, og et fuldt svar er længere, så det, der
+-- stod sidst, blev smidt væk, og en ven, der havde været væk et par dage, fik aldrig de andres tal.
+function ns.SendMySummaries(light)
+    if not db.me then return end
+    if ns.SendPlayedDays then ns.SendPlayedDays(light) end   -- v0.31: spilletid pr. dag (Spilletid.lua)
     if ns.SendPlayed then ns.SendPlayed(light) end
     if ns.SendWeekly then ns.SendWeekly() end   -- v0.25: spilletid og levels i ugen (Weekly.lua)
-    if ns.SendPlayedDays then ns.SendPlayedDays(light) end   -- v0.31: spilletid pr. dag (Spilletid.lua)
+    if ns.SendBank then ns.SendBank() end   -- én lille besked, også ved den lette synk
     if ns.SendBoers then ns.SendBoers(light) end   -- v0.40: guld-børsen (Boers.lua)
 end
 

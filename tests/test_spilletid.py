@@ -275,6 +275,34 @@ lua.execute("local ns = ...; ns.PlayedDays.Track()", ns)
 got = db.playedDay.Mathias[day2]
 check(3600 <= got <= 3600 + PD.SLACK, "men en times spil i den nye session tæller: %s" % got)
 
+# ---------- Fuld kø: status-beskederne kommer stadig frem (v0.44.2) ----------
+# Et synk-svar med masser af historik fyldte køen (500), og det, der stod sidst (XP, PT, ugen,
+# bank og børs), blev smidt væk. Nu sendes de små status-beskeder før historikken.
+lua.execute('''
+local db = WastedCoastDB
+db.runs.Mathias = db.runs.Mathias or {}
+for i = 1, 40 do
+    local boss = {}
+    for b = 1, 10 do boss["Boss" .. b] = b end
+    db.runs.Mathias["Inst" .. i] = { wipes = 1, clears = 1, last = time(), boss = boss }
+end
+for i = 1, 200 do
+    db.events[#db.events + 1] = { id = "fyld" .. i, name = "Altx", friend = "Mathias", class = "WARRIOR",
+        killer = "Murloc", ability = "Nærkamp", level = 10, zone = "Westfall", time = time() - i }
+    db.loot[#db.loot + 1] = { id = "fyldl" .. i, char = "Altx", friend = "Mathias", class = "WARRIOR",
+        item = "item:12590", quality = 4, how = "need", ctx = "", zone = "Westfall", time = time() - i, name = "Felstriker" }
+end
+''', ns)
+pump()
+G.SENT = lua.table()
+d0 = ns.route.stats.dropped
+msg("Q;Nick;1")
+G.RunTimers()
+pump()
+check(ns.route.stats.dropped > d0, "køen blev fuld i testen: %d smidt væk" % (ns.route.stats.dropped - d0))
+check(len(sent("XP;Mathias;")) >= 1, "timer pr. dag kommer med, selvom køen er fuld")
+check(len(sent("PT;Mathias;")) >= 1, "spilletid kommer med, selvom køen er fuld")
+
 # ---------- Nulstilling ----------
 G.SlashCmdList["WASTEDCOAST"]("reset ja")
 check(not db.playedDay or not db.playedDay.Nick, "reset sletter dagene")

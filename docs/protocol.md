@@ -42,10 +42,14 @@ guild, party/raid eller whisper. `/wc4ever status` viser det live.
 1. `Q;ven[;1|;0;L]` beder om data. `1` = tvunget ("Opdater"), `L` = let (automatisk hvert
    10. minut, kun det seneste).
 2. Modtageren svarer via `route.reply.Queue` (ét fælles svar til alle, med throttling) og
-   `RespondToSync(light)`: `GM`, `H`, `C` for alle egne karakterer, egne `D` og `L`, og
-   `ns.SendMyExtras(light)`, som kalder hvert moduls sende-funktion.
+   `RespondToSync(light)`: `GM`, `H`, først de små status-beskeder (`ns.SendMySummaries`: `XP`,
+   `PT`, `XW`, `BK`, `XB`/`XC`), så `C` for alle egne karakterer, egne `D` og `L`, og
+   `ns.SendMyExtras(light, true)`, som kalder hvert moduls sende-funktion (instans-tal sidst).
+   Rækkefølgen betyder noget: et fuldt svar er længere end køen (500), og det, der står sidst,
+   smides væk (v0.44.2).
 3. Et nyt modul, der har data at synke, kobles på i `ns.SendMyExtras`
-   (`WastedCoast.lua`, søg efter `function ns.SendMyExtras`).
+   (`WastedCoast.lua`, søg efter `function ns.SendMyExtras`). Er det én lille besked med
+   "status lige nu", så læg den i `ns.SendMySummaries` i stedet.
 4. Videresendelse (v0.31.2, `Videresend.lua`): `RequestSync` sender også `QV` med det nyeste,
    spørgeren kender om hver ven. Andre online venner svarer efter 3-11 s med `CV`, `D` og `L` for
    venner, der er offline, men kun det, der er nyere (ældste først, højst 25 pr. ven og 120 i alt).

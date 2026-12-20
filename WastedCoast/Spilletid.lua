@@ -202,7 +202,7 @@ local function SendDays(fromDay, onlyChanged)
     local head = "XP;" .. me .. ";"
     local parts = {}
     local function flush()
-        if #parts > 0 then C.Send(head .. table.concat(parts, ",")) end
+        if #parts > 0 then C.Send(head .. table.concat(parts, ","), "soon") end   -- v0.44.2: foran synk-historikken
         parts = {}
     end
     local len = #head
