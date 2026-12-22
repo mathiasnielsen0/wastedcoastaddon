@@ -32,6 +32,7 @@ samme private tabel `ns` (`local _, ns = ...`).
 | `Videresend.lua` | Online venner giver karakterer, dødsfald og loot videre om offline venner (`QV`/`CV`) |
 | `Rygte.lua` | Anonym sladder: rygter, vennerne selv skriver, til avisen og hjemmesiden (uden afsender) |
 | `Bis.lua` | BiS-status på Gear-siden: slår gearet op i LoonBiS (globalt `LBIS`) og giver koder, farver og spec til siden i kernen |
+| `Lavloot.lua` | Samlet loot fra lave dungeons: afgør om en dungeon er mindst 10 levels under dig (tabel + sete mobs), mærker loot `lo` og deler det op i ture til nyhederne i `Bar.lua` |
 | `Avis.lua` | Wasted Coast Tidende: dagens avis ved login (dødsfald, loot, levels og bedrifter med vægt til forsiden) |
 | `Bar.lua` | Bande-baren og nyhedslisten (samler nyheder fra alle moduler) |
 

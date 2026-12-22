@@ -34,7 +34,7 @@ har skrevet i dag (`Rygte.lua`), så tælleren ikke afslører afsenderen.
 | `friends[ven]` | `{ chars = { [karakter] = { class, level, gold, zone, seen, xp, surname, hb, prof, gear, rep, honor, played } }, session, ver }` (`ver` = vennens addon-version fra livstegnet, v0.31.3). `gear = { il, me, mg, t, bis, spec, ids }`: `bis`/`spec`/`ids` fra v0.45 (`Bis.lua`), se `E` i protocol.md |
 | `chars[karakter]` | Hvilken ven en karakter tilhører |
 | `events`, `seen` | Dødsfald og ID'er til at fjerne dubletter. Fra v0.43 (`Dodstyper.lua`): `inst` = instanstype ved døden (`raid`/`party`/`pvp`/`arena`), `back` = `ankh`/`ss`, hvis man kom tilbage på stedet |
-| `loot`, `lootSeen` | Loot wins og ID'er |
+| `loot`, `lootSeen` | Loot wins og ID'er. Fra v0.47 (`Lavloot.lua`): `lo = true` = fra en lav dungeon, samles i én nyhed pr. tur |
 | `runs[ven][instans]` | `{ wipes, clears, boss = { navn = antal }, last }` |
 | `ach[ven][trofæ]` | Tidspunkt trofæet blev låst op. `achInit`, `demoAch` |
 | `rolls[ven]` | Roll-statistik, need/greed-tal (`ROLL_TYPE_FIELDS`), seneste rolls (`last`) og need-track record (`nh`, "V"/"T", v0.33) |

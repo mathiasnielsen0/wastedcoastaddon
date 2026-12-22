@@ -16,6 +16,8 @@ local L = ns.L
 --     shift-klik åbner karaktererne.
 --   * v0.46: når nogen (ikke dig) skriver i guild-chatten, lyser baren grønt op et par sekunder.
 --     db.settings.barGuildFlash = false slår det fra (afkrydsningen "Guild-chat" og /wc4ever bar guild).
+--   * v0.47: loot fra en dungeon langt under vennens level samles i én linje pr. tur, og musen over
+--     viser tingene (Lavloot.lua).
 -- Bygger kun på data, addonet allerede har og synker, så baren sender ingen beskeder.
 -- db.settings.bar (false = skjult), barLocked, barTicker (false = uden ticker),
 -- barPos = { point, relPoint, x, y }
@@ -108,7 +110,7 @@ function Bar.Items(now, maxItems, maxAge)
         if t and t > since and t <= now + 60 and text then
             out[#out + 1] = { t = t, key = key, text = text, link = link, dead = dead, kind = kind,
                               icon = icon or KIND_ICON[kind], demo = x and x.demo or nil, q = x and x.q or nil,
-                              ding = x and x.ding or nil }
+                              ding = x and x.ding or nil, lines = x and x.lines or nil }
         end
     end
 
@@ -145,17 +147,36 @@ function Bar.Items(now, maxItems, maxAge)
     end
 
     -- Loot
+    local low = {}   -- v0.47: ven -> loot fra lave dungeons, der samles i én linje pr. tur (Lavloot.lua)
+    local function lootLine(f, ev)
+        -- v0.21: vundet på need/greed/disenchant står efter itemet
+        local how = (ev.how == "need" or ev.how == "greed" or ev.how == "de") and C.HOW_LABEL and C.HOW_LABEL[ev.how]
+        local tail = how and (" |cff9aa0a6(" .. how .. ")|r") or ""
+        -- v0.21.1: musen over viser itemets tooltip. v0.26: itemets ikon står i ikon-kolonnen
+        local id = tonumber(ev.item:match("^item:(%d+)"))
+        local icon = id and ((C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(id)) or (GetItemIcon and GetItemIcon(id)))
+        add(ev.time, "o" .. tostring(ev.id or ev.time), F("%s fik %s", Who(f, ev.class), C.LootLink(ev)) .. tail, ev.item,
+            nil, "loot", icon, { demo = ev.demo, q = tonumber(ev.quality) })
+    end
     for _, ev in ipairs(db.loot or {}) do
         local f = (ev.friend and C.ROSTER_SET[ev.friend] and ev.friend) or C.FriendOfChar(ev.char)
-        if f and (ev.time or 0) > since and ev.item and ev.name then
-            -- v0.21: vundet på need/greed/disenchant står efter itemet
-            local how = (ev.how == "need" or ev.how == "greed" or ev.how == "de") and C.HOW_LABEL and C.HOW_LABEL[ev.how]
-            local tail = how and (" |cff9aa0a6(" .. how .. ")|r") or ""
-            -- v0.21.1: musen over viser itemets tooltip. v0.26: itemets ikon står i ikon-kolonnen
-            local id = tonumber(ev.item:match("^item:(%d+)"))
-            local icon = id and ((C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(id)) or (GetItemIcon and GetItemIcon(id)))
-            add(ev.time, "o" .. tostring(ev.id or ev.time), F("%s fik %s", Who(f, ev.class), C.LootLink(ev)) .. tail, ev.item,
-                nil, "loot", icon, { demo = ev.demo, q = tonumber(ev.quality) })
+        if f and ev.lo and ns.Lavloot and (ev.time or 0) > since and ev.item and ev.name then
+            low[f] = low[f] or {}
+            table.insert(low[f], ev)
+        elseif f and (ev.time or 0) > since and ev.item and ev.name then
+            lootLine(f, ev)
+        end
+    end
+    for f, list in pairs(low) do
+        for _, run in ipairs(ns.Lavloot.Runs(list)) do
+            local first, last = run.list[1], run.list[#run.list]
+            if #run.list == 1 then
+                lootLine(f, first)
+            else
+                local zone = (run.zone ~= "") and run.zone or L("en dungeon")
+                add(run.t, "ol" .. tostring(first.id or first.time), F("%s fik %d ting i %s", Who(f, last.class), #run.list, W(zone)),
+                    nil, nil, "loot", nil, { demo = last.demo, lines = ns.Lavloot.TipLines(run) })
+            end
         end
     end
 
@@ -689,6 +710,8 @@ local function RowEnter(self)
         GameTooltip:AddLine(L("Shift-klik for at sende linket i chatten"), 0.5, 0.5, 0.56)
     else
         GameTooltip:AddLine(it.text, 1, 1, 1, true)
+        -- v0.47: en samlet loot-linje viser tingene (Lavloot.lua)
+        for _, l in ipairs(it.lines or {}) do GameTooltip:AddLine(l, 1, 1, 1) end
         GameTooltip:AddLine(C.FormatAgo(it.t), 0.6, 0.6, 0.66)
     end
     GameTooltip:Show()

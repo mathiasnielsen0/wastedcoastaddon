@@ -64,7 +64,7 @@ guild, party/raid eller whisper. `/wc4ever status` viser det live.
 | `C` | ven, karakter, klasse, level, guld, zone, sidst set, xp, efternavn | En (måske offline) karakter | `RespondToSync` / `OnAddonMessage` |
 | `Q` | ven, tvunget, let | Synk-forespørgsel | `RequestSync` / `OnAddonMessage` |
 | `D` | id, navn, klasse, dræber, evne, level, zone, tid, ven, dræber-level, efternavn, pvp, instanstype, ankh/ss | Dødsfald. Felt 14 (v0.43) = `raid`/`party`/`pvp`/`arena` fra `IsInInstance()`, felt 15 (v0.43) = `ankh`/`ss` (kom tilbage på stedet). Tomme felter i enden udelades | `SerializeDeath` / `DeserializeDeath` |
-| `L` | id, ven, karakter, klasse, item, kvalitet, hvordan, kontekst, zone, tid, navn | Loot win | `SerializeLoot` / `DeserializeLoot` |
+| `L` | id, ven, karakter, klasse, item, kvalitet, hvordan, kontekst, zone, tid, navn, lav | Loot win. Felt 13 (v0.47) = `1`, hvis lootet er fra en dungeon mindst 10 levels under looteren (`Lavloot.lua`); gælder kun med kontekst `dungeon` | `SerializeLoot` / `DeserializeLoot` |
 | `S` | ven, instans, wipes, clears, sidst | Instans-tal | `WastedCoast.lua` / `HandleExtraMessage` |
 | `B` | ven, instans, boss, antal | Boss-kills | samme |
 | `W` | ven, instans, tid | Wipe (toast hos alle) | samme |

@@ -1470,4 +1470,7 @@ ns.EN = {
     ["Dødsfald efter type"] = "Deaths by type",
     ["Du kom tilbage med %s. Det tæller som et dødsfald, men ikke til Skammens hat."] = "You came back with %s. It counts as a death, but not for the Hat of Shame.",
     ["%s kom tilbage med %s. Ingen løbetur til liget, så Skammens hat bliver, hvor den var."] = "%s came back with %s. No corpse run, so the Hat of Shame stays where it was.",
+    -- v0.47: samlet loot fra lave dungeons (Lavloot.lua)
+    ["%s fik %d ting i %s"] = "%s got %d items in %s",
+    ["en dungeon"] = "a dungeon",
 }

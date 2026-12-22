@@ -173,6 +173,8 @@ local addonName, ns = ...
 --             Forever). E-beskeden har fået felt 8-10 (BiS-koder, spec, item-id'er)
 --   * v0.45.1: Gear-siden siger, at man skal installere Loon Best In Slot (Forever-udgaven), hvis man mangler det
 --   * v0.46.0: bande-baren lyser grønt op et par sekunder, når nogen skriver i guild-chatten (kan slås fra)
+--   * v0.47.0: loot fra en dungeon mindst 10 levels under dig (fx level 60 i Zul'Farrak) samles i én nyhed
+--             pr. tur, "Mathias fik 14 ting i Zul'Farrak", uden toasts og lyd (Lavloot.lua). Nyt felt sidst i L
 -- =============================================================================
 
 local PREFIX = "WCOAST"   -- addon-besked prefix (max 16 tegn)
@@ -1543,6 +1545,7 @@ local function SerializeLoot(ev)
         return table.concat({
             "L", ev.id, ev.friend or "", ev.char, ev.class or "", item,
             ev.quality, ev.how, ev.ctx, ev.zone, ev.time, ev.name,
+            ev.lo and "1" or "",   -- v0.47: fra en lav dungeon (Lavloot.lua)
         }, ";")
     end
     local s = build(ev.item)
@@ -1563,6 +1566,7 @@ local function DeserializeLoot(t)
     return {
         id = t[2], friend = f, char = t[4], class = t[5], item = item, quality = q,
         how = t[8], ctx = t[9], zone = t[10], time = tonumber(t[11]) or 0, name = t[12],
+        lo = (t[13] == "1" and t[9] == "dungeon") or nil,
     }
 end
 
@@ -1979,6 +1983,13 @@ local function AddLoot(ev)
     end
     local f = LootFriend(ev)
 
+    -- v0.47: loot fra en lav dungeon samles i én nyhed (Lavloot.lua): ingen chat-linje, lyd eller toast
+    if ev.lo then
+        if ns.AfterEvent then ns.AfterEvent() end
+        if ns.RefreshUI then ns.RefreshUI() end
+        return true
+    end
+
     if db.settings.announce and (time() - (ev.time or 0)) < 120 then
         local who = ColorName(f or ev.char, ev.class)
         if f and ev.char ~= Name(f) then who = who .. " (" .. ev.char .. ")" end
@@ -2093,6 +2104,7 @@ local function RecordLoot(it, how, isDrop)
         ctx     = ctx,
         zone    = Clean(place):sub(1, 30),
         time    = time(),
+        lo      = (ctx == "dungeon" and ns.Lavloot and ns.Lavloot.IsLow()) or nil,
     }
     if AddLoot(ev) and db.me then Send(SerializeLoot(ev), true) end
 end

@@ -7,7 +7,7 @@ levelling-race, dødsstatistik, uheldsrating for rolls, en guldgraf, professions
 gear, reputation og drillerier (dødsannoncer, Skammens hat, Need-politiet,
 emote-angreb og held-rangering). Alt synkroniserer mellem jer.
 
-Version 0.46.0. Kun til WoW Forever (interface 16001).
+Version 0.47.0. Kun til WoW Forever (interface 16001).
 
 Addonet hed før WC4L. Mappen hedder stadig `WastedCoast`, så jeres gemte data,
 indstillinger og synk med venner på en ældre version virker uændret, og
@@ -47,7 +47,7 @@ med den nye version. Første gang med 0.4 låser addonet de trofæer op, du alle
 fortjent, uden at vise en byge af popups.
 **Alle bør opdatere**, ellers kan nogle ikke se hinandens instans-tal, trofæer
 og popups.
-**Nye filer:** `Sounds.lua`, mappen `sounds`, (fra 0.6) `Drilleri.lua`, (fra 0.7.2) mappen `media`, (fra 0.9) `Dueller.lua`, (fra 0.10) `Groups.lua` (fra 0.11) `Bank.lua` og `Gossip.lua` (fra 0.13) `Played.lua`, (fra 0.16) `Rares.lua`, (fra 0.18) `Locale.lua` og `Locale_en.lua` (fra 0.20) `Bar.lua` (fra 0.22) `Stomi.lua` og `media/stomi.tga` (fra 0.24) `Haan.lua` og `sounds/prut1.ogg`, `prut2.ogg`, `prut3.ogg` (fra 0.25) `Weekly.lua`, (fra 0.27) `Gz.lua`, (fra 0.28) `Hjemmesko.lua`, (fra 0.29) `Milestones.lua`, (fra 0.30) `Avis.lua` (fra 0.31) `Spilletid.lua` (fra 0.31.2) `Videresend.lua` , (fra 0.34) `StomiAngreb.lua`, (fra 0.37) `Lugt.lua`, (fra 0.38) `RageQuit.lua`, (fra 0.40) `Boers.lua`, (fra 0.41) `Rygte.lua`, (fra 0.42) `Skamduel.lua`, (fra 0.43) `Dodstyper.lua` og (fra 0.45) `Bis.lua`. Kopiér hele
+**Nye filer:** `Sounds.lua`, mappen `sounds`, (fra 0.6) `Drilleri.lua`, (fra 0.7.2) mappen `media`, (fra 0.9) `Dueller.lua`, (fra 0.10) `Groups.lua` (fra 0.11) `Bank.lua` og `Gossip.lua` (fra 0.13) `Played.lua`, (fra 0.16) `Rares.lua`, (fra 0.18) `Locale.lua` og `Locale_en.lua` (fra 0.20) `Bar.lua` (fra 0.22) `Stomi.lua` og `media/stomi.tga` (fra 0.24) `Haan.lua` og `sounds/prut1.ogg`, `prut2.ogg`, `prut3.ogg` (fra 0.25) `Weekly.lua`, (fra 0.27) `Gz.lua`, (fra 0.28) `Hjemmesko.lua`, (fra 0.29) `Milestones.lua`, (fra 0.30) `Avis.lua` (fra 0.31) `Spilletid.lua` (fra 0.31.2) `Videresend.lua` , (fra 0.34) `StomiAngreb.lua`, (fra 0.37) `Lugt.lua`, (fra 0.38) `RageQuit.lua`, (fra 0.40) `Boers.lua`, (fra 0.41) `Rygte.lua`, (fra 0.42) `Skamduel.lua`, (fra 0.43) `Dodstyper.lua`, (fra 0.45) `Bis.lua` og (fra 0.47) `Lavloot.lua`. Kopiér hele
 `WastedCoast`-mappen.
 
 ---
@@ -242,6 +242,22 @@ rare eller rare elite mob**: popuppen viser mobbets navn, level og zone. Er fler
 venner med til drabet, kommer den kun én gang. Rare mobs ses via target, focus,
 mouseover, gruppens targets og nameplates, så hav mobbet i target, når det dør.
 Slå dem fra hver for sig med `/wc4ever loottoast` og `/wc4ever raretoast`.
+
+### Samlet loot fra lave dungeons
+Farmer du en dungeon, der er langt under dit level (fx level 60 i Zul'Farrak), bliver
+nyhederne ikke fyldt med hver eneste ting. Lootet fra turen samles i én linje på bande-baren og
+i nyhedspanelet, **"Mathias fik 14 ting i Zul'Farrak"**, som tæller op, mens du farmer. Hold
+musen over linjen for at se tingene. De enkelte ting giver ingen toast, chat-linje eller lyd,
+heller ikke epics. Alt tæller stadig i Loot-fanen, rolls, avisen og sladderen.
+
+- **Reglen:** dit level er mindst 10 over dungeonens. Dungeonens level er slutbossens level i de
+  klassiske dungeons (Zul'Farrak er 48, så det gælder fra level 58), eller det højeste level på de
+  mobs, du har set derinde, hvis det er højere. Det fanger også Forevers nye og ombyggede dungeons.
+  Raids og verden vises altid som før.
+- **En tur** er samme ven i samme dungeon med højst en time mellem to ting. Får man kun én ting,
+  står den som en almindelig loot-linje.
+- Det gælder for alle i gruppen, der har version 0.47 eller nyere. Loot fra ældre versioner står
+  som før.
 
 ### Instanser
 Vælg en ven og se, hvor mange gange vedkommende har **klaret** hver dungeon og
@@ -1034,6 +1050,7 @@ python3 tests/test_stomiangreb.py WastedCoast       # stomi-angreb: menu, lagt f
 python3 tests/test_weekly.py WastedCoast            # ugens pokaler: dansk uge-tid, vindere, XW, uddeling, kort og side
 python3 tests/test_spilletid.py WastedCoast         # timer pr. dag: måling, dansk dagsskifte, loft, XP, graf, tooltips, demo og timer
 python3 tests/test_bis.py WastedCoast               # BiS på Gear-siden: LoonBiS-opslag, spec-valg, E-feltet, udregning hos dig, bjælke, tooltip og sortering
+python3 tests/test_lavloot.py WastedCoast          # samlet loot fra lave dungeons: reglen, sete mobs, én linje pr. tur, ingen toasts, L-feltet og tooltip
 python3 tests/test_videresend.py WastedCoast        # videresendelse: QV-resumé, CV, D/L nyere end spørgerens, loft, ingen gentagelse, ødelagte beskeder og versioner
 ```
 
