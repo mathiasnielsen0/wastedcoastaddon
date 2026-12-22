@@ -7,7 +7,7 @@ levelling-race, dødsstatistik, uheldsrating for rolls, en guldgraf, professions
 gear, reputation og drillerier (dødsannoncer, Skammens hat, Need-politiet,
 emote-angreb og held-rangering). Alt synkroniserer mellem jer.
 
-Version 0.45.0. Kun til WoW Forever (interface 16001).
+Version 0.45.1. Kun til WoW Forever (interface 16001).
 
 Addonet hed før WC4L. Mappen hedder stadig `WastedCoast`, så jeres gemte data,
 indstillinger og synk med venner på en ældre version virker uændret, og
@@ -350,7 +350,7 @@ Hvem kan crafte hvad: en linje pr. profession med hver ven og deres bedste skill
 
 ### Gear
 Hver karakters gennemsnitlige item level, hvor godt gearet er ifølge
-[LoonBiS](https://www.curseforge.com/wow/addons/loon-best-in-slot) og hvilke slots
+[Loon Best In Slot](https://www.curseforge.com/wow/addons/loon-best-in-slot) (LoonBiS, Forever-udgaven) og hvilke slots
 der mangler enchant (hoved, skuldre, bryst, ben, fødder, håndled, hænder, kappe,
 våben og off-hand-våben eller skjold; ringe tæller ikke). Gear måles, når du logger
 ind og når du skifter udstyr. Filtrér på ven, sortér efter item level eller BiS, og

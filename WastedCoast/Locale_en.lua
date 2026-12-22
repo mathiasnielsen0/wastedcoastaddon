@@ -406,8 +406,8 @@ ns.EN = {
     ["|cff666666leveler stadig|r"] = "|cff666666still leveling|r",
     ["BiS-status fra LoonBiS"] = "BiS status from LoonBiS",
     ["Regnet ud med din LoonBiS (vennen har det ikke)"] = "Worked out with your LoonBiS (your friend doesn't have it)",
-    ["BiS: ingen LoonBiS-data. Vennen eller du skal have LoonBiS installeret."] = "BiS: no LoonBiS data. Your friend or you need LoonBiS installed.",
-    ["    (du har ikke LoonBiS: kun vennernes egne tal vises)"] = "    (you don't have LoonBiS: only your friends' own numbers are shown)",
+    ["BiS: ingen data. Vennen eller du skal have Loon Best In Slot (LoonBiS, Forever-udgaven) installeret."] = "BiS: no data. Your friend or you need Loon Best In Slot (LoonBiS, the Forever version) installed.",
+    ["    Installér Loon Best In Slot (LoonBiS, Forever-udgaven) for at se BiS-status for alle"] = "    Install Loon Best In Slot (LoonBiS, the Forever version) to see BiS status for everyone",
 
     -- Reputation
     [": exalted med"] = ": exalted with",

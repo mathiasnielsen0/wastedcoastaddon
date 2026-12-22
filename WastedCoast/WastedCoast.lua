@@ -171,6 +171,7 @@ local addonName, ns = ...
 --   * v0.45.0: BiS-status på Gear-siden (Bis.lua): hvert slot slås op i LoonBiS (Raid BiS, Raid alt,
 --             Pre-raid BiS, Pre-raid alt) og vises som en farvet bjælke. Gems-kolonnen er væk (findes ikke i
 --             Forever). E-beskeden har fået felt 8-10 (BiS-koder, spec, item-id'er)
+--   * v0.45.1: Gear-siden siger, at man skal installere Loon Best In Slot (Forever-udgaven), hvis man mangler det
 -- =============================================================================
 
 local PREFIX = "WCOAST"   -- addon-besked prefix (max 16 tegn)
@@ -6517,7 +6518,7 @@ do
         local codes, spec, src = B.Status(d.g, d.class)
         GameTooltip:AddLine(" ")
         if not codes then
-            GameTooltip:AddLine(ns.L("BiS: ingen LoonBiS-data. Vennen eller du skal have LoonBiS installeret."), 0.6, 0.6, 0.66, true)
+            GameTooltip:AddLine(ns.L("BiS: ingen data. Vennen eller du skal have Loon Best In Slot (LoonBiS, Forever-udgaven) installeret."), 0.6, 0.6, 0.66, true)
             return
         end
         local title = ns.L("BiS-status fra LoonBiS")
@@ -6717,7 +6718,7 @@ do
             local sortedBy = ns.gearSort == "bis" and ns.L("sorteret efter BiS") or ns.L("sorteret efter item level")
             ns.gearInfo:SetText(string.format(ns.L("Viser %d-%d af %d  -  %s  -  ringe tælles ikke med i enchants"),
                 offset + 1, math.min(offset + GEAR_ROWS, total), total, sortedBy))
-            local tail = ns.Bis.Available() and "" or ns.L("    (du har ikke LoonBiS: kun vennernes egne tal vises)")
+            local tail = ns.Bis.Available() and "" or ns.L("    Installér Loon Best In Slot (LoonBiS, Forever-udgaven) for at se BiS-status for alle")
             ns.gearLegend:SetText(ns.gearLegend.base .. tail)
         end
     end

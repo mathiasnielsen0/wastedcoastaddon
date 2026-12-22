@@ -197,7 +197,7 @@ check(ns.gearSort == nil, "tilbage til item level")
 LBIS = nil
 B.ClearCache()
 ns.RefreshUI()
-check(ns.gearLegend:GetText():find("du har ikke LoonBiS"), "siger, at du ikke har LoonBiS")
+check(ns.gearLegend:GetText():find("Installér Loon Best In Slot"), "siger, at du ikke har LoonBiS")
 check(B.Status(fg, "WARRIOR") == nil and B.Status(ng, "WARRIOR") == "24-4----1-----0--", "vennens egne tal virker uden LoonBiS")
 
 -- Demo
