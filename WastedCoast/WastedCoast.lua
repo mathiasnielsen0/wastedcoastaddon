@@ -175,6 +175,7 @@ local addonName, ns = ...
 --   * v0.46.0: bande-baren lyser grønt op et par sekunder, når nogen skriver i guild-chatten (kan slås fra)
 --   * v0.47.0: loot fra en dungeon mindst 10 levels under dig (fx level 60 i Zul'Farrak) samles i én nyhed
 --             pr. tur, "Mathias fik 14 ting i Zul'Farrak", uden toasts og lyd (Lavloot.lua). Nyt felt sidst i L
+--   * v0.47.1: guild-lyset blinker ikke ved dine egne beskeder (genkendes på GUID, navn uden store bogstaver og nylig afsendelse)
 -- =============================================================================
 
 local PREFIX = "WCOAST"   -- addon-besked prefix (max 16 tegn)

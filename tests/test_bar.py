@@ -12,6 +12,7 @@ TT = {}
 GameTooltip.AddLine = function(_, s) TT[#TT+1] = s end
 GameTooltip.AddDoubleLine = function(_, a, b) TT[#TT+1] = a .. " | " .. tostring(b) end
 MOVES = 0
+function SendChatMessage() end
 ''')
 ns = lua.table()
 load_addon(lua, ADDON, ns)
@@ -251,6 +252,14 @@ check(db.settings.barPos == nil and bar.shown, "bar nulstil flytter den tilbage"
 check(rawget(bar, "glow") == nil, "baren lyser ikke, før nogen skriver")
 Fire("CHAT_MSG_GUILD", "hej", PLAYER .. "-Realm")
 check(rawget(bar, "glow") == nil, "dine egne guild-beskeder lyser ikke baren op")
+Fire("CHAT_MSG_GUILD", "hej", "mathiasx")
+check(rawget(bar, "glow") == nil, "heller ikke med små bogstaver")
+Fire("CHAT_MSG_GUILD", "hej", nil, "", "", "", "", 0, 0, "", 0, 1, "guid")
+check(rawget(bar, "glow") == nil, "din GUID genkendes, selv uden navn")
+SendChatMessage("hej", "GUILD")
+Fire("CHAT_MSG_GUILD", "hej", nil)
+check(rawget(bar, "glow") == nil, "en besked, du lige har sendt, lyser ikke op (navnet kan være en secret value)")
+CLOCK = CLOCK + 10
 Fire("CHAT_MSG_GUILD", "nogen til dungeon?", "Nickchar-Realm")
 check(bar.glow and bar.glow.shown and bar.glowFrame.scripts.OnUpdate, "en vens guild-besked lyser baren op")
 check(Bar.GlowAlpha(0) == 1 and Bar.GlowAlpha(99) == 0 and Bar.GlowAlpha(0.4) < 0.5, "lyset pulserer og slukker")

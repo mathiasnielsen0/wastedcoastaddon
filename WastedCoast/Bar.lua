@@ -1159,11 +1159,32 @@ local GLOW_PULSES = 3      -- antal blink i den tid
 local GUILD_COL = { 0.25, 1, 0.25 }
 local glow, glowFrame      -- skæret og den frame, der styrer det (laves ved første besked)
 
--- Uden realm og som almindelig tekst (secret values = ukendt)
+-- Uden realm, med små bogstaver og som almindelig tekst (secret values = ukendt)
 local function Short(name)
     name = GAME.Plain(name)
     if type(name) ~= "string" or name == "" then return nil end
-    return (name:gsub("%-.*$", ""))
+    return (name:gsub("%-.*$", ""):lower())
+end
+
+-- v0.47.1: hvornår du selv sidst skrev i guild-chatten. Afsenderens navn kan være en secret value
+-- (eller stavet anderledes), så din egen besked genkendes også på, at du lige har sendt den.
+local SELF_WINDOW = 3
+local sentAt = false
+local function OnSend(_, chatType)
+    if GAME.Plain(chatType) == "GUILD" then sentAt = Clock() end
+end
+if hooksecurefunc then
+    if SendChatMessage then pcall(hooksecurefunc, "SendChatMessage", OnSend) end
+    if C_ChatInfo and C_ChatInfo.SendChatMessage then pcall(hooksecurefunc, C_ChatInfo, "SendChatMessage", OnSend) end
+end
+
+-- Er beskeden din egen? Navn, GUID eller lige sendt
+local function IsMine(sender, guid)
+    local g, myG = GAME.Plain(guid), GAME.Plain(UnitGUID and UnitGUID("player"))
+    if type(g) == "string" and g ~= "" and g == myG then return true end
+    local who, me = Short(sender), Short(UnitName and UnitName("player"))
+    if who and me and who == me then return true end
+    return sentAt and Clock() - sentAt < SELF_WINDOW or false
 end
 
 local function SetGlow(a)
@@ -1201,10 +1222,9 @@ local function GlowUpdate(self, elapsed)
 end
 
 -- Kaldes ved hver guild-besked. Giver true, hvis baren lyser op.
-function Bar.GuildFlash(sender)
+function Bar.GuildFlash(sender, guid)
     if not bar or not bar:IsShown() or S().barGuildFlash == false then return false end
-    local who, me = Short(sender), Short(UnitName and UnitName("player"))
-    if who and me and who == me then return false end
+    if IsMine(sender, guid) then return false end
     if not glow then
         glow = bar:CreateTexture(nil, "ARTWORK", nil, 7)
         glow:SetPoint("TOPLEFT", bar, "TOPLEFT", 1, -1)
@@ -1224,8 +1244,9 @@ end
 do
     local ev = CreateFrame("Frame")
     ev:RegisterEvent("CHAT_MSG_GUILD")
-    ev:SetScript("OnEvent", function(_, _, _, sender)
-        pcall(Bar.GuildFlash, sender)
+    ev:SetScript("OnEvent", function(_, _, _, sender, ...)
+        local guid = select(10, ...)   -- arg12 = afsenderens GUID
+        pcall(Bar.GuildFlash, sender, guid)
     end)
 end
 
