@@ -7,7 +7,7 @@ levelling-race, dødsstatistik, uheldsrating for rolls, en guldgraf, professions
 gear, reputation og drillerier (dødsannoncer, Skammens hat, Need-politiet,
 emote-angreb og held-rangering). Alt synkroniserer mellem jer.
 
-Version 0.44.2. Kun til WoW Forever (interface 16001).
+Version 0.45.0. Kun til WoW Forever (interface 16001).
 
 Addonet hed før WC4L. Mappen hedder stadig `WastedCoast`, så jeres gemte data,
 indstillinger og synk med venner på en ældre version virker uændret, og
@@ -47,7 +47,7 @@ med den nye version. Første gang med 0.4 låser addonet de trofæer op, du alle
 fortjent, uden at vise en byge af popups.
 **Alle bør opdatere**, ellers kan nogle ikke se hinandens instans-tal, trofæer
 og popups.
-**Nye filer:** `Sounds.lua`, mappen `sounds`, (fra 0.6) `Drilleri.lua`, (fra 0.7.2) mappen `media`, (fra 0.9) `Dueller.lua`, (fra 0.10) `Groups.lua` (fra 0.11) `Bank.lua` og `Gossip.lua` (fra 0.13) `Played.lua`, (fra 0.16) `Rares.lua`, (fra 0.18) `Locale.lua` og `Locale_en.lua` (fra 0.20) `Bar.lua` (fra 0.22) `Stomi.lua` og `media/stomi.tga` (fra 0.24) `Haan.lua` og `sounds/prut1.ogg`, `prut2.ogg`, `prut3.ogg` (fra 0.25) `Weekly.lua`, (fra 0.27) `Gz.lua`, (fra 0.28) `Hjemmesko.lua`, (fra 0.29) `Milestones.lua`, (fra 0.30) `Avis.lua` (fra 0.31) `Spilletid.lua` (fra 0.31.2) `Videresend.lua` , (fra 0.34) `StomiAngreb.lua`, (fra 0.37) `Lugt.lua`, (fra 0.38) `RageQuit.lua`, (fra 0.40) `Boers.lua`, (fra 0.41) `Rygte.lua`, (fra 0.42) `Skamduel.lua` og (fra 0.43) `Dodstyper.lua`. Kopiér hele
+**Nye filer:** `Sounds.lua`, mappen `sounds`, (fra 0.6) `Drilleri.lua`, (fra 0.7.2) mappen `media`, (fra 0.9) `Dueller.lua`, (fra 0.10) `Groups.lua` (fra 0.11) `Bank.lua` og `Gossip.lua` (fra 0.13) `Played.lua`, (fra 0.16) `Rares.lua`, (fra 0.18) `Locale.lua` og `Locale_en.lua` (fra 0.20) `Bar.lua` (fra 0.22) `Stomi.lua` og `media/stomi.tga` (fra 0.24) `Haan.lua` og `sounds/prut1.ogg`, `prut2.ogg`, `prut3.ogg` (fra 0.25) `Weekly.lua`, (fra 0.27) `Gz.lua`, (fra 0.28) `Hjemmesko.lua`, (fra 0.29) `Milestones.lua`, (fra 0.30) `Avis.lua` (fra 0.31) `Spilletid.lua` (fra 0.31.2) `Videresend.lua` , (fra 0.34) `StomiAngreb.lua`, (fra 0.37) `Lugt.lua`, (fra 0.38) `RageQuit.lua`, (fra 0.40) `Boers.lua`, (fra 0.41) `Rygte.lua`, (fra 0.42) `Skamduel.lua`, (fra 0.43) `Dodstyper.lua` og (fra 0.45) `Bis.lua`. Kopiér hele
 `WastedCoast`-mappen.
 
 ---
@@ -349,10 +349,25 @@ Hvem kan crafte hvad: en linje pr. profession med hver ven og deres bedste skill
 375 er guld. Hold musen over en linje for at se alle karakterer med den.
 
 ### Gear
-Hver karakters gennemsnitlige item level og hvad der mangler: slots uden enchant
-(hoved, skuldre, bryst, ben, fødder, håndled, hænder, kappe, våben og
-off-hand-våben eller skjold; ringe tæller ikke) og tomme gem-sockets. Gear måles,
-når du logger ind og når du skifter udstyr. Filtrér på ven og rul med musehjulet.
+Hver karakters gennemsnitlige item level, hvor godt gearet er ifølge
+[LoonBiS](https://www.curseforge.com/wow/addons/loon-best-in-slot) og hvilke slots
+der mangler enchant (hoved, skuldre, bryst, ben, fødder, håndled, hænder, kappe,
+våben og off-hand-våben eller skjold; ringe tæller ikke). Gear måles, når du logger
+ind og når du skifter udstyr. Filtrér på ven, sortér efter item level eller BiS, og
+rul med musehjulet.
+
+**BiS-bjælken** har én firkant pr. slot i LoonBiS' farver:
+orange = Raid BiS, lilla = Raid alt, blå = Pre-raid BiS, grøn = Pre-raid alt og
+grå = ikke på listen. Tallet ved siden af er "på listen / slots med noget i", fx
+`9/16`. Hold musen over rækken for at se slot for slot, hvilken ting det er, og
+hvilken spec der er regnet med.
+
+- Hver ven regner sin egen status ud med den spec, de har valgt i LoonBiS (`/bis`).
+  Har de ikke valgt en spec af deres egen klasse, bruges den spec, der passer bedst.
+- Har vennen ikke LoonBiS, men du har, regner din LoonBiS det ud ud fra deres
+  item-id'er. Har ingen af jer det, står der "ingen LoonBiS".
+- LoonBiS' lister er til level 60. En leveler uden noget på listen viser bare
+  "leveler stadig".
 
 ### Reputation
 For hver ven: hvor mange fraktioner vennen er exalted med på mindst én karakter. Hold
@@ -1015,6 +1030,7 @@ python3 tests/test_avis.py WastedCoast              # avisen: øjebliksbillede, 
 python3 tests/test_stomiangreb.py WastedCoast       # stomi-angreb: menu, lagt fælde, fake loot-roll, quest, summon, stomipose i loot-vinduet, falsk mail, statistik, stomitest og slå fra
 python3 tests/test_weekly.py WastedCoast            # ugens pokaler: dansk uge-tid, vindere, XW, uddeling, kort og side
 python3 tests/test_spilletid.py WastedCoast         # timer pr. dag: måling, dansk dagsskifte, loft, XP, graf, tooltips, demo og timer
+python3 tests/test_bis.py WastedCoast               # BiS på Gear-siden: LoonBiS-opslag, spec-valg, E-feltet, udregning hos dig, bjælke, tooltip og sortering
 python3 tests/test_videresend.py WastedCoast        # videresendelse: QV-resumé, CV, D/L nyere end spørgerens, loft, ingen gentagelse, ødelagte beskeder og versioner
 ```
 

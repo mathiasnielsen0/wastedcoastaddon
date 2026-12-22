@@ -168,6 +168,9 @@ local addonName, ns = ...
 --             dag er summen af hans ID'er, så spil på to pc'er samme dag tæller begge
 --   * v0.44.2: synk-svaret sender de små status-beskeder (timer pr. dag, spilletid, ugen, bank, børs) og
 --             trofæer før historikken. Køen rummer 500, og det, der stod sidst, blev smidt væk ved login
+--   * v0.45.0: BiS-status på Gear-siden (Bis.lua): hvert slot slås op i LoonBiS (Raid BiS, Raid alt,
+--             Pre-raid BiS, Pre-raid alt) og vises som en farvet bjælke. Gems-kolonnen er væk (findes ikke i
+--             Forever). E-beskeden har fået felt 8-10 (BiS-koder, spec, item-id'er)
 -- =============================================================================
 
 local PREFIX = "WCOAST"   -- addon-besked prefix (max 16 tegn)
@@ -2754,7 +2757,8 @@ do
     end
 
     -- =============================================================================
-    -- Gear: c.gear = { il = snit item level, me = "1,7" (slots uden enchant), mg = manglende gems, t }
+    -- Gear: c.gear = { il = snit item level, me = "1,7" (slots uden enchant), mg = 0 (gems findes ikke i
+    --        Forever, feltet sendes kun for gamle versioners skyld), t, bis, spec, ids (se Bis.lua) }
     -- =============================================================================
     local SLOT_NAME = ns.LT({
         [1] = "Hoved", [2] = "Hals", [3] = "Skuldre", [5] = "Bryst", [6] = "Bælte", [7] = "Ben", [8] = "Fødder",
@@ -2783,47 +2787,42 @@ do
         return select(9, GAME.ItemInfo(link))
     end
 
-    local function SocketCount(link)
-        local fn = (C_Item and C_Item.GetItemStats) or GetItemStats
-        if not fn then return 0 end
-        local ok, stats = pcall(fn, link)
-        if not ok or type(stats) ~= "table" then return 0 end
-        local n = 0
-        for k, v in pairs(stats) do
-            if type(k) == "string" and k:find("^EMPTY_SOCKET_") then n = n + (tonumber(v) or 0) end
-        end
-        return n
-    end
-
     -- Returnerer gear-tabellen, eller nil hvis spillet ikke har item-info klar endnu
     local function ScanGear()
         if not GetInventoryItemLink then return nil end
-        local sum, n, missE, missG = 0, 0, {}, 0
-        for _, slot in ipairs(GEAR_SLOTS) do
+        local sum, n, missE, ids = 0, 0, {}, {}
+        for i, slot in ipairs(GEAR_SLOTS) do
             local link = GetInventoryItemLink("player", slot)
+            ids[i] = 0
             if link then
                 local il = ItemLevel(link)
                 if not il then return nil end
                 sum, n = sum + il, n + 1
                 local fields = {}
                 for v in ((link:match("item:([%-%d:]*)") or "") .. ":"):gmatch("([^:]*):") do fields[#fields + 1] = tonumber(v) or 0 end
+                ids[i] = fields[1] or 0
                 local enchant = fields[2] or 0
                 if ENCHANT_SLOTS[slot] and enchant == 0 then
                     if slot ~= 17 or OFFHAND_ENCHANTABLE[EquipLoc(link) or ""] then missE[#missE + 1] = slot end
                 end
-                local gems = 0
-                for i = 3, 6 do if (fields[i] or 0) > 0 then gems = gems + 1 end end
-                missG = missG + math.max(0, SocketCount(link) - gems)
             end
         end
         if n == 0 then return nil end
-        return { il = math.floor(sum / n * 10 + 0.5) / 10, me = table.concat(missE, ","), mg = missG, t = time() }
+        local g = { il = math.floor(sum / n * 10 + 0.5) / 10, me = table.concat(missE, ","), mg = 0, t = time(),
+                    ids = table.concat(ids, ","):gsub("%f[%d]0%f[^%d]", "") }
+        -- BiS-status fra LoonBiS, hvis du har det (Bis.lua)
+        if ns.Bis then g.bis, g.spec = ns.Bis.ForPlayer(ids) end
+        return g
     end
 
     local function SendGear(char, c)
         local g = c and c.gear
         if g then
-            Send(string.format("E;%s;%s;%d;%s;%d;%d", db.me, char, math.floor((g.il or 0) * 10 + 0.5), g.me or "", g.mg or 0, g.t or 0))
+            local msg = string.format("E;%s;%s;%d;%s;%d;%d;%s;%s", db.me, char, math.floor((g.il or 0) * 10 + 0.5), g.me or "",
+                g.mg or 0, g.t or 0, g.bis or "", Clean(g.spec))
+            -- Item-id'erne kommer sidst og udelades, hvis beskeden ellers bliver for lang
+            if g.ids and #msg + #g.ids + 1 <= 255 then msg = msg .. ";" .. g.ids end
+            Send(msg)
         end
     end
 
@@ -2844,7 +2843,7 @@ do
         local c = UpdateChar(db.me, char, nil, time())
         local old = c.gear
         c.gear = g
-        if not old or old.il ~= g.il or old.me ~= g.me or old.mg ~= g.mg then
+        if not old or old.il ~= g.il or old.me ~= g.me or old.bis ~= g.bis or old.spec ~= g.spec or old.ids ~= g.ids then
             SendGear(char, c)
             if ns.RefreshUI then ns.RefreshUI() end
         end
@@ -3495,6 +3494,13 @@ local function HandleExtraMessage(kind, t)
             local at = tonumber(t[7]) or 0
             if c and (not c.gear or at >= (c.gear.t or 0)) then
                 c.gear = { il = il / 10, me = t[5] or "", mg = tonumber(t[6]) or 0, t = at }
+                -- v0.45: BiS-koder, spec og item-id'er (Bis.lua). Mangler hos ældre versioner
+                local B = ns.Bis
+                if B then
+                    c.gear.bis = B.ValidCodes(t[8])
+                    if c.gear.bis and t[9] and t[9] ~= "" then c.gear.spec = t[9]:sub(1, 24) end
+                    if t[10] and t[10] ~= "" and not t[10]:find("[^%d,]") then c.gear.ids = t[10]:sub(1, 200) end
+                end
             end
             if ns.RefreshUI then ns.RefreshUI() end
         end
@@ -6465,7 +6471,8 @@ do
     -- UI: side 11 - gear pr. karakter
     -- =============================================================================
     local GEAR_ROWS = 12
-    local GC = { icon = 4, char = 26, friend = 176, level = 270, ilvl = 312, ench = 380, gems = 520, time = 610 }
+    local GC = { icon = 4, char = 26, friend = 164, level = 246, ilvl = 278, bis = 324, bisText = 464, ench = 514, time = 648 }
+    local BIS_SQ = 8   -- bredde pr. firkant i BiS-bjælken (7 px + 1 px luft)
 
     local function GearList()
         local list = {}
@@ -6473,12 +6480,16 @@ do
             if not ns.gearFriend or ns.gearFriend == friend then
                 for char, c in pairs((db.friends[friend] and db.friends[friend].chars) or {}) do
                     if c.gear then
-                        list[#list + 1] = { friend = friend, char = char, class = c.class, level = c.level or 0, g = c.gear }
+                        local e = { friend = friend, char = char, class = c.class, level = c.level or 0, g = c.gear }
+                        e.score = ns.Bis and ns.Bis.Score(c.gear, c.class) or -1
+                        list[#list + 1] = e
                     end
                 end
             end
         end
+        local byBis = ns.gearSort == "bis"
         table.sort(list, function(a, b)
+            if byBis and a.score ~= b.score then return a.score > b.score end
             if (a.g.il or 0) ~= (b.g.il or 0) then return (a.g.il or 0) > (b.g.il or 0) end
             return a.char < b.char
         end)
@@ -6491,6 +6502,42 @@ do
         return names
     end
 
+    local function ItemName(id)
+        if not id or id <= 0 then return nil end
+        local ok, name = pcall(function()
+            if C_Item and C_Item.GetItemNameByID then return C_Item.GetItemNameByID(id) end
+        end)
+        if ok and name then return name end
+        return (GAME.ItemInfo(id))
+    end
+
+    -- BiS-delen af tooltippen: fordeling, spec og slot for slot
+    local function BisTooltip(d)
+        local B = ns.Bis
+        local codes, spec, src = B.Status(d.g, d.class)
+        GameTooltip:AddLine(" ")
+        if not codes then
+            GameTooltip:AddLine(ns.L("BiS: ingen LoonBiS-data. Vennen eller du skal have LoonBiS installeret."), 0.6, 0.6, 0.66, true)
+            return
+        end
+        local title = ns.L("BiS-status fra LoonBiS")
+        if spec and spec ~= "" then title = title .. " (" .. spec .. ")" end
+        GameTooltip:AddLine(title, 1, 0.82, 0.2)
+        if src == "lokal" then
+            GameTooltip:AddLine(ns.L("Regnet ud med din LoonBiS (vennen har det ikke)"), 0.6, 0.6, 0.66, true)
+        end
+        local ids = B.ParseIds(d.g.ids)
+        for i, slot in ipairs(B.SLOTS) do
+            local code = codes:sub(i, i)
+            if code ~= "-" and code ~= "" then
+                local r, g, b = B.RGB(code)
+                local item = ItemName(ids[i])
+                local left = (ns.SLOT_NAME[slot] or "?") .. (item and ("|cff999999: " .. item .. "|r") or "")
+                GameTooltip:AddDoubleLine(left, B.TierLabel(code), 0.8, 0.8, 0.8, r, g, b)
+            end
+        end
+    end
+
     local function BuildGearPage(page)
         ns.gearOffset = 0
         ns.gearFriendBtn = MakeButton(page, 180, 26, ns.L("Ven: Alle"), function()
@@ -6501,10 +6548,16 @@ do
             ns.RefreshUI()
         end)
         ns.gearFriendBtn:SetPoint("TOPLEFT", page, "TOPLEFT", 0, 0)
+        ns.gearSortBtn = MakeButton(page, 180, 26, "", function()
+            ns.gearSort = ns.gearSort ~= "bis" and "bis" or nil
+            ns.gearOffset = 0
+            ns.RefreshUI()
+        end)
+        ns.gearSortBtn:SetPoint("LEFT", ns.gearFriendBtn, "RIGHT", 8, 0)
 
-        local heads = { { ns.L("Karakter"), GC.char, 150 }, { ns.L("Ven"), GC.friend, 90 }, { "Lvl", GC.level, 40 },
-                        { "Item level", GC.ilvl, 66 }, { "Enchants", GC.ench, 136 }, { "Gems", GC.gems, 86 },
-                        { ns.L("Opdateret"), GC.time, 120 } }
+        local heads = { { ns.L("Karakter"), GC.char, 134 }, { ns.L("Ven"), GC.friend, 78 }, { "Lvl", GC.level, 30 },
+                        { "Item level", GC.ilvl, 50 }, { ns.L("BiS (LoonBiS)"), GC.bis, 180 }, { "Enchants", GC.ench, 128 },
+                        { ns.L("Opdateret"), GC.time, 80 } }
         for _, hd in ipairs(heads) do
             local fs = Txt(page, "GameFontHighlightSmall")
             fs:SetPoint("TOPLEFT", page, "TOPLEFT", hd[2], -34)
@@ -6521,13 +6574,22 @@ do
             row.icon = row:CreateTexture(nil, "ARTWORK")
             row.icon:SetSize(18, 18)
             row.icon:SetPoint("LEFT", row, "LEFT", GC.icon, 0)
-            row.char = Field(row, GC.char, 148, "LEFT", "GameFontNormal")
-            row.friend = Field(row, GC.friend, 90)
-            row.level = Field(row, GC.level, 40)
-            row.ilvl = Field(row, GC.ilvl, 66)
-            row.ench = Field(row, GC.ench, 136)
-            row.gems = Field(row, GC.gems, 86)
-            row.time = Field(row, GC.time, 118)
+            row.char = Field(row, GC.char, 134, "LEFT", "GameFontNormal")
+            row.friend = Field(row, GC.friend, 78)
+            row.level = Field(row, GC.level, 30)
+            row.ilvl = Field(row, GC.ilvl, 44)
+            -- BiS-bjælken: én firkant pr. slot
+            row.sq = {}
+            for s = 1, #ns.Bis.SLOTS do
+                local t = row:CreateTexture(nil, "ARTWORK")
+                t:SetSize(BIS_SQ - 1, 12)
+                t:SetPoint("LEFT", row, "LEFT", GC.bis + (s - 1) * BIS_SQ, 0)
+                row.sq[s] = t
+            end
+            row.bis = Field(row, GC.bisText, 48, "LEFT", "GameFontHighlightSmall")
+            row.bisNone = Field(row, GC.bis, 186, "LEFT", "GameFontHighlightSmall")
+            row.ench = Field(row, GC.ench, 128)
+            row.time = Field(row, GC.time, 80)
             row:SetScript("OnEnter", function(self)
                 self:SetBackdropBorderColor(COL_GOLD[1], COL_GOLD[2], COL_GOLD[3], 1)
                 local d = self.data
@@ -6537,17 +6599,12 @@ do
                 GameTooltip:AddLine(d.char .. " (" .. Name(d.friend) .. ")", r, g, b)
                 GameTooltip:AddDoubleLine(ns.L("Snit item level"), string.format("%.1f", d.g.il or 0), 0.8, 0.8, 0.8, 1, 1, 1)
                 local miss = MissingSlots(d.g.me)
-                GameTooltip:AddLine(" ")
                 if #miss == 0 then
                     GameTooltip:AddLine(ns.L("Alle enchants er på"), 0.4, 0.9, 0.5)
                 else
                     GameTooltip:AddLine(ns.L("Mangler enchant: ") .. table.concat(miss, ", "), 1, 0.5, 0.5, true)
                 end
-                if (d.g.mg or 0) > 0 then
-                    GameTooltip:AddLine(ns.L("Tomme gem-sockets: ") .. d.g.mg, 1, 0.5, 0.5)
-                else
-                    GameTooltip:AddLine(ns.L("Ingen tomme sockets"), 0.4, 0.9, 0.5)
-                end
+                BisTooltip(d)
                 GameTooltip:Show()
             end)
             row:SetScript("OnLeave", function(self)
@@ -6562,6 +6619,19 @@ do
         ns.gearInfo:SetWidth(732)
         ns.gearInfo:SetTextColor(0.5, 0.5, 0.56)
 
+        -- Forklaring af farverne
+        local legend = {}
+        for _, code in ipairs(ns.Bis.ORDER) do
+            local r, g, bl = ns.Bis.RGB(code)
+            legend[#legend + 1] = string.format("|TInterface\\Buttons\\WHITE8X8:9:9:0:0:8:8:0:8:0:8:%d:%d:%d|t %s",
+                Round255(r), Round255(g), Round255(bl), ns.Bis.TierLabel(code))
+        end
+        ns.gearLegend = Txt(page, "GameFontHighlightSmall")
+        ns.gearLegend:SetPoint("TOPLEFT", ns.gearInfo, "BOTTOMLEFT", 0, -6)
+        ns.gearLegend:SetWidth(732)
+        ns.gearLegend:SetTextColor(0.5, 0.5, 0.56)
+        ns.gearLegend.base = table.concat(legend, "    ")
+
         ns.gearEmpty = Txt(page, "GameFontHighlight")
         ns.gearEmpty:SetPoint("TOPLEFT", page, "TOPLEFT", 12, -64)
         ns.gearEmpty:SetWidth(700)
@@ -6574,9 +6644,42 @@ do
         end)
     end
 
+    local function ShowBis(row, d)
+        local B = ns.Bis
+        local codes = B.Status(d.g, d.class)
+        local n, filled
+        if codes then n, filled = B.Count(codes) end
+        local onList = n and (n["1"] + n["2"] + n["3"] + n["4"]) or 0
+        -- Ingen data, eller en leveler uden en eneste ting på listen: kun tekst
+        local text
+        if not codes then
+            text = ns.L("|cff666666ingen LoonBiS|r")
+        elseif onList == 0 and d.level > 0 and d.level < MAX_LEVEL then
+            text = ns.L("|cff666666leveler stadig|r")
+        end
+        for s, t in ipairs(row.sq) do
+            local code = codes and codes:sub(s, s)
+            if text or not code or code == "-" or code == "" then
+                t:Hide()
+            else
+                t:SetColorTexture(B.RGB(code))
+                t:Show()
+            end
+        end
+        if text then
+            row.bisNone:SetText(text)
+            row.bis:SetText("")
+        else
+            row.bisNone:SetText("")
+            local best = n["4"] + n["2"]
+            row.bis:SetText(string.format("|cff%s%d|r|cff888888/%d|r", best > 0 and "ff8000" or "cccccc", onList, filled))
+        end
+    end
+
     local function RefreshGearPage()
         if ns.gearFriend and not ROSTER_SET[ns.gearFriend] then ns.gearFriend = nil end
         ns.gearFriendBtn.text:SetText(ns.L("Ven: ") .. (Name(ns.gearFriend) or ns.L("Alle")))
+        ns.gearSortBtn.text:SetText(ns.gearSort == "bis" and ns.L("Sortér: BiS") or ns.L("Sortér: item level"))
         local list = GearList()
         local total = #list
         local offset = math.max(0, math.min(ns.gearOffset or 0, math.max(0, total - GEAR_ROWS)))
@@ -6592,13 +6695,13 @@ do
                 row.friend:SetText(Name(d.friend))
                 row.level:SetText(d.level > 0 and tostring(d.level) or "-")
                 row.ilvl:SetText(string.format("|cffffffff%.1f|r", d.g.il or 0))
+                ShowBis(row, d)
                 local miss = MissingSlots(d.g.me)
                 if #miss == 0 then
                     row.ench:SetText("|cff40e060OK|r")
                 else
                     row.ench:SetText(string.format(ns.L("|cffff6060Mangler %d|r |cff888888(%s)|r"), #miss, table.concat(miss, ", ")))
                 end
-                row.gems:SetText((d.g.mg or 0) > 0 and string.format(ns.L("|cffff6060%d tomme|r"), d.g.mg) or "|cff40e060OK|r")
                 row.time:SetText("|cff888888" .. FormatAgo(d.g.t and d.g.t > 0 and d.g.t or nil) .. "|r")
                 row:Show()
             else
@@ -6608,10 +6711,14 @@ do
         if total == 0 then
             ns.gearEmpty:SetText(ns.L("Intet gear registreret endnu. Det måles, når en ven logger ind eller skifter udstyr."))
             ns.gearInfo:SetText("")
+            ns.gearLegend:SetText("")
         else
             ns.gearEmpty:SetText("")
-            ns.gearInfo:SetText(string.format(ns.L("Viser %d-%d af %d  -  sorteret efter item level  -  ringe tælles ikke med i enchants"),
-                offset + 1, math.min(offset + GEAR_ROWS, total), total))
+            local sortedBy = ns.gearSort == "bis" and ns.L("sorteret efter BiS") or ns.L("sorteret efter item level")
+            ns.gearInfo:SetText(string.format(ns.L("Viser %d-%d af %d  -  %s  -  ringe tælles ikke med i enchants"),
+                offset + 1, math.min(offset + GEAR_ROWS, total), total, sortedBy))
+            local tail = ns.Bis.Available() and "" or ns.L("    (du har ikke LoonBiS: kun vennernes egne tal vises)")
+            ns.gearLegend:SetText(ns.gearLegend.base .. tail)
         end
     end
 
@@ -7562,7 +7669,8 @@ do
             if math.random() < 0.25 then miss[#miss + 1] = slot end
         end
         c.gear = { il = math.floor((60 + math.random() * 70) * 10) / 10, me = table.concat(miss, ","),
-                   mg = math.random(0, 3) == 0 and math.random(1, 4) or 0, t = time() - math.random(60, 300000) }
+                   mg = 0, t = time() - math.random(60, 300000) }
+        if ns.Bis then c.gear.bis, c.gear.spec = ns.Bis.Demo(c.level), "Demo" end
 
         c.rep = {}
         for _ = 1, math.random(0, 3) do

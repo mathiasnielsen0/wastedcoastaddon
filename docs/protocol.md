@@ -73,7 +73,7 @@ guild, party/raid eller whisper. `/wc4ever status` viser det live.
 | `G` | ven, `tid:kobber,...` | Guldhistorik (samlet, til ældre versioner) | `ns.SendGoldHistory` / samme |
 | `GC` | ven, karakter, `tid:kobber,...` | Guld pr. karakter (v0.18.7) | samme |
 | `P` | ven, karakter, professions | Professions | `ns.SendProf` / samme |
-| `E` | ven, karakter, ilvl×10, manglende enchants, manglende gems, tid | Gear | `ns.SendGear` / samme |
+| `E` | ven, karakter, ilvl×10, manglende enchants, manglende gems (altid 0 fra v0.45), tid, BiS-koder, spec, item-id'er | Gear. Fra v0.45 (`Bis.lua`): BiS-koder = ét tegn pr. slot (`4` Raid BiS, `3` Raid alt, `2` Pre-raid BiS, `1` Pre-raid alt, `0` ikke på listen, `-` tomt), tom uden LoonBiS; spec = LoonBiS-specnavn; item-id'er kommasepareret i slot-rækkefølge (udelades, hvis beskeden ellers bliver over 255 tegn) | `ns.SendGear` / samme |
 | `F` | ven, karakter, `fraktion=værdi,...` | Reputation | `ns.SendRep` / samme |
 | `LP` | ven, points, challenges, tid | Legacy points (Forever) | `ns.SendLegacy` / `ns.OnLegacyMessage` |
 | `HP` | ven, karakter, honor, kills, tid | Honor | `ns.SendHonor` / `ns.OnHonorMessage` |
