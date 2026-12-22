@@ -7,7 +7,7 @@ levelling-race, dødsstatistik, uheldsrating for rolls, en guldgraf, professions
 gear, reputation og drillerier (dødsannoncer, Skammens hat, Need-politiet,
 emote-angreb og held-rangering). Alt synkroniserer mellem jer.
 
-Version 0.45.1. Kun til WoW Forever (interface 16001).
+Version 0.46.0. Kun til WoW Forever (interface 16001).
 
 Addonet hed før WC4L. Mappen hedder stadig `WastedCoast`, så jeres gemte data,
 indstillinger og synk med venner på en ældre version virker uændret, og
@@ -158,10 +158,13 @@ hovedvinduet er lukket:
   nyeste nyhed, men når der sker noget vigtigt (dødsfald, gank, levels, trofæer, epic loot, ugens
   pokaler, stomi og prutter), folder baren sig ud i 15 sekunder. Klik på pilen imens for at holde
   den åben. Alle starter foldet ud.
+- **Guild-chat:** når nogen skriver i guild-chatten, lyser baren grønt op og blinker et par
+  sekunder, så du opdager det, selv om chatvinduet er gemt væk. Dine egne beskeder tæller ikke.
+  Slå det fra med afkrydsningen **Guild-chat** i indstillingerne eller `/wc4ever bar guild`.
 
 Træk i baren for at flytte den, og højreklik for indstillingerne. Under **Indstillinger** kan
 du slå baren og nyhederne til og fra og låse baren. Det kan også gøres med `/wc4ever bar`
-(vis/skjul), `/wc4ever bar lås`, `/wc4ever bar nyheder`, `/wc4ever bar fold` (fold nyhederne ind/ud) og `/wc4ever bar nulstil` (tilbage
+(vis/skjul), `/wc4ever bar lås`, `/wc4ever bar nyheder`, `/wc4ever bar fold` (fold nyhederne ind/ud), `/wc4ever bar guild` (lys op ved guild-chat til/fra) og `/wc4ever bar nulstil` (tilbage
 øverst på skærmen). Baren bygger kun på data, addonet allerede har, så den sender intet ekstra.
 
 ### Scoreboard
@@ -1013,7 +1016,7 @@ python3 tests/test_drilleri.py WastedCoast          # hele addonet med spillets 
 python3 tests/test_drilleri.py WastedCoast classic  # det samme i addonets egen mørke stil
 python3 tests/test_robust.py WastedCoast            # fejlrettelser, synk og ødelagte beskeder
 python3 tests/test_language.py WastedCoast          # engelsk: ingen dansk tekst nogen steder; dansk er standard
-python3 tests/test_bar.py WastedCoast               # bande-baren: ikoner, XP-ring, tooltip, nyheder, hat, flyt og lås
+python3 tests/test_bar.py WastedCoast               # bande-baren: ikoner, XP-ring, tooltip, nyheder, hat, flyt, lås og guild-lys
 python3 tests/test_rolls.py WastedCoast             # need/greed/disenchant/pass i rolls, need tabt og track record, synk, Rolls-siden og sladder
 python3 tests/test_news.py WastedCoast              # nyhedspanelet i hovedvinduet og "[Loot]"-rettelsen
 python3 tests/test_haan.py WastedCoast              # hån-knappen: prut på dødsannoncen, cooldown, spam-værn, slå fra, nyheder og synk

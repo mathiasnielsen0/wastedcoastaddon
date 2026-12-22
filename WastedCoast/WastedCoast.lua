@@ -172,6 +172,7 @@ local addonName, ns = ...
 --             Pre-raid BiS, Pre-raid alt) og vises som en farvet bjælke. Gems-kolonnen er væk (findes ikke i
 --             Forever). E-beskeden har fået felt 8-10 (BiS-koder, spec, item-id'er)
 --   * v0.45.1: Gear-siden siger, at man skal installere Loon Best In Slot (Forever-udgaven), hvis man mangler det
+--   * v0.46.0: bande-baren lyser grønt op et par sekunder, når nogen skriver i guild-chatten (kan slås fra)
 -- =============================================================================
 
 local PREFIX = "WCOAST"   -- addon-besked prefix (max 16 tegn)
@@ -6981,6 +6982,11 @@ do
                 function(v) if ns.SetBarTicker then ns.SetBarTicker(v) end end)
             tick:SetPoint("TOPLEFT", p, "TOPLEFT", 380, -60 - #checks * 44)
             p.checks[#p.checks + 1] = tick
+            -- v0.46: baren lyser op, når nogen skriver i guild-chatten
+            local gc = MakeCheck(p, ns.L("Guild-chat"), "", function() return S.barGuildFlash ~= false end,
+                function(v) if ns.SetBarGuildFlash then ns.SetBarGuildFlash(v) end end)
+            gc:SetPoint("TOPLEFT", p, "TOPLEFT", 470, -60 - #checks * 44)
+            p.checks[#p.checks + 1] = gc
         end
 
         -- v0.22: stomi-fælden (Stomi.lua)

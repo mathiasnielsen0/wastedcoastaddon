@@ -14,6 +14,8 @@ local L = ns.L
 --   * Træk for at flytte (med mindre den er låst), højreklik åbner indstillingerne.
 --   * v0.28: en ven, der sover AFK i en by, har zZz på ikonet; et klik vækker vennen (Hjemmesko.lua),
 --     shift-klik åbner karaktererne.
+--   * v0.46: når nogen (ikke dig) skriver i guild-chatten, lyser baren grønt op et par sekunder.
+--     db.settings.barGuildFlash = false slår det fra (afkrydsningen "Guild-chat" og /wc4ever bar guild).
 -- Bygger kun på data, addonet allerede har og synker, så baren sender ingen beskeder.
 -- db.settings.bar (false = skjult), barLocked, barTicker (false = uden ticker),
 -- barPos = { point, relPoint, x, y }
@@ -1126,6 +1128,85 @@ function ns.BuildNewsPanel(parent, height, width)
 end
 
 -- =============================================================================
+-- v0.46: guild-chat lyser baren op. Et grønt skær (guild-chattens farve) og en grøn kant, der
+-- pulserer et par gange og falmer. Dine egne beskeder tæller ikke. Kun lokalt: sender intet.
+-- =============================================================================
+local GLOW_TIME = 2.4      -- sek. baren lyser
+local GLOW_PULSES = 3      -- antal blink i den tid
+local GUILD_COL = { 0.25, 1, 0.25 }
+local glow, glowFrame      -- skæret og den frame, der styrer det (laves ved første besked)
+
+-- Uden realm og som almindelig tekst (secret values = ukendt)
+local function Short(name)
+    name = GAME.Plain(name)
+    if type(name) ~= "string" or name == "" then return nil end
+    return (name:gsub("%-.*$", ""))
+end
+
+local function SetGlow(a)
+    if not bar or not glow then return end
+    local b = C.COL_BORDER
+    if a <= 0 then
+        glow:Hide()
+        if bar.SetBackdropBorderColor then bar:SetBackdropBorderColor(b[1], b[2], b[3], b[4] or 1) end
+        return
+    end
+    glow:Show()
+    glow:SetAlpha(a * 0.22)
+    if bar.SetBackdropBorderColor then
+        bar:SetBackdropBorderColor(b[1] + (GUILD_COL[1] - b[1]) * a, b[2] + (GUILD_COL[2] - b[2]) * a,
+            b[3] + (GUILD_COL[3] - b[3]) * a, 1)
+    end
+end
+
+-- Lysstyrken t sek. inde i et blink: pulserer og falmer mod slutningen (1 = fuld, 0 = slukket)
+function Bar.GlowAlpha(t)
+    if not t or t < 0 or t >= GLOW_TIME then return 0 end
+    local pulse = 0.5 + 0.5 * math.cos(t / GLOW_TIME * GLOW_PULSES * 2 * math.pi)
+    return pulse * (1 - (t / GLOW_TIME) * 0.6)
+end
+
+local function GlowUpdate(self, elapsed)
+    self.t = (self.t or 0) + (elapsed or 0)
+    if self.t >= GLOW_TIME then
+        self.t = nil
+        self:SetScript("OnUpdate", nil)
+        SetGlow(0)
+        return
+    end
+    SetGlow(Bar.GlowAlpha(self.t))
+end
+
+-- Kaldes ved hver guild-besked. Giver true, hvis baren lyser op.
+function Bar.GuildFlash(sender)
+    if not bar or not bar:IsShown() or S().barGuildFlash == false then return false end
+    local who, me = Short(sender), Short(UnitName and UnitName("player"))
+    if who and me and who == me then return false end
+    if not glow then
+        glow = bar:CreateTexture(nil, "ARTWORK", nil, 7)
+        glow:SetPoint("TOPLEFT", bar, "TOPLEFT", 1, -1)
+        glow:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", -1, 1)
+        glow:SetColorTexture(GUILD_COL[1], GUILD_COL[2], GUILD_COL[3], 1)
+        glow:SetBlendMode("ADD")
+        glowFrame = CreateFrame("Frame", nil, bar)
+        bar.glow, bar.glowFrame = glow, glowFrame
+    end
+    -- En ny besked starter blinket forfra
+    glowFrame.t = 0
+    SetGlow(1)
+    glowFrame:SetScript("OnUpdate", GlowUpdate)
+    return true
+end
+
+do
+    local ev = CreateFrame("Frame")
+    ev:RegisterEvent("CHAT_MSG_GUILD")
+    ev:SetScript("OnEvent", function(_, _, _, sender)
+        pcall(Bar.GuildFlash, sender)
+    end)
+end
+
+-- =============================================================================
 -- Indstillinger og /wc4ever bar
 -- =============================================================================
 function ns.SetBarShown(v)
@@ -1137,6 +1218,15 @@ function ns.SetBarLocked(v)
     S().barLocked = v and true or nil
     if not v then return end
     StopMove()
+end
+
+function ns.SetBarGuildFlash(v)
+    if v then S().barGuildFlash = nil else S().barGuildFlash = false end
+    if not v and glowFrame then
+        glowFrame.t = nil
+        glowFrame:SetScript("OnUpdate", nil)
+        SetGlow(0)
+    end
 end
 
 function ns.SetBarTicker(v)
@@ -1163,6 +1253,9 @@ function ns.BarSlash(arg)
     elseif arg == "ticker" or arg == "nyheder" or arg == "news" then
         ns.SetBarTicker(S().barTicker == false)
         P(L("Nyhederne på baren er ") .. ((S().barTicker ~= false) and L("slået til") or L("slået fra")) .. ".")
+    elseif arg == "guild" or arg == "guildchat" then
+        ns.SetBarGuildFlash(S().barGuildFlash == false)
+        P(L("Baren lyser op ved guild-chat: ") .. ((S().barGuildFlash ~= false) and L("slået til") or L("slået fra")) .. ".")
     elseif arg == "fold" then
         ns.SetBarFolded(not S().barFolded)
         P(S().barFolded and L("Nyhederne på baren er foldet ind.") or L("Nyhederne på baren er foldet ud."))

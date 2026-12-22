@@ -65,7 +65,7 @@ end
 for i = 1, #ns.pages do pcall(ns.ShowTab, i) hoverAll() end
 -- Kommandoer (hver to gange, så indstillinger kommer tilbage, hvor de var)
 for _, c in ipairs({ "status", "sound", "toast", "loottoast", "raretoast", "kanal", "minimap", "stil",
-                     "announce", "annonce", "emotes", "sladder fra", "sladder til", "bar fold" }) do slash(c) slash(c) end
+                     "announce", "annonce", "emotes", "sladder fra", "sladder til", "bar fold", "bar guild" }) do slash(c) slash(c) end
 for _, c in ipairs({ "testtoast", "testannonce", "test", "testloot", "loot", "loot epic", "loot rare", "efternavn",
                      "angrib", "angrib nick", "sound death", "sound xyz", "reset", "hjælp", "sync", "sladder", "lugt", "rygte", "rygte fra", "rygte til", "rygte Nick loves murlocs", "anonym hi", "gz test", "gz fra", "gz til", "gz nick", "gz",
                      "væk test", "væk fra", "væk til", "væk nick", "væk", "wake", "milepæle", "milepæle test", "milepæle fra", "milepæle til",
