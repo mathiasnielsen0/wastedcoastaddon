@@ -28,6 +28,20 @@ local L = ns.L
 --   /wc4ever status sammen med, hvad der er givet videre (begge veje) siden login. Videresendelse
 --   kræver nemlig, at både spørgeren og den, der svarer, har 0.31.2 eller nyere.
 -- db.friends[ven].ver = vennens version (fra livstegnet). Ellers ingen nye db-felter.
+--
+-- Flere pc'er (v0.48): logger du ind på en ny pc (samme navn, så samme ID, eller et nyt ID, som
+--   gruppen slår sammen med dig, se Groups.lua's dubletter), starter den nye pc's SavedVariables
+--   tom. Før gav vennerne aldrig noget videre om spørgeren selv, og addonet smed beskeder om "dig"
+--   væk, også fra din anden pc. Nu:
+--   * QV har til sidst en post for afsenderen selv. Dens "sidst set" er den nyeste af dine
+--     karakterer UNDTAGEN den, du spiller nu (den kender du altid selv), så en ny pc får alle
+--     dine andre karakterer. Ældre versioner springer posten over (f == afsenderen).
+--   * Vennerne svarer på den post, selvom spørgeren er online: dine karakterer (CV), dødsfald og
+--     loot, nyere end det, du har. Er din anden pc online samtidig, svarer den også.
+--   * CV, H og C om dig selv (dit ID eller et af dine skjulte dublet-ID'er) bruges nu for andre
+--     karakterer end den, du spiller lige nu. Ekkoet af dine egne beskeder kendes på, at
+--     afsenderen er din nuværende karakter (ns.FromMyOtherPc).
+--   * D og L fra et skjult dublet-ID tælles hos det ID, der vises (DeserializeDeath/-Loot).
 -- =============================================================================
 
 local C = ns.core
@@ -44,6 +58,31 @@ local RELAY = {
 }
 ns.Relay = RELAY
 RELAY.stats = { qvIn = 0, sent = 0, cvIn = 0, cvUsed = 0 }
+RELAY.selfAsk = {}   -- ven -> true: spørgeren vil have sine egne data (v0.48)
+
+-- -----------------------------------------------------------------------------
+-- Flere pc'er (v0.48): er det dig selv?
+-- -----------------------------------------------------------------------------
+-- Uden realm og med små bogstaver (spillet staver ikke altid afsenderen ens, se Bar.lua v0.47.1)
+local function ShortName(name)
+    if type(name) ~= "string" or name == "" then return nil end
+    return (name:gsub("%-.*$", ""):lower())
+end
+
+-- Dit eget ID eller et af dine skjulte dublet-ID'er (fx din anden pc med sit eget ID)
+function ns.IsMyId(id)
+    local db = WastedCoastDB
+    if not db or not db.me or type(id) ~= "string" then return false end
+    return id == db.me or (ns.memberAlias ~= nil and ns.memberAlias[id] == db.me)
+end
+
+-- En besked fra dig selv, men sendt fra en anden karakter end den, du spiller her: din anden pc.
+-- (Spillet sender dine egne kanal-/guild-beskeder tilbage til dig, og dem skal vi ikke bruge.)
+function ns.FromMyOtherPc(id, sender)
+    if not ns.IsMyId(id) then return false end
+    local from, me = ShortName(sender), ShortName(UnitName("player"))
+    return from ~= nil and me ~= nil and from ~= me
+end
 
 -- -----------------------------------------------------------------------------
 -- Versioner (v0.31.3)
@@ -165,6 +204,19 @@ function ns.SendSyncDigest()
             len = len + #p + 1
         end
     end
+    -- v0.48: til sidst mig selv. "Sidst set" uden den karakter, jeg spiller nu, så en ny pc
+    -- får mine andre karakterer. Ældre versioner springer posten over.
+    if not db.me:find("[,=;]") then
+        local e = have[db.me] or { 0, 0, 0 }
+        local seen, now = 0, UnitName("player")
+        local info = db.friends and db.friends[db.me]
+        for char, c in pairs((info and info.chars) or {}) do
+            if char ~= now and not c.demo and (c.seen or 0) > seen then seen = c.seen end
+        end
+        local p = db.me .. "=" .. RELAY.B36(e[1]) .. "." .. RELAY.B36(e[2]) .. "." .. RELAY.B36(seen)
+        if len + #p + 1 > 255 then flush() end
+        parts[#parts + 1] = p
+    end
     flush()
 end
 
@@ -197,8 +249,8 @@ end
 function RELAY.Respond()
     RELAY.pending = false
     local db = WastedCoastDB
-    local want = RELAY.want
-    RELAY.want = {}
+    local want, selfAsk = RELAY.want, RELAY.selfAsk
+    RELAY.want, RELAY.selfAsk = {}, {}
     if not db or not db.me then return end
     local budget = RELAY.BUDGET
     local function send(key, msg)
@@ -212,7 +264,9 @@ function RELAY.Respond()
 
     for _, friend in ipairs(ROSTER) do
         local w = want[friend]
-        if w and friend ~= db.me and ROSTER_SET[friend] and not FriendOnline(friend) and budget > 0 then
+        -- Spørgeren selv (v0.48) får svar, selvom vedkommende er online; andre kun, når de er offline
+        if w and ROSTER_SET[friend] and budget > 0
+            and (selfAsk[friend] or (friend ~= db.me and not FriendOnline(friend))) then
             -- Karakterer: alle vennens karakterer, der er set senere end det, spørgeren kender
             local info = db.friends[friend]
             for char, c in pairs((info and info.chars) or {}) do
@@ -251,17 +305,32 @@ end
 -- -----------------------------------------------------------------------------
 -- Modtag
 -- -----------------------------------------------------------------------------
-local function OnDigest(t)
+local function OnDigest(t, sender)
     local db = WastedCoastDB
     local from = t[2]
-    if not db.me or not ROSTER_SET[from] or from == db.me or type(t[3]) ~= "string" then return end
+    if not db.me or type(from) ~= "string" or type(t[3]) ~= "string" then return end
+    local asker = from
+    if ns.IsMyId(from) then
+        -- Mit eget ID: kun fra min anden pc, ikke ekkoet af mit eget resumé (v0.48)
+        if not ns.FromMyOtherPc(from, sender) then return end
+        asker = db.me
+    elseif not ROSTER_SET[from] then
+        return
+    end
     local any = false
     for f, d, l, c in t[3]:gmatch("([^,=]+)=([0-9a-z]+)%.([0-9a-z]+)%.([0-9a-z]+)") do
         d, l, c = FromB36(d), FromB36(l), FromB36(c)
-        if ROSTER_SET[f] and f ~= from and f ~= db.me and d and l and c then
-            local w = RELAY.want[f]
+        local key
+        if f == from or (asker == db.me and ns.IsMyId(f)) then
+            key = asker      -- spørgerens egne data (v0.48)
+        elseif ROSTER_SET[f] and f ~= db.me then
+            key = f
+        end
+        if key and ROSTER_SET[key] and d and l and c then
+            if key == asker then RELAY.selfAsk[key] = true end
+            local w = RELAY.want[key]
             if not w then
-                RELAY.want[f] = { d, l, c }
+                RELAY.want[key] = { d, l, c }
             else
                 w[1], w[2], w[3] = math.min(w[1], d), math.min(w[2], l), math.min(w[3], c)
             end
@@ -278,12 +347,19 @@ end
 local function OnChar(t)
     local db = WastedCoastDB
     local friend, char = t[3], t[4]
-    if not db.me or not ROSTER_SET[t[2]] or not ROSTER_SET[friend] or friend == db.me then return end
+    if not db.me or not (ROSTER_SET[t[2]] or ns.IsMyId(t[2])) or type(friend) ~= "string" then return end
     if type(char) ~= "string" or char == "" or #char > 40 then return end
+    if ns.IsMyId(friend) then
+        -- v0.48: min egen karakter fra min anden pc. Den, jeg spiller lige nu, styrer jeg selv.
+        if char == UnitName("player") then return end
+        friend = db.me
+    elseif not ROSTER_SET[friend] then
+        return
+    end
     local seen, level = tonumber(t[9]), tonumber(t[6])
     if not seen or seen <= 0 or not level then return end
     if seen > time() then seen = time() end   -- vennens ur kan gå forkert
-    ns.RelayHeard(CharKey(friend, char, t[9]))
+    ns.RelayHeard(CharKey(t[3], char, t[9]))
     RELAY.stats.cvIn = RELAY.stats.cvIn + 1
     local info = db.friends[friend]
     local c = info and info.chars and info.chars[char]
@@ -298,9 +374,9 @@ local function OnChar(t)
     if ns.RefreshUI then ns.RefreshUI() end
 end
 
-function ns.HandleRelayMessage(kind, t)
+function ns.HandleRelayMessage(kind, t, sender)
     local db = WastedCoastDB
     if not db or type(t) ~= "table" then return end
-    if kind == "QV" then OnDigest(t)
+    if kind == "QV" then OnDigest(t, sender)
     elseif kind == "CV" then OnChar(t) end
 end

@@ -176,6 +176,9 @@ local addonName, ns = ...
 --   * v0.47.0: loot fra en dungeon mindst 10 levels under dig (fx level 60 i Zul'Farrak) samles i én nyhed
 --             pr. tur, "Mathias fik 14 ting i Zul'Farrak", uden toasts og lyd (Lavloot.lua). Nyt felt sidst i L
 --   * v0.47.1: guild-lyset blinker ikke ved dine egne beskeder (genkendes på GUID, navn uden store bogstaver og nylig afsendelse)
+--   * v0.48.0: flere pc'er (Videresend.lua): en ny pc får dine egne karakterer, dødsfald og loot fra vennerne
+--             (og fra din anden pc), og beskeder om dig fra din anden pc bruges i stedet for at blive smidt væk.
+--             QV har en post for afsenderen selv til sidst. Websitet gemmer ikke en meget mindre fil fra en ny pc
 -- =============================================================================
 
 local PREFIX = "WCOAST"   -- addon-besked prefix (max 16 tegn)
@@ -1530,6 +1533,7 @@ end
 local function DeserializeDeath(t)
     if #t < 9 then return nil end
     local f = t[10]
+    if f and ns.memberAlias and ns.memberAlias[f] then f = ns.memberAlias[f] end   -- skjult dublet-ID (v0.48)
     if f and not ROSTER_SET[f] then f = nil end
     return {
         id = t[2], name = t[3], class = t[4], killer = t[5], ability = t[6],
@@ -1563,6 +1567,7 @@ local function DeserializeLoot(t)
     if not q or q < 0 or q > 7 or not item:match("^item:%d+") then return nil end
     if not HOW_LABEL[t[8]] or not CTX_LABEL[t[9]] then return nil end
     local f = t[3]
+    if f and ns.memberAlias and ns.memberAlias[f] then f = ns.memberAlias[f] end   -- skjult dublet-ID (v0.48)
     if not ROSTER_SET[f] then f = nil end
     return {
         id = t[2], friend = f, char = t[4], class = t[5], item = item, quality = q,
@@ -3661,6 +3666,14 @@ local function OnAddonMessage(prefix, message, chatType, sender)
             if ns.NoteVersion then ns.NoteVersion(friend, t[11]) end
             ns.OnFriendHeartbeat(friend, char, t[4], level, t[7], came, prevLevel)
             if ns.RefreshUI then ns.RefreshUI() end
+        elseif char and char ~= "" and char ~= UnitName("player") and ns.FromMyOtherPc and ns.FromMyOtherPc(friend, sender) then
+            -- v0.48: dig selv på din anden pc (Videresend.lua): karakteren kommer på din egen liste
+            local hc = UpdateChar(db.me, char, {
+                class = t[4], level = tonumber(t[5]), gold = tonumber(t[6]), zone = t[7], xp = tonumber(t[8]),
+                surname = t[9],
+            }, time())
+            if hc then hc.hb = time() end
+            if ns.RefreshUI then ns.RefreshUI() end
         end
 
     elseif kind == "C" then
@@ -3675,11 +3688,24 @@ local function OnAddonMessage(prefix, message, chatType, sender)
                 surname = t[10],
             }, (seen and seen > 0) and seen or 1)
             if ns.RefreshUI then ns.RefreshUI() end
+        elseif t[3] and t[3] ~= "" and t[3] ~= UnitName("player") and ns.FromMyOtherPc and ns.FromMyOtherPc(friend, sender) then
+            -- v0.48: en af dine karakterer fra din anden pc. Kun hvis den er nyere end det, du har
+            local seen = tonumber(t[8])
+            if seen and seen > time() then seen = time() end
+            local info = db.friends[db.me]
+            local old = info and info.chars and info.chars[t[3]]
+            if seen and seen > 0 and (not old or (old.seen or 0) < seen) then
+                UpdateChar(db.me, t[3], {
+                    class = t[4], level = tonumber(t[5]), gold = tonumber(t[6]), zone = t[7], xp = tonumber(t[9]),
+                    surname = t[10],
+                }, seen)
+                if ns.RefreshUI then ns.RefreshUI() end
+            end
         end
 
     elseif kind == "QV" or kind == "CV" then
         -- v0.31.2: videresendelse af offline venners data (Videresend.lua)
-        if ns.HandleRelayMessage then ns.HandleRelayMessage(kind, t) end
+        if ns.HandleRelayMessage then ns.HandleRelayMessage(kind, t, sender) end
 
     elseif kind == "RM" then
         -- v0.16: en ven har dræbt et sjældent mob (Rares.lua)

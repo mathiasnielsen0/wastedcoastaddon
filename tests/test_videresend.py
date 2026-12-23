@@ -1,6 +1,7 @@
 # Test af videresendelse (Videresend.lua): QV-resuméet ved synk, CV for offline venners karakterer,
 # D og L videresendt (nyere end spørgerens, ældste først, med loft), ingen gentagelse af det, der lige er set,
-# aldrig online venner, spørgeren selv, demo eller testdata, og ødelagte beskeder.
+# aldrig online venner, demo eller testdata, og ødelagte beskeder. Fra v0.48 (flere pc'er): spørgerens
+# egne data, dine egne karakterer fra din anden pc, og ekkoet af dine egne beskeder ignoreres.
 # Kør: pip install lupa && python3 tests/test_videresend.py WastedCoast
 import sys, lupa.lua51 as L
 from wowmock import MOCK, load_addon
@@ -65,7 +66,7 @@ local qv = sentWith("QV;")
 check(#qv >= 1, "RequestSync sender QV")
 local t = split(qv[1])
 check(t[2] == "Mathias" and #qv[1] <= 255, "QV: afsender og længde")
-check(not qv[1]:find("Mathias=", 1, true), "mig selv er ikke med i resuméet")
+check(qv[#qv]:find("Mathias=[0-9a-z]+%.[0-9a-z]+%.0$"), "v0.48: mig selv til sidst, sidst set uden den karakter, jeg spiller nu")
 local nd, nl, nc = qv[1]:match("Nick=([0-9a-z]+)%.([0-9a-z]+)%.([0-9a-z]+)")
 check(tonumber(nd, 36) == T0 - 1000 + 300 and tonumber(nl, 36) == T0 - 500, "Nicks nyeste dødsfald og loot (demo/test tæller ikke)")
 check(tonumber(nc, 36) and tonumber(nc, 36) >= T0, "Nicks sidst set")
@@ -116,12 +117,15 @@ msg("QV;Rasmus;Nick=" .. R.B36(NOW) .. "." .. R.B36(NOW) .. "." .. R.B36(NOW), "
 respond()
 check(#sentWith("D;") == 0 and #sentWith("L;") == 0 and #sentWith("CV;") == 0, "spørgeren har det nyeste: intet")
 
--- Spørgeren selv får ikke sine egne data videresendt
+-- v0.48: spørgeren får sine egne data, selvom han er online (ny pc)
 CLOCK = CLOCK + 200
+hb("Nick", "Nickchar", 32)
 SENT = {}
 msg("QV;Nick;Nick=0.0.0", "Nickchar")
 respond()
-check(#sentWith("D;") == 0 and #sentWith("CV;") == 0, "intet om spørgeren selv")
+check(#sentWith("D;") == 3 and #sentWith("CV;") >= 1 and #sentWith("L;") == 1, "v0.48: spørgeren får sine egne dødsfald, loot og karakterer")
+NOW = NOW + 3600
+CLOCK = CLOCK + 3600
 
 -- Online venner svarer selv
 CLOCK = CLOCK + 200
@@ -174,19 +178,19 @@ local before = 0 for _ in pairs(db.friends.Nick.chars) do before = before + 1 en
 msg("CV;Frode;Nick;Badchar;MAGE;abc;0;Z;" .. (NOW + 10) .. ";0;", "x")
 msg("CV;Frode;Ukendt;Char;MAGE;10;0;Z;" .. NOW .. ";0;", "x")
 msg("CV;Ukendt;Nick;Char2;MAGE;10;0;Z;" .. NOW .. ";0;", "x")
-msg("CV;Frode;Mathias;Minchar;MAGE;10;0;Z;" .. (NOW + 10) .. ";0;", "x")
+msg("CV;Frode;Mathias;" .. PLAYER .. ";MAGE;1;0;Z;" .. (NOW + 10) .. ";0;", "x")
 msg("CV;Frode;Nick;;MAGE;10;0;Z;" .. NOW .. ";0;", "x")
 msg("CV;Frode;Nick;Char3;MAGE;10;0;Z;abc;0;", "x")
 msg("CV", "x")
 local after = 0 for _ in pairs(db.friends.Nick.chars) do after = after + 1 end
 check(after == before, "ødelagte CV gemmer intet")
-check(not (db.friends.Mathias and db.friends.Mathias.chars and db.friends.Mathias.chars.Minchar), "CV om mig selv ignoreres")
+check(db.friends.Mathias.chars[PLAYER].level ~= 1, "CV om den karakter, jeg spiller nu, ignoreres")
 R.want = {}
 msg("QV", "x")
 msg("QV;Rasmus", "x")
 msg("QV;Rasmus;Nick=zzzzzzzzzzzz.0.0", "x")
 msg("QV;Rasmus;Nick=-1.0.0,Ukendt=0.0.0", "x")
-msg("QV;Mathias;Nick=0.0.0", "x")
+msg("QV;Mathias;Nick=0.0.0", PLAYER)   -- ekkoet af mit eget resumé
 msg("QV;Ukendt;Nick=0.0.0", "x")
 check(next(R.want) == nil, "ødelagte QV gemmer intet")
 
@@ -256,6 +260,80 @@ PRINTS = {}
 ns.PrintRoutes()
 local all = table.concat(PRINTS, "\n")
 check(all:find("v0.31.2", 1, true) and all:find("Videresendelse siden login", 1, true), "status viser versioner og videresendelse")
+
+-- -----------------------------------------------------------------------------
+-- v0.48: flere pc'er. Mathias logger ind på en ny pc (samme ID, tom SavedVariables)
+-- -----------------------------------------------------------------------------
+NOW = NOW + 3600
+CLOCK = CLOCK + 3600
+pump()
+-- Min anden pc sender livstegn og karakterer under mit ID fra en anden karakter
+msg(table.concat({ "H", "Mathias", "Laptopchar", "PRIEST", 41, 500, "Ironforge", 20, "", "1" }, ";"), "Laptopchar")
+local lc = db.friends.Mathias.chars.Laptopchar
+check(lc and lc.level == 41 and lc.class == "PRIEST" and db.chars.Laptopchar == "Mathias", "H fra min anden pc: karakteren er min")
+msg(table.concat({ "C", "Mathias", "Gammelalt", "ROGUE", 12, 10, "Durotar", NOW - 5000, 0, "" }, ";"), "Laptopchar")
+check(db.friends.Mathias.chars.Gammelalt and db.friends.Mathias.chars.Gammelalt.seen == NOW - 5000, "C fra min anden pc beholder sidst set")
+msg(table.concat({ "C", "Mathias", "Gammelalt", "ROGUE", 3, 10, "Durotar", NOW - 9000, 0, "" }, ";"), "Laptopchar")
+check(db.friends.Mathias.chars.Gammelalt.level == 12, "ældre C fra min anden pc overskriver ikke")
+-- Ekkoet af mine egne beskeder (sendt fra den karakter, jeg spiller) bruges ikke
+local mylvl = db.friends.Mathias.chars[PLAYER].level
+msg(table.concat({ "H", "Mathias", PLAYER, "MAGE", 2, 0, "X", 0, "", "1" }, ";"), PLAYER)
+msg(table.concat({ "C", "Mathias", "Ekkochar", "MAGE", 2, 0, "X", NOW, 0, "" }, ";"), PLAYER)
+check(db.friends.Mathias.chars[PLAYER].level == mylvl and not db.friends.Mathias.chars.Ekkochar, "ekkoet af mine egne H og C ignoreres")
+msg(table.concat({ "C", "Mathias", "Ekkochar", "MAGE", 2, 0, "X", NOW, 0, "" }, ";"), PLAYER:lower() .. "-Realm")
+Fire("CHAT_MSG_ADDON", "WCOAST", table.concat({ "C", "Mathias", "Ekkochar", "MAGE", 2, 0, "X", NOW, 0, "" }, ";"), "GUILD", nil)
+check(not db.friends.Mathias.chars.Ekkochar, "ekko med små bogstaver og realm, eller uden afsender, ignoreres")
+-- Den karakter, jeg spiller nu, kan den anden pc ikke ændre
+msg(table.concat({ "C", "Mathias", PLAYER, "MAGE", 2, 0, "X", NOW + 50, 0, "" }, ";"), "Laptopchar")
+check(db.friends.Mathias.chars[PLAYER].level == mylvl, "min nuværende karakter styrer jeg selv")
+-- Venner videresender mine egne karakterer (CV)
+msg(table.concat({ "CV", "Frode", "Mathias", "Bankalt", "WARRIOR", 9, 1234, "Stormwind", NOW - 100, 0, "" }, ";"), "Frodechar")
+check(db.friends.Mathias.chars.Bankalt and db.friends.Mathias.chars.Bankalt.level == 9, "CV om min egen karakter bruges")
+
+-- Mit resumé: sidst set er den nyeste af mine andre karakterer
+SENT = {}
+ns.SendSyncDigest()
+local mine = sentWith("QV;")
+local me_c = mine[#mine]:match("Mathias=[0-9a-z]+%.[0-9a-z]+%.([0-9a-z]+)$")
+check(me_c and tonumber(me_c, 36) == db.friends.Mathias.chars.Laptopchar.seen, "resuméet: mine andre karakterer, ikke den nuværende")
+
+-- Min anden pc spørger: jeg svarer med mine egne data, også om mig selv
+CLOCK = CLOCK + 200
+table.insert(db.events, { id = "md1", name = PLAYER, friend = "Mathias", class = "MAGE", killer = "Murloc",
+    ability = "", level = 10, zone = "Elwynn", time = NOW - 2000 })
+SENT = {}
+msg("QV;Mathias;Nick=" .. R.B36(NOW) .. "." .. R.B36(NOW) .. "." .. R.B36(NOW) .. ",Mathias=0.0.0", "Laptopchar")
+respond()
+local myCv = 0
+for _, m in ipairs(sentWith("CV;")) do if split(m)[3] == "Mathias" then myCv = myCv + 1 end end
+local gotMd1 = false
+for _, m in ipairs(sentWith("D;")) do if split(m)[2] == "md1" then gotMd1 = true end end
+check(myCv >= 3 and gotMd1, "min anden pc får mine karakterer og dødsfald")
+
+-- Et skjult dublet-ID (min anden pc med sit eget ID) tælles som mig
+ns.memberAlias.uLAPTOP12 = "Mathias"
+msg(table.concat({ "D", "lapd1", "Laptopchar", "PRIEST", "Defias", "", 41, "Westfall", NOW - 10, "uLAPTOP12", 40 }, ";"), "Laptopchar")
+local got
+for _, ev in ipairs(db.events) do if ev.id == "lapd1" then got = ev end end
+check(got and got.friend == "Mathias", "dødsfald fra mit dublet-ID er mit")
+msg(table.concat({ "L", "lapl1", "uLAPTOP12", "Laptopchar", "PRIEST", "item:999", 4, "need", "dungeon", "Deadmines", NOW - 5, "Epic Hat" }, ";"), "Laptopchar")
+local gotL
+for _, ev in ipairs(db.loot) do if ev.id == "lapl1" then gotL = ev end end
+check(gotL and gotL.friend == "Mathias", "loot fra mit dublet-ID er mit")
+msg(table.concat({ "H", "uLAPTOP12", "Dubchar", "DRUID", 30, 0, "Darnassus", 0, "", "1" }, ";"), "Dubchar")
+check(db.friends.Mathias.chars.Dubchar and db.friends.Mathias.chars.Dubchar.level == 30, "H fra mit dublet-ID: karakteren er min")
+check(ns.IsMyId("uLAPTOP12") and ns.IsMyId("Mathias") and not ns.IsMyId("Nick") and not ns.IsMyId(nil), "IsMyId")
+ns.memberAlias.uLAPTOP12 = nil
+
+-- Ødelagte beskeder om mig selv
+local n = 0 for _ in pairs(db.friends.Mathias.chars) do n = n + 1 end
+msg("H;Mathias;;MAGE;10", "Laptopchar")
+msg("C;Mathias;Xchar;MAGE;10;0;Z;abc;0;", "Laptopchar")
+msg("C;Mathias", "Laptopchar")
+msg("H;Mathias", "Laptopchar")
+msg("CV;Frode;Mathias;;MAGE;10;0;Z;" .. NOW .. ";0;", "x")
+local n2 = 0 for _ in pairs(db.friends.Mathias.chars) do n2 = n2 + 1 end
+check(n2 == n, "ødelagte beskeder om mig selv gemmer intet")
 
 return PASSES
 '''

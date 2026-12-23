@@ -14,6 +14,9 @@ WoW (logout / /reload)
 
 Addonet synker allerede alles data mellem vennerne i spillet, så det er nok, at én pc sender.
 Sender flere, vinder den nyeste upload pr. spilversion (`_forever_`, `_anniversary_` osv.).
+En fil, der er under halvt så stor (gzip) som den gemte, springes over (svaret har `skipped`), så en ny pc,
+der endnu ikke har fået vennernes data, ikke tømmer siden. Er den gemte fil over 2 døgn gammel, tages
+den alligevel (`skipShrunk` i `lib/api.ts`).
 
 ## Filer
 

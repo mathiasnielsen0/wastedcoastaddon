@@ -18,7 +18,8 @@ Modulernes header-kommentar beskriver deres egne beskeder i detaljer.
 - `;` må ikke stå i et felt: brug `Clean()` på fri tekst (zone, navne, items).
 - **Max 255 tegn** pr. besked. Lange lister deles op (se `F`, `G`, `GC`); loot falder
   tilbage til `item:ID` (`SerializeLoot`).
-- Modtageren validerer alt: kendt ven (`ROSTER_SET`), ikke dig selv (`friend ~= db.me`),
+- Modtageren validerer alt: kendt ven (`ROSTER_SET`), ikke dig selv (`friend ~= db.me`, undtagen
+  karakterer fra din anden pc, se punkt 5 under Synk-flow),
   tal med `tonumber`, tekst afkortet med `:sub(1, n)`. Ødelagte beskeder testes i
   `tests/test_robust.py`.
 - Tal, der kun vokser (rolls, wipes, clears, boss-kills), flettes med "største vinder", så
@@ -55,6 +56,11 @@ guild, party/raid eller whisper. `/wc4ever status` viser det live.
    venner, der er offline, men kun det, der er nyere (ældste først, højst 25 pr. ven og 120 i alt).
    Noget, der lige er set på kanalen, sendes ikke igen i 2 minutter. Kun karakterer, dødsfald og
    loot gives videre; resten (instanser, guldhistorik, spilletid osv.) kommer stadig fra vennen selv.
+5. Flere pc'er (v0.48, `Videresend.lua`): spørgeren får også sine egne karakterer, dødsfald og loot
+   tilbage (en ny pc starter tom). `H`, `C` og `CV` om dig selv bruges for andre karakterer end den,
+   du spiller nu, når de kommer fra din anden pc (`ns.FromMyOtherPc`: dit ID eller et skjult
+   dublet-ID af dig, sendt fra en anden karakter end din nuværende, så ekkoet af dine egne beskeder
+   ikke tæller). `D`/`L` fra et skjult dublet-ID tælles hos det viste ID.
 
 ## Beskedtyper
 
@@ -100,7 +106,7 @@ guild, party/raid eller whisper. `/wc4ever status` viser det live.
 | `XG` | fra, til, level, nonce, tekst-nr, tid | Gz (tillykke med levelet) | `Gz.lua` |
 | `XZ` | ven, 1/0, sekunder AFK, zone | AFK i en by (1, ved start og hvert 5. min.) eller vågen (0) | `Hjemmesko.lua` |
 | `XV` | fra, til, nonce, tekst-nr, tid | Prik til en sovende ven (vækkelyd) | `Hjemmesko.lua` |
-| `QV` | ven, `navn=d.l.c,...` | "Hvad har jeg"-resumé efter `Q`: nyeste dødsfald, loot og sidst set pr. ven (base 36). Deles op ved 255 tegn (v0.31.2) | `Videresend.lua` |
+| `QV` | ven, `navn=d.l.c,...` | "Hvad har jeg"-resumé efter `Q`: nyeste dødsfald, loot og sidst set pr. ven (base 36). Deles op ved 255 tegn (v0.31.2). Fra v0.48 står afsenderen selv til sidst (sidst set uden den karakter, der spilles nu), og vennerne svarer med afsenderens egne data, selvom afsenderen er online (flere pc'er) | `Videresend.lua` |
 | `CV` | videresender, ven, karakter, klasse, level, guld, zone, sidst set, xp, efternavn | En offline vens karakter, givet videre af en anden. Bruges kun, hvis sidst set er nyere (v0.31.2) | `Videresend.lua` |
 | `XM` | fra, kategori, mål, tid, udløser, stille | Gruppe-milepæl nået (v0.29). Tidligste tid vinder; stille = ingen fest | `Milestones.lua` |
 | `XB` | ven, tid, siden, `ind,ind,...`, `ud,ud,...`, største ind, største ud | Guld-børsen (v0.40): totaler i sølv i rækkefølgen fra `IN_CATS`/`OUT_CATS` (nye kategorier lægges sidst, ukendte springes over). Største = `sølv:kategori:tid` eller tom. Nyeste tid vinder | `Boers.lua` |

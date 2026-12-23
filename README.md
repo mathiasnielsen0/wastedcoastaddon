@@ -7,7 +7,7 @@ levelling-race, dødsstatistik, uheldsrating for rolls, en guldgraf, professions
 gear, reputation og drillerier (dødsannoncer, Skammens hat, Need-politiet,
 emote-angreb og held-rangering). Alt synkroniserer mellem jer.
 
-Version 0.47.1. Kun til WoW Forever (interface 16001).
+Version 0.48.0. Kun til WoW Forever (interface 16001).
 
 Addonet hed før WC4L. Mappen hedder stadig `WastedCoast`, så jeres gemte data,
 indstillinger og synk med venner på en ældre version virker uændret, og
@@ -112,6 +112,25 @@ bruger den samme skjulte kanal som før, så venner på en ældre version stadig
 Installerer en af jer forfra, så skriv dit navn præcis som før (fx Nick) og indsæt
 gruppens kode (`WC-WASTED-COAST`, står også i Mathias' gruppevindue), så får du dit
 gamle ID og din historik tilbage.
+
+### Spil fra flere computere (fra 0.48)
+
+Har du addonet på to pc'er (fx en stationær og en bærbar), så log ind på den nye pc og
+skriv **dit navn præcis som på den gamle** og den samme gruppekode. Så er du den samme ven
+begge steder, og de to pc'er holder hinanden opdateret gennem vennerne:
+
+- Når du logger ind, sender vennerne dig det, de ved om *dig selv*, som den nye pc mangler:
+  dine andre karakterer (level, guld, zone, sidst set), dine dødsfald og din loot. Store huller
+  fyldes op lidt ad gangen (25 ad gangen, resten ved næste synk 10 minutter senere).
+- Er dine to pc'er online samtidig, ser de også hinandens karakterer direkte.
+- Den karakter, du spiller lige nu, styrer pc'en selv. Det, din anden pc siger om den, bruges ikke.
+- Trofæer, instans-tal, rolls og guldgraf følger ikke med fra den gamle pc, men trofæerne låses
+  igen op af sig selv ud fra dine dødsfald, din loot og dine levels.
+- Vil du have **alt** med fra start, så kopier filen `WastedCoast.lua` fra den gamle pc's
+  `WTF\Account\<KONTONAVN>\SavedVariables` til samme sted på den nye pc, før du logger ind.
+- Det kræver, at de venner, der er online, har version 0.48 eller nyere.
+- Websitet gemmer ikke en fil, der er under halvt så stor som den, siden allerede har (fx fra en
+  ny pc, der ikke har fået vennernes data endnu). Er der ikke sendt noget i 2 døgn, tages den alligevel.
 
 I behøver ikke være i samme guild: hver gruppe har sin egen skjulte kanal
 (se "Sådan virker synkroniseringen"). Beskeder fra spillere uden for gruppen
@@ -936,7 +955,9 @@ Derudover:
 
 Dataene kommer fra filen ovenfor. Det lille program `WC4everSync.exe` (mappen `sync/`) holder
 øje med filen og sender den til websitet, hver gang WoW gemmer den. Det starter selv med
-Windows. Da addonet synker alles data i spillet, er det nok, at én af jer kører det.
+Windows. Da addonet synker alles data i spillet, er det nok, at én af jer kører det. Du kan godt
+køre det på flere pc'er (samme ini-fil); den nyeste upload vinder, men en meget mindre fil fra en
+ny pc springes over (fra 0.48).
 
 - Brug programmet: se [sync/README.md](sync/README.md)
 - Sæt websitet op (Vercel og Neon, gratis): se [web/README.md](web/README.md)
@@ -1051,7 +1072,7 @@ python3 tests/test_weekly.py WastedCoast            # ugens pokaler: dansk uge-t
 python3 tests/test_spilletid.py WastedCoast         # timer pr. dag: måling, dansk dagsskifte, loft, XP, graf, tooltips, demo og timer
 python3 tests/test_bis.py WastedCoast               # BiS på Gear-siden: LoonBiS-opslag, spec-valg, E-feltet, udregning hos dig, bjælke, tooltip og sortering
 python3 tests/test_lavloot.py WastedCoast          # samlet loot fra lave dungeons: reglen, sete mobs, én linje pr. tur, ingen toasts, L-feltet og tooltip
-python3 tests/test_videresend.py WastedCoast        # videresendelse: QV-resumé, CV, D/L nyere end spørgerens, loft, ingen gentagelse, ødelagte beskeder og versioner
+python3 tests/test_videresend.py WastedCoast        # videresendelse: QV-resumé, CV, D/L nyere end spørgerens, loft, ingen gentagelse, ødelagte beskeder, versioner og flere pc'er (v0.48)
 ```
 
 ---

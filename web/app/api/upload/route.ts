@@ -1,7 +1,7 @@
 // POST /api/upload?flavor=_forever_&konto=SLATER1&navn=Mathias&mtime=...&ver=...
 // Header: Authorization: Bearer <UPLOAD_KEY>. Body: WastedCoast.lua, gzip-pakket (fra sync/).
-import { FLAVOR_RE, MAX_BYTES, json, keyOk, short } from "@/lib/api";
-import { saveUpload } from "@/lib/store";
+import { FLAVOR_RE, MAX_BYTES, json, keyOk, short, skipShrunk } from "@/lib/api";
+import { listFlavors, saveUpload } from "@/lib/store";
 import { gunzipSync } from "node:zlib";
 
 export const runtime = "nodejs";
@@ -33,6 +33,11 @@ export async function POST(req: Request) {
     ver: short(url.searchParams.get("ver"), 20),
   };
   try {
+    // Flere pc'er: en ny pc med få data overskriver ikke den fulde fil (se skipShrunk)
+    const old = (await listFlavors()).find((m) => m.flavor === flavor);
+    if (skipShrunk(old, body.length, meta.t)) {
+      return json({ ok: true, skipped: "filen er meget mindre end den, siden har (ny pc?), så den er ikke gemt", ...meta });
+    }
     await saveUpload(flavor, body, meta);
   } catch (e) {
     return json({ ok: false, error: String((e as Error).message || e) }, 500);

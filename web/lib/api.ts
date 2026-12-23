@@ -18,3 +18,16 @@ export function keyOk(header: string | null): boolean {
 export function short(s: string | null, n: number) {
   return String(s || "").replace(/[^\p{L}\p{N} _#.-]/gu, "").slice(0, n);
 }
+
+// En ny pc (eller en frisk installation), der endnu ikke har fået vennernes data, sender en fil,
+// der er meget mindre end den, siden har. Den springes over, så siden ikke pludselig er tom.
+// Er den gemte fil gammel (ingen har sendt i SHRINK_MAX_AGE), tages den mindre alligevel.
+export const SHRINK_RATIO = 0.5;
+export const SHRINK_MIN_OLD = 20 * 1024; // gzip-bytes; små filer beskyttes ikke
+export const SHRINK_MAX_AGE = 2 * 24 * 3600 * 1000;
+
+export function skipShrunk(old: { size: number; t: number } | undefined, size: number, now: number): boolean {
+  if (!old || !(old.size >= SHRINK_MIN_OLD)) return false;
+  if (now - (old.t || 0) > SHRINK_MAX_AGE) return false;
+  return size < old.size * SHRINK_RATIO;
+}
